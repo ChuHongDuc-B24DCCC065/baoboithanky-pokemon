@@ -1,18 +1,21 @@
 const crypto = require("crypto");
 const { FieldValue, getFirestore } = require("../config/firebase");
 const pokemonCatalogService = require("./pokemonCatalogService");
+const pokemonMoveCatalogService = require("./pokemonMoveCatalogService");
+const PokemonInstance = require("../../public/js/engine/pokemon/pokemonInstance");
 
 const PARTY_SCHEMA_VERSION = 1;
 const MAX_PARTY_SIZE = 6;
 const MAX_LEVEL = 100;
 const PARTY_FIELDS = ["operationId", "expectedRevision", "pokemon", "activePokemonId", "starterChosen"];
 const MIGRATION_FIELDS = ["pokemon", "activePokemonId", "starterChosen"];
-const POKEMON_FIELDS = [
+const POKEMON_FIELDS_WITHOUT_MOVES = [
     "instanceId", "speciesId", "nationalDex", "name", "level", "exp", "types", "baseStats",
     "maxHp", "currentHp", "faintedAt", "stats", "sprite", "caughtAt"
 ];
-const BASE_STAT_FIELDS = ["attack", "defense", "hp", "special", "speed"];
-const STAT_FIELDS = ["attack", "defense", "speed", "special"];
+const POKEMON_FIELDS = [...POKEMON_FIELDS_WITHOUT_MOVES, "moves"];
+const BASE_STAT_FIELDS = ["attack", "defense", "hp", "specialAttack", "specialDefense", "speed"];
+const STAT_FIELDS = ["attack", "defense", "specialAttack", "specialDefense", "speed"];
 
 function createPartyError(message, code, statusCode, extra) {
     const error = new Error(message);
@@ -76,8 +79,8 @@ function hasExactKeys(value, keys) {
     return isPlainObject(value) && Object.keys(value).sort().join(",") === keys.slice().sort().join(",");
 }
 
-function normalizePokemon(raw, speciesById) {
-    if (!hasExactKeys(raw, POKEMON_FIELDS)) {
+function normalizePokemon(raw, speciesById, moveById, learnsetById) {
+    if (!hasExactKeys(raw, POKEMON_FIELDS) && !hasExactKeys(raw, POKEMON_FIELDS_WITHOUT_MOVES)) {
         throw createPartyError("Pokémon instance contains missing or unsupported fields.", "INVALID_POKEMON_INSTANCE", 400);
     }
     const speciesId = typeof raw.speciesId === "string" ? raw.speciesId : "";
@@ -107,16 +110,10 @@ function normalizePokemon(raw, speciesById) {
         BASE_STAT_FIELDS.some((field) => raw.baseStats[field] !== baseStats[field])) {
         throw createPartyError("Pokémon species metadata does not match the catalog.", "INVALID_POKEMON_SPECIES_DATA", 400);
     }
-    const scale = Math.pow(1.2, raw.level - 1);
-    const scaled = (key) => Math.floor((Number(baseStats[key]) || 0) * scale);
+    const computed = PokemonInstance.calculateStats(baseStats, raw.level, species.legendary === true);
     const calculated = {
-        hp: scaled("hp"),
-        stats: {
-            attack: scaled("attack"),
-            defense: scaled("defense"),
-            speed: scaled("speed"),
-            special: scaled("special")
-        }
+        hp: computed.maxHp,
+        stats: computed.stats
     };
     if (raw.maxHp !== calculated.hp || raw.currentHp < 0 || raw.currentHp > calculated.hp ||
         STAT_FIELDS.some((field) => raw.stats[field] !== calculated.stats[field]) ||
@@ -127,12 +124,42 @@ function normalizePokemon(raw, speciesById) {
         throw createPartyError("A living Pokémon cannot have a faint timestamp.", "INVALID_POKEMON_INSTANCE", 400);
     }
 
+    const learnsetRecord = learnsetById.get(speciesId);
+    const baseLearnset = learnsetRecord && learnsetRecord.inheritsFrom
+        ? learnsetById.get(learnsetRecord.inheritsFrom)
+        : learnsetRecord;
+    const eligibleMoves = new Set((baseLearnset && baseLearnset.versionGroups &&
+        baseLearnset.versionGroups[PokemonInstance.MOVE_VERSION_GROUP] || [])
+        .filter((entry) => entry.level <= raw.level)
+        .map((entry) => entry.moveId));
+    const inputMoves = Object.prototype.hasOwnProperty.call(raw, "moves")
+        ? raw.moves
+        : PokemonInstance.getInitialMoves(speciesId, raw.level);
+    if (!Array.isArray(inputMoves) || inputMoves.length > PokemonInstance.MAX_MOVES) {
+        throw createPartyError("Pokémon moves must be an array of at most four moves.", "INVALID_POKEMON_MOVES", 400);
+    }
+    const moveIds = new Set();
+    const moves = inputMoves.map((entry) => {
+        if (!hasExactKeys(entry, ["moveId", "currentPp"]) || typeof entry.moveId !== "string" ||
+            !eligibleMoves.has(entry.moveId) || moveIds.has(entry.moveId)) {
+            throw createPartyError("Pokémon contains an unknown, duplicate, or not-yet-learned move.", "INVALID_POKEMON_MOVES", 400);
+        }
+        const move = moveById.get(entry.moveId);
+        const metadata = move && move.versionGroups && move.versionGroups[PokemonInstance.MOVE_VERSION_GROUP];
+        if (!metadata || !Number.isSafeInteger(entry.currentPp) || entry.currentPp < 0 || entry.currentPp > metadata.pp) {
+            throw createPartyError("Pokémon move PP is outside the ORAS catalog range.", "INVALID_POKEMON_MOVES", 400);
+        }
+        moveIds.add(entry.moveId);
+        return { moveId: entry.moveId, currentPp: entry.currentPp };
+    });
+
     return {
         instanceId: raw.instanceId,
         speciesId,
         nationalDex: species.nationalDex,
         name: species.name,
         level: raw.level,
+        moves,
         exp: raw.exp,
         types: Array.isArray(species.types) ? [...species.types] : [],
         baseStats: { ...baseStats },
@@ -143,6 +170,40 @@ function normalizePokemon(raw, speciesById) {
         sprite: species.assets && species.assets.front ? species.assets.front : `/res/pokemon/sprites/animated/${speciesId}.gif`,
         caughtAt: raw.caughtAt
     };
+}
+
+function validateStoredMoveState(raw, moveById, learnsetById) {
+    if (!isPlainObject(raw) || !Object.prototype.hasOwnProperty.call(raw, "moves")) return;
+    const speciesId = typeof raw.speciesId === "string" ? raw.speciesId : "";
+    const level = raw.level;
+    const learnsetRecord = learnsetById.get(speciesId);
+    const baseLearnset = learnsetRecord && learnsetRecord.inheritsFrom
+        ? learnsetById.get(learnsetRecord.inheritsFrom)
+        : learnsetRecord;
+    if (!Number.isSafeInteger(level) || level < 1 || level > MAX_LEVEL || !baseLearnset) {
+        throw createPartyError("Stored Pokémon move data has an invalid species, level, or learnset.", "PARTY_DATA_INVALID", 500);
+    }
+    const eligibleMoves = new Set((baseLearnset.versionGroups &&
+        baseLearnset.versionGroups[PokemonInstance.MOVE_VERSION_GROUP] || [])
+        .filter((entry) => entry && Number.isSafeInteger(entry.level) && entry.level <= level)
+        .map((entry) => entry.moveId));
+    if (!Array.isArray(raw.moves) || raw.moves.length > PokemonInstance.MAX_MOVES) {
+        throw createPartyError("Stored Pokémon moves must be an array of at most four entries.", "PARTY_DATA_INVALID", 500);
+    }
+    const seen = new Set();
+    raw.moves.forEach((entry) => {
+        if (!hasExactKeys(entry, ["moveId", "currentPp"]) || typeof entry.moveId !== "string" ||
+            !eligibleMoves.has(entry.moveId) || seen.has(entry.moveId)) {
+            throw createPartyError("Stored Pokémon move data contains an invalid, duplicate, or ineligible move ID.", "PARTY_DATA_INVALID", 500);
+        }
+        const move = moveById.get(entry.moveId);
+        const metadata = move && move.versionGroups && move.versionGroups[PokemonInstance.MOVE_VERSION_GROUP];
+        if (!metadata || !Number.isSafeInteger(metadata.pp) || !Number.isSafeInteger(entry.currentPp) ||
+            entry.currentPp < 0 || entry.currentPp > metadata.pp) {
+            throw createPartyError("Stored Pokémon move PP is outside the ORAS catalog range.", "PARTY_DATA_INVALID", 500);
+        }
+        seen.add(entry.moveId);
+    });
 }
 
 function normalizeMutationPayload(payload, species) {
@@ -159,8 +220,12 @@ function normalizeMutationPayload(payload, species) {
         throw createPartyError("Party mutation data is invalid.", "INVALID_PARTY_PAYLOAD", 400);
     }
 
+    const catalogData = pokemonMoveCatalogService.getCatalogData(species);
+    PokemonInstance.configureMoveCatalog(catalogData.moves, catalogData.learnsets, PokemonInstance.MOVE_VERSION_GROUP);
     const speciesById = new Map(species.map((entry) => [String(entry.id).padStart(3, "0"), entry]));
-    const pokemon = payload.pokemon.map((entry) => normalizePokemon(entry, speciesById));
+    const moveById = new Map(catalogData.moves.moves.map((entry) => [entry.id, entry]));
+    const learnsetById = new Map(catalogData.learnsets.species.map((entry) => [entry.speciesId, entry]));
+    const pokemon = payload.pokemon.map((entry) => normalizePokemon(entry, speciesById, moveById, learnsetById));
     const instanceIds = pokemon.map((entry) => entry.instanceId);
     if (new Set(instanceIds).size !== instanceIds.length) {
         throw createPartyError("Pokémon instance IDs must be unique.", "DUPLICATE_INSTANCE_ID", 400);
@@ -192,11 +257,40 @@ function normalizeMigrationPayload(payload, species) {
     if (!hasExactKeys(payload, MIGRATION_FIELDS)) {
         throw createPartyError("Party migration contains missing or unsupported fields.", "INVALID_PARTY_MIGRATION_PAYLOAD", 400);
     }
+    const speciesById = new Map(species.map((entry) => [String(entry.id).padStart(3, "0"), entry]));
+    const migrationPokemon = Array.isArray(payload.pokemon) ? payload.pokemon.map((raw) => {
+        if (!isPlainObject(raw) || (!hasExactKeys(raw, POKEMON_FIELDS) && !hasExactKeys(raw, POKEMON_FIELDS_WITHOUT_MOVES)) ||
+            !hasExactKeys(raw.baseStats, ["attack", "defense", "hp", "special", "speed"]) ||
+            !hasExactKeys(raw.stats, ["attack", "defense", "speed", "special"])) {
+            return raw;
+        }
+
+        const speciesEntry = speciesById.get(typeof raw.speciesId === "string" ? raw.speciesId : "");
+        if (!speciesEntry || !Number.isSafeInteger(raw.level) || raw.level < 1 || raw.level > MAX_LEVEL ||
+            !Number.isSafeInteger(raw.currentHp) || raw.currentHp < 0 || !Number.isSafeInteger(raw.maxHp) || raw.maxHp < 1 ||
+            Object.values(raw.baseStats).some((stat) => !Number.isSafeInteger(stat) || stat < 1) ||
+            Object.values(raw.stats).some((stat) => !Number.isSafeInteger(stat) || stat < 0)) {
+            return raw;
+        }
+
+        // Legacy instances stored one Special value. Expand it for the six-stat model,
+        // then recalculate derived stats from the species catalog and current level.
+        const baseStats = { ...speciesEntry.baseStats };
+        const computed = PokemonInstance.calculateStats(speciesEntry.baseStats, raw.level, speciesEntry.legendary === true);
+        return {
+            ...raw,
+            baseStats,
+            maxHp: computed.maxHp,
+            currentHp: Math.min(raw.currentHp, computed.maxHp),
+            stats: computed.stats
+        };
+    }) : payload.pokemon;
+
     // Reuse the complete G3A Party and Pokémon validator without trusting client-managed revisions.
     return normalizeMutationPayload({
         operationId: "party_migration",
         expectedRevision: 0,
-        pokemon: payload.pokemon,
+        pokemon: migrationPokemon,
         activePokemonId: payload.activePokemonId,
         starterChosen: payload.starterChosen
     }, species).normalized;
@@ -204,6 +298,11 @@ function normalizeMigrationPayload(payload, species) {
 
 async function getPartySnapshot(uid, db = getFirestore()) {
     const partyRef = getPartyDocumentRef(db, uid);
+    const species = await pokemonCatalogService.getEffectiveSpecies(db);
+    const catalogData = pokemonMoveCatalogService.getCatalogData(species);
+    PokemonInstance.configureMoveCatalog(catalogData.moves, catalogData.learnsets, PokemonInstance.MOVE_VERSION_GROUP);
+    const moveById = new Map(catalogData.moves.moves.map((entry) => [entry.id, entry]));
+    const learnsetById = new Map(catalogData.learnsets.species.map((entry) => [entry.speciesId, entry]));
     return db.runTransaction(async (transaction) => {
         const snapshot = await transaction.get(partyRef);
         if (!snapshot.exists) {
@@ -211,7 +310,9 @@ async function getPartySnapshot(uid, db = getFirestore()) {
             transaction.create(partyRef, initial);
             return toPublicSnapshot({ ...initial, updatedAt: null });
         }
-        return toPublicSnapshot(snapshot.data());
+        const publicSnapshot = toPublicSnapshot(snapshot.data());
+        publicSnapshot.pokemon.forEach((pokemon) => validateStoredMoveState(pokemon, moveById, learnsetById));
+        return publicSnapshot;
     });
 }
 

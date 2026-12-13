@@ -12,6 +12,7 @@ router.post("/use-item", requireAuth, csrfProtection, economyController.useItem)
 router.post("/equip", requireAuth, csrfProtection, economyController.equipItem);
 router.post("/unequip", requireAuth, csrfProtection, economyController.unequipItem);
 router.post("/buy-item", requireAuth, csrfProtection, economyController.buyShopItem);
+router.post("/sell-item", requireAuth, csrfProtection, economyController.sellShopItem);
 router.post("/battle-reward", requireAuth, csrfProtection, economyController.awardBattleReward);
 router.post("/capture-ball", requireAuth, csrfProtection, economyController.resolveCaptureBall);
 

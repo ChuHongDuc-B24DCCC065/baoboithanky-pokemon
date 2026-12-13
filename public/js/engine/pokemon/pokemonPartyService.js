@@ -35,10 +35,37 @@
         this._passiveRecoveryTimer = null;
         this._lastPassiveRecoveryAt = Date.now();
         this._lastPersistedRecoveryState = null;
+        const InstanceClass = (typeof PokePokemonInstance !== "undefined")
+            ? PokePokemonInstance
+            : (typeof require !== "undefined" ? require("./pokemonInstance") : null);
+        if (InstanceClass && typeof InstanceClass.configureMoveCatalog === "function" && game) {
+            InstanceClass.configureMoveCatalog(game.moveCatalog, game.pokemonLearnsets, "omega-ruby-alpha-sapphire");
+        }
+        this._legacyMovesNeedSync = !!(partySnapshot && Array.isArray(partySnapshot.pokemon) &&
+            partySnapshot.pokemon.some((data) => data && !Object.prototype.hasOwnProperty.call(data, "moves")));
+        this._legacySnapshotPokemon = this._legacyMovesNeedSync
+            ? partySnapshot.pokemon.map((data) => data && { ...data })
+            : null;
 
         if (partySnapshot) this.applySnapshot(partySnapshot, false);
         this._lastPersistedRecoveryState = this.getRecoveryStateSnapshot();
         this.startPassiveRecovery();
+        if (this._legacyMovesNeedSync && this.isReady) {
+            // Persist move initialization for old Firestore snapshots once they're restored locally.
+            this._serverSnapshot.pokemon = this._legacySnapshotPokemon.map((data) => data && { ...data });
+            this.syncCurrentParty().then((result) => {
+                if (result.success) {
+                    this._legacyMovesNeedSync = false;
+                    this._legacySnapshotPokemon = null;
+                } else {
+                    this._legacyMovesNeedSync = true;
+                    if (this._serverSnapshot && this._legacySnapshotPokemon) {
+                        this._serverSnapshot.pokemon = this._legacySnapshotPokemon.map((data) => data && { ...data });
+                    }
+                    console.warn("[PokemonPartyService] Could not persist initialized legacy moves:", result.message || result.reason);
+                }
+            });
+        }
     };
 
     PokemonPartyService.MAX_PARTY_SIZE = MAX_PARTY_SIZE;
@@ -51,6 +78,7 @@
             if (!species) return;
             pokemon.name = species.name || pokemon.name;
             pokemon.types = Array.isArray(species.types) ? [...species.types] : pokemon.types;
+            pokemon.legendary = species.legendary === true;
             pokemon.baseStats = species.baseStats ? { ...species.baseStats } : pokemon.baseStats;
             pokemon.sprite = species.assets && species.assets.front
                 ? species.assets.front
@@ -73,9 +101,21 @@
         const InstanceClass = (typeof PokePokemonInstance !== "undefined")
             ? PokePokemonInstance
             : (typeof require !== "undefined" ? require("./pokemonInstance") : null);
-        if (!InstanceClass || typeof InstanceClass.fromJSON !== "function") return false;
-        const party = snapshot.pokemon.map((data) => InstanceClass.fromJSON(data));
-        if (party.some((pokemon) => !pokemon)) return false;
+        if (!InstanceClass || typeof InstanceClass.fromJSON !== "function") {
+            this.isSynchronized = false;
+            return false;
+        }
+        let party;
+        try {
+            party = snapshot.pokemon.map((data) => InstanceClass.fromJSON(data));
+        } catch (error) {
+            this.isSynchronized = false;
+            return false;
+        }
+        if (party.some((pokemon) => !pokemon)) {
+            this.isSynchronized = false;
+            return false;
+        }
         this.party = party;
         this.activePokemonId = snapshot.activePokemonId;
         this.starterChosen = snapshot.starterChosen;
@@ -156,6 +196,8 @@
                     // mutation against a stale revision.
                     if (!this.applySnapshot(snapshot, true)) throw new Error("Không thể khôi phục snapshot Party từ server.");
                     this._pendingMutation = null;
+                    this._legacyMovesNeedSync = false;
+                    this._legacySnapshotPokemon = null;
                     this._lastPersistedRecoveryState = this.getRecoveryStateSnapshot();
                     return { success: true, snapshot, alreadyProcessed: snapshot.alreadyProcessed === true };
                 }
@@ -166,15 +208,16 @@
                 error.snapshot = body && body.data;
                 if (error.code === "REVISION_CONFLICT" && error.snapshot) {
                     this._pendingMutation = null;
-                    this.applySnapshot(error.snapshot, true);
-                    this.isSynchronized = true;
+                    const restored = this.applySnapshot(error.snapshot, true);
+                    if (!restored) this.isSynchronized = false;
                     return { success: false, reason: "REVISION_CONFLICT", message: error.message, snapshot: error.snapshot };
                 }
                 if (response.status >= 400 && response.status < 500) {
                     this._pendingMutation = null;
-                    if (error.snapshot) this.applySnapshot(error.snapshot, true);
-                    else if (this._serverSnapshot) this.applySnapshot(this._serverSnapshot, true);
-                    this.isSynchronized = !!this._serverSnapshot;
+                    let restored = false;
+                    if (error.snapshot) restored = this.applySnapshot(error.snapshot, true);
+                    else if (this._serverSnapshot) restored = this.applySnapshot(this._serverSnapshot, true);
+                    if (!restored) this.isSynchronized = false;
                     return { success: false, reason: error.code || "PARTY_API_REJECTED", message: error.message };
                 }
                 throw error;

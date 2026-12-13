@@ -47,21 +47,91 @@
     };
 
     InventoryUI.prototype.init = function () {
-        this.modalManager.registerModal("inventory", {
-            render: (onClose) => this.render(onClose),
-            onClose: () => this.onClose()
-        });
+        if (this.modalManager && typeof this.modalManager.registerModal === "function") {
+            this.modalManager.registerModal("inventory", {
+                render: (onClose) => this.render(onClose),
+                onClose: () => this.onClose()
+            });
+        }
 
         // Listen for data changes to update active inventory UI reactively
-        this.inventoryService.onChange(() => {
-            if (this.modalManager.activeModal === "inventory") {
-                this.refreshUI();
-            }
-        });
+        if (this.inventoryService && typeof this.inventoryService.onChange === "function") {
+            this.inventoryService.onChange(() => {
+                if (this.modalManager && this.modalManager.activeModal === "inventory") {
+                    this.refreshUI();
+                }
+            });
+        }
     };
 
     InventoryUI.prototype.onClose = function () {
         this.selectedItemId = null;
+        // LƯU Ý: Không reset this._isUsingItem ở đây trong lúc mutation server vẫn đang chạy
+        // để bảo toàn cơ chế anti-spam và tránh gửi request trùng khi người dùng mở lại modal.
+    };
+
+    /**
+     * Helper tính toán tổng số loại vật phẩm và tổng số lượng có trong kho.
+     * Dùng chung cho cả render footer và test assertion độc lập với DOM.
+     */
+    InventoryUI.prototype.getInventorySummary = function () {
+        if (!this.inventoryService || typeof this.inventoryService.getItems !== "function") {
+            return { totalTypes: 0, totalQuantity: 0 };
+        }
+        const allItems = this.inventoryService.getItems();
+        const totalTypes = allItems.length;
+        const totalQuantity = allItems.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+        return { totalTypes, totalQuantity };
+    };
+
+    /**
+     * Helper kiểm tra trạng thái trang bị thực tế dựa trên dữ liệu authoritative từ service.
+     */
+    InventoryUI.prototype.getItemEquippedStatus = function (itemId) {
+        if (!this.inventoryService || typeof this.inventoryService.isEquipped !== "function" || !itemId) {
+            return false;
+        }
+        return this.inventoryService.isEquipped(itemId);
+    };
+
+    /**
+     * Helper trích xuất thông tin hiển thị chi tiết (effect, stats, equipment) an toàn
+     * mà không tự suy diễn hoặc làm crash khi thiếu metadata tùy chọn.
+     */
+    InventoryUI.prototype.getItemDetailDisplay = function (itemId) {
+        if (!itemId) return null;
+        const itemDef = Catalog.getItem(itemId);
+        if (!itemDef) return null;
+
+        const isItemEquipped = this.getItemEquippedStatus(itemId);
+        const slotName = itemDef.isEquipment && itemDef.equipmentSlot
+            ? (Catalog.EQUIPMENT_SLOT_NAMES && Catalog.EQUIPMENT_SLOT_NAMES[itemDef.equipmentSlot]
+                ? Catalog.EQUIPMENT_SLOT_NAMES[itemDef.equipmentSlot]
+                : itemDef.equipmentSlot)
+            : null;
+
+        const effectDesc = itemDef.effect && typeof itemDef.effect.description === "string"
+            ? itemDef.effect.description
+            : null;
+
+        const stats = itemDef.isEquipment && itemDef.stats && typeof itemDef.stats === "object"
+            ? { ...itemDef.stats }
+            : null;
+
+        return {
+            id: itemDef.id,
+            name: itemDef.name,
+            category: itemDef.category,
+            description: itemDef.description,
+            effectDescription: effectDesc,
+            isEquipment: Boolean(itemDef.isEquipment),
+            equipmentSlot: itemDef.equipmentSlot || null,
+            equipmentSlotName: slotName,
+            isEquipped: isItemEquipped,
+            stats: stats,
+            isUsable: itemDef.isUsable === true,
+            unusableReason: itemDef.unusableReason || null
+        };
     };
 
     InventoryUI.prototype.render = function (onClose) {
@@ -75,6 +145,7 @@
                     <span class="rpg-modal-title-icon">🎒</span>
                     <span>Túi Đồ Trainer (Inventory)</span>
                 </div>
+                <button type="button" id="rpg-btn-open-shop" class="rpg-btn-primary" title="Mở Cửa hàng Pokémon">🛒 Cửa hàng</button>
                 <button type="button" id="rpg-btn-open-item-encyclopedia" class="rpg-btn-primary" title="Tra cứu tất cả vật phẩm">📖 Bách khoa vật phẩm</button>
                 <button type="button" class="rpg-modal-close-btn" title="Đóng (ESC)">✕</button>
             </div>
@@ -113,6 +184,12 @@
 
         // Bind Close Button
         container.querySelector(".rpg-modal-close-btn").addEventListener("click", onClose);
+        const shopBtn = container.querySelector("#rpg-btn-open-shop");
+        if (shopBtn) {
+            shopBtn.addEventListener("click", () => {
+                this.modalManager.openModal("shop");
+            });
+        }
         const encyclopediaBtn = container.querySelector("#rpg-btn-open-item-encyclopedia");
         if (encyclopediaBtn) {
             encyclopediaBtn.addEventListener("click", () => {
@@ -159,8 +236,8 @@
         const items = this.inventoryService.getItems(this.selectedCategory);
 
         if (totalItemsEl) {
-            const allItems = this.inventoryService.getItems();
-            totalItemsEl.textContent = `Tổng loại vật phẩm: ${allItems.length}`;
+            const summary = this.getInventorySummary();
+            totalItemsEl.textContent = `Tổng loại: ${summary.totalTypes} (${summary.totalQuantity} món)`;
         }
 
         if (items.length === 0) {
@@ -183,7 +260,13 @@
             card.className = `rpg-item-card ${item.id === this.selectedItemId ? "selected" : ""}`;
             card.setAttribute("data-item-id", item.id);
 
+            const isEquipped = item.isEquipped === true;
+            const equippedBadge = isEquipped
+                ? `<span class="rpg-item-equipped-badge" style="position: absolute; top: 3px; left: 5px; font-size: 8px; font-weight: 700; color: #2ed573; background: rgba(0, 0, 0, 0.75); padding: 1px 3px; border-radius: 3px; border: 1px solid rgba(46, 213, 115, 0.6); line-height: 1;">Trang bị</span>`
+                : "";
+
             card.innerHTML = `
+                ${equippedBadge}
                 <span class="rpg-item-qty">x${item.quantity}</span>
                 <span class="rpg-item-name" title="${item.name}">${item.name}</span>
             `;
@@ -226,7 +309,8 @@
             return;
         }
 
-        const isUsable = itemDef.isUsable === true;
+        const detailData = this.getItemDetailDisplay(this.selectedItemId) || {};
+        const isUsable = detailData.isUsable === true;
         const categoryName = Catalog.CATEGORY_NAMES[itemDef.category] || itemDef.category;
         const game = this.hud && this.hud.game;
         const partyService = game && game.pokemonPartyService;
@@ -234,6 +318,36 @@
             ? partyService.getActivePokemon()
             : null;
         const targetsPokemonHp = itemDef.effect && itemDef.effect.type === "HEAL_HP";
+
+        let equipmentHtml = "";
+        if (detailData.isEquipment) {
+            let statsHtml = "";
+            if (detailData.stats) {
+                const statEntries = Object.entries(detailData.stats);
+                if (statEntries.length > 0) {
+                    const statItems = statEntries.map(([stat, val]) => `<span>${stat}: +${val}</span>`).join(", ");
+                    statsHtml = `<div class="rpg-detail-stats" style="font-size: 11px; color: #2ed573; margin-top: 4px;"><strong>Chỉ số:</strong> ${statItems}</div>`;
+                }
+            }
+            equipmentHtml = `
+                <div class="rpg-detail-equipment" style="margin-top: 6px; font-size: 11px; color: #eccc68;">
+                    <strong>Trang bị:</strong> Vị trí ${detailData.equipmentSlotName || "Không xác định"} ${detailData.isEquipped ? '<span style="color: #2ed573; font-weight: bold;">(Đang trang bị)</span>' : '<span style="color: #a4b0be;">(Chưa trang bị)</span>'}
+                    ${statsHtml}
+                </div>
+            `;
+        }
+
+        let effectHtml = "";
+        if (detailData.effectDescription) {
+            effectHtml = `
+                <div class="rpg-detail-effect" style="margin-top: 6px; font-size: 11px; color: #70a1ff;">
+                    <strong>Hiệu ứng:</strong> ${detailData.effectDescription}
+                </div>
+            `;
+        }
+
+        const isButtonDisabled = !isUsable || this._isUsingItem;
+        const buttonText = this._isUsingItem ? "Đang xử lý..." : (isUsable ? "Sử Dụng" : "Không Thể Dùng");
 
         detailEl.innerHTML = `
             <div>
@@ -248,6 +362,8 @@
                     <strong>Số lượng sở hữu:</strong> x${qty}
                 </div>
                 <div class="rpg-detail-desc">${itemDef.description}</div>
+                ${effectHtml}
+                ${equipmentHtml}
                 ${targetsPokemonHp ? `
                     <div class="rpg-detail-meta" style="margin-top: 8px;">
                         <strong>Pokémon mục tiêu:</strong>
@@ -257,19 +373,19 @@
                     </div>
                 ` : ""}
                 ${!isUsable && itemDef.unusableReason ? `
-                    <div style="font-size: 10px; color: #ff6b6b; margin-bottom: 8px;">
+                    <div style="font-size: 10px; color: #ff6b6b; margin-top: 6px; margin-bottom: 8px;">
                         ⚠️ ${itemDef.unusableReason}
                     </div>
                 ` : ""}
             </div>
             <div>
-                ${itemDef.isEquipment ? `
+                ${detailData.isEquipment ? `
                     <button type="button" id="rpg-btn-go-equipment" class="rpg-btn-primary" style="width: 100%; margin-bottom: 6px;">
                         Xem trong Trang bị ⚔️
                     </button>
                 ` : ""}
-                <button type="button" id="rpg-btn-use-item" class="rpg-btn-primary" style="width: 100%;" ${!isUsable ? "disabled" : ""}>
-                    ${isUsable ? "Sử Dụng" : "Không Thể Dùng"}
+                <button type="button" id="rpg-btn-use-item" class="rpg-btn-primary" style="width: 100%;" ${isButtonDisabled ? "disabled" : ""}>
+                    ${buttonText}
                 </button>
             </div>
         `;
@@ -291,6 +407,7 @@
                 if (this._isUsingItem) return;
                 this._isUsingItem = true;
                 useBtn.disabled = true;
+                useBtn.textContent = "Đang xử lý...";
 
                 const targetContext = {
                     canHealPokemon: () => {
@@ -317,20 +434,27 @@
                     }
                 };
 
-                const result = await this.inventoryService.useItem(this.selectedItemId, targetContext);
+                try {
+                    const result = await this.inventoryService.useItem(this.selectedItemId, targetContext);
 
-                if (result.success) {
-                    this.modalManager.showToast(result.message);
-                    this.refreshUI();
-                } else {
-                    this.modalManager.showToast(result.message, 3000);
+                    if (result && result.success) {
+                        this.modalManager.showToast(result.message);
+                        this.refreshUI();
+                    } else {
+                        const msg = (result && result.message) ? result.message : "Sử dụng vật phẩm thất bại.";
+                        this.modalManager.showToast(msg, 3000);
+                    }
+                } catch (error) {
+                    if (this.modalManager && typeof this.modalManager.showToast === "function") {
+                        this.modalManager.showToast("Lỗi khi sử dụng vật phẩm.", 3000);
+                    }
+                } finally {
+                    // Small debounce to protect against rapid clicking
+                    setTimeout(() => {
+                        this._isUsingItem = false;
+                        this.refreshUI();
+                    }, 300);
                 }
-
-                // Small debounce to protect against rapid clicking
-                setTimeout(() => {
-                    this._isUsingItem = false;
-                    this.refreshUI();
-                }, 300);
             });
         }
     };

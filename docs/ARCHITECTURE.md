@@ -1,378 +1,379 @@
-# KIẾN TRÚC MÃ NGUỒN HIỆN TẠI (ARCHITECTURE.MD)
+# Kiến trúc kỹ thuật Poké-Engine
 
-*Tài liệu kiến trúc kỹ thuật dự án Poké-Engine — Cập nhật ngày: 12/11/2026 (Documentation Consistency Audit).*  
-Tài liệu này phản ánh trung thực kiến trúc kỹ thuật, luồng dữ liệu, quan hệ phụ thuộc và các điểm nghẽn rủi ro của dự án **Poké-Engine** dựa trên việc rà soát và đối chiếu trực tiếp với mã nguồn thực tế tại thời điểm hiện tại.
+*Cập nhật: 09-12-2026. Source code là căn cứ chính. DONE/PARTIAL mô tả implementation trong source, không xác nhận runtime.*
 
----
+## Mục lục
 
-## 1. TỔNG QUAN KIẾN TRÚC & PHÂN LOẠI THÔNG TIN
+1. Stack và kiến trúc tổng thể
+2. Cấu trúc thư mục
+3. Client modules
+4. Server modules
+5. HTTP API và Socket.IO
+6. Firebase và data model
+7. Data flows
+8. Security và trust boundary
+9. Known limitations và trạng thái xác minh
+10. Tài liệu liên quan
 
-Dự án hiện tại hoạt động theo mô hình **Client-Server phân tán (Distributed Client-Server)** kết hợp kiến trúc hướng đối tượng prototype cổ điển:
+## 1. Stack và kiến trúc tổng thể
 
-* **Phía Server (Node.js)**:
-  - Máy chủ ứng dụng xây dựng trên **Node.js + Express (v4.17.1) + Socket.io (v2.3.0)**.
-  - Đóng vai trò phục vụ tài nguyên tĩnh (`public/`), xác thực người dùng bằng Firebase Auth Session Cookie và lưu hồ sơ/trạng thái người chơi trong Cloud Firestore; đồng thời chuyển tiếp không lưu trạng thái (Stateless Relay Server) các sự kiện di chuyển giữa client.
-* **Phía Client (Trình duyệt web)**:
-  - Chạy trực tiếp trên trình duyệt bằng JavaScript thuần (ES6), sử dụng mô hình kế thừa prototype (**Prototype-based Object-Oriented Programming**).
-  - Cơ chế hiển thị: Dựng đồ họa dạng lưới tile 16x16 pixel trực tiếp trên cây DOM thông qua HTML/CSS, phối hợp thư viện **jQuery 3.1.1** (thao tác DOM, camera) và **Async.js 2.6.2** (chuỗi hoạt ảnh bước đi).
-  - Không sử dụng Canvas 2D ở thời điểm này (Canvas chỉ là đề xuất tương lai cho màn hình chiến đấu Battle Scene). Không sử dụng hệ thống đóng gói bundler (Webpack/Vite) hay ES Modules tại thời điểm hiện tại.
+| Lớp | Công nghệ và vai trò |
+|---|---|
+| Browser client | JavaScript ES6 dạng script globals/prototype, HTML, CSS; world/battle UI dựng DOM |
+| Game engine | Game state/update loop, map/tile, character, keyboard, camera, overworld |
+| Client networking | Fetch same-origin với session cookie/CSRF; Socket.IO client cho movement/presence |
+| Backend | Node.js, Express 4.17.1, HTTP server, Socket.IO 2.3 |
+| Identity | Firebase Authentication qua Admin SDK và auth flow; session cookie poke.sid |
+| Persistence | Cloud Firestore qua Firebase Admin SDK server-side |
+| Catalog | Static JSON trong public/res + Firestore metadata overrides cho species/items |
+| External libraries | dotenv; jQuery 3.1.1 và Async.js 2.6.2 tải từ CDN |
 
-### Quy chuẩn 4 nhãn thông tin trong tài liệu:
-* `[Xác minh từ source]`: Thông tin đã được kiểm chứng trực tiếp từ từng dòng code, tên hàm, thuộc tính và đường dẫn file cụ thể.
-* `[Xác minh Node.js runtime]`: Kết quả kỹ thuật đã được chạy thực nghiệm trên môi trường máy ảo Node.js (Node.js Runtime Simulation thông qua test runner/script mô phỏng). **Lưu ý: Không đồng nghĩa với kiểm thử đồ họa hiển thị trực tiếp trên trình duyệt người dùng**.
-* `[Chưa xác minh]`: Thông tin suy luận kỹ thuật hoặc tính năng chưa đủ bằng chứng thực nghiệm (bao gồm Live Browser Testing trên trình duyệt thật khi chưa chạy trực tiếp).
-* `[Đề xuất]`: Định hướng giải pháp kỹ thuật tiềm năng cho các giai đoạn phát triển tiếp theo, không phải tính năng đang tồn tại.
+Không thấy bundler/ES modules trong entry game. Script order trong public/index.html là một dependency của client. World dùng DOM/CSS và viewport gốc 272×240; không thấy Canvas renderer trong battle hiện tại. Runtime, port đang lắng nghe và browser rendering chưa xác minh.
 
----
+~~~mermaid
+flowchart LR
+  B[Browser: HTML CSS DOM] --> G[Game engine and UI modules]
+  G -->|HTTP session cookie and CSRF| R[Express routers]
+  G <-->|Socket.IO| S[Socket.IO server]
+  R --> C[Controllers]
+  C --> V[Services]
+  V --> A[Firebase Authentication]
+  V --> F[(Cloud Firestore Admin SDK)]
+  S --> W[World registry and map rooms]
+  W --> S
+  G -->|static JSON and assets| P[Express public files]
+~~~
 
-## 2. CẤU TRÚC THƯ MỤC & VAI TRÒ CÁC THÀNH PHẦN `[Xác minh từ source]`
+~~~mermaid
+flowchart TB
+  subgraph Client
+    H[public/index.html] --> BOOT[boot.js]
+    BOOT --> GAME[Game: index.js]
+    GAME --> MAP[load/map/gamedata]
+    GAME --> WORLD[gameobjects/keyboard/camera]
+    GAME --> UI[HUD, party, pokedex, battle, inventory]
+    GAME --> NET[online.js]
+  end
+  subgraph Server
+    APP[app.js] --> AUTH[authRoutes/controller]
+    APP --> ECON[economyRoutes/controller]
+    APP --> PARTY[partyRoutes/controller]
+    APP --> ADMIN[adminRoutes/controller]
+    AUTH --> SERVICES[Firebase and domain services]
+    ECON --> SERVICES
+    PARTY --> SERVICES
+    ADMIN --> SERVICES
+    APP --> SOCKET[Socket Core and Move]
+  end
+  NET -->|fetch| APP
+  NET <-->|Socket.IO| SOCKET
+  SERVICES --> FB[Firebase Auth and Firestore]
+~~~
 
-```
-Poke-Engine/
-├── app.js                         # [Xác minh từ source] Entry point server: khởi tạo Express, HTTP server, Socket.io, static middleware, auth routes
-├── package.json                   # [Xác minh từ source] Khai báo phụ thuộc backend (Express, Firebase Admin SDK, Socket.IO và dotenv)
-├── server/
-│   ├── core/
-│   │   ├── events.json            # [Xác minh từ source] Định danh mã sự kiện mạng (PLAYER_MOVE: 1, PLAYER_LEAVE: 2)
-│   │   ├── index.js               # [Xác minh từ source] Lớp Core server: quản lý kết nối socket, sinh UID, đăng ký handler PLAYER_MOVE
-│   │   └── move.js                # [Xác minh từ source] Lớp Move server: sanitize tọa độ x, y, direction và broadcast qua Socket.io
-│   ├── routes/                    # [Xác minh từ source] Router xác thực tài khoản (/api/auth/me, /api/auth/login, /api/auth/logout)
-│   ├── services/                  # [Xác minh từ source] Firebase Auth và Firestore services
-│   └── middleware/                # [Xác minh từ source] Middleware xác thực Firebase Session Cookie và bảo vệ route
-└── public/
-    ├── index.html                 # [Xác minh từ source] Entry point client: dựng cây DOM (#level, #world, #player, #dialogue-box) và nạp script
-    ├── res/
-    │   └── test.json              # [Xác minh từ source] Dữ liệu bản đồ Tiled 30x20 ô (lớp collision, tilelayer và objectgroup chứa NPC Guide Leaf tại pixel 48, 16 -> tile 3, 1)
-    ├── img/
-    │   ├── characters.png         # [Xác minh từ source] Spritesheet nhân vật (chứa Red, Leaf, Brendan và các frame bước đi 4 hướng)
-    │   ├── maps/test.png          # [Xác minh từ source] Ảnh nền bản đồ chính
-    │   └── maps/test_overlay.png  # [Xác minh từ source] Ảnh lớp phủ bản đồ (hiển thị trên đầu nhân vật, z-index: 6)
-    ├── css/
-    │   ├── style.game.css         # [Xác minh từ source] Khung nhìn #level (272x240px, --game-scale), HUD, class .npc và khung thoại #dialogue-box
-    │   ├── character.game.css     # [Xác minh từ source] Định nghĩa tọa độ CSS background-position sprite cho các nhân vật và NPC (.red, .leaf, .brendan)
-    │   ├── icon.game.css          # [Xác minh từ source] Tọa độ CSS background sprite cho menu level-icon
-    │   ├── battle.game.css        # [Xác minh từ source] Đã được comment tạm ẩn trong index.html (file vật lý chưa tồn tại)
-    │   └── bar.game.css           # [Xác minh từ source] Đã được comment tạm ẩn trong index.html (file vật lý chưa tồn tại)
-    └── js/
-        ├── socket.io.js           # [Xác minh từ source] Client Socket.io được lưu trữ cục bộ
-        └── engine/
-            ├── boot.js            # [Xác minh từ source] Điểm khởi chạy client: quản lý viewport scale, xử lý logout, gọi new Game().load().then(...)
-            ├── index.js           # [Xác minh từ source] Constructor Game, vòng lặp game loop 30 FPS, máy trạng thái (NORMAL/DIALOGUE), tương tác NPC
-            ├── gamedata.js        # [Xác minh từ source] Hằng số cấu hình: tileTypes, maps, stepTime (90ms), tileSize (16px), Game.EVENTS, khởi tạo Game.prototype.level
-            ├── load.js            # [Xác minh từ source] Nạp cấu hình từ localStorage, xác thực phiên qua /api/auth/me, tải map JSON qua AJAX
-            ├── gameobjects.js     # [Xác minh từ source] Lớp Character, Player, NPC; logic va chạm execCollision, hoạt ảnh syncWalk
-            ├── keyboard.js        # [Xác minh từ source] Lắng nghe phím di chuyển WASD / Mũi tên qua đối tượng Game.prototype.key
-            ├── map.js             # [Xác minh từ source] Phân tích map JSON (generateMapData), đọc layer objectgroup khởi tạo NPC (setupNpcs), applyMap
-            ├── camera.js          # [Xác minh từ source] Tính toán vị trí tâm và cuộn phần tử #world bám theo người chơi qua jQuery animate
-            ├── online.js          # [Xác minh từ source] Lắng nghe sự kiện PLAYER_MOVE từ socket, khởi tạo và điều khiển từ xa remote player (div[online])
-            └── movement.js        # [Xác minh từ source] File chứa logic di chuyển cũ; hiện không được tham chiếu trong index.html
-```
+## 2. Cấu trúc thư mục
 
----
+| Path | Trách nhiệm |
+|---|---|
+| app.js | Express/HTTP/Socket.IO bootstrap, auth integration, routers, static public và graceful shutdown |
+| public/index.html | Game DOM roots, stylesheet và ordered script loading |
+| public/js/auth/ | Client register/login flows |
+| public/js/engine/ | Game state, loading, map, movement, camera, characters, online, overworld |
+| public/js/engine/pokemon/ | Pokémon instance và Party synchronization client |
+| public/js/engine/ui/ | HUD, modal, starter, Party/Pokédex/battle, inventory/shop/equipment/character |
+| public/res/ | World/map/NPC JSON, species/moves/learnsets/wild config và assets |
+| server/routes/ | HTTP endpoints và middleware chain |
+| server/controllers/ | HTTP request parsing/response/error mapping |
+| server/services/ | Firebase auth, registration saga, party/economy/catalog/admin/world logic |
+| server/middleware/ | Session/auth, admin authorization, origin/CSRF guards |
+| server/config/firebase.js | Firebase Admin lifecycle, emulator/production validation |
+| server/core/ | Socket event constants, room/movement/transition handlers |
+| server/socket/ | Active socket registry, logout-all disconnect |
+| server/tests/ | Source tests, simulation tests và emulator-oriented tests |
+| docs/ | Game overview, architecture và detailed source audit |
 
-## 3. LUỒNG KHỞI ĐỘNG HỆ THỐNG (SYSTEM BOOTSTRAP FLOW)
+Một số file hiện untracked/đã sửa tại thời điểm audit, gồm catalog JSON/service, assets và scratch artifacts. Xem phần Git trong PROJECT_TECHNICAL_AUDIT.md; không coi chúng là rác hoặc tự xóa.
 
-### Pokémon Battle & Party Recovery `[Xác minh từ source]`
-Mini Battle chọn Pokémon đánh trước theo `stats.speed` (nếu bằng nhau thì ngẫu nhiên) và vẫn tính damage từ `stats.attack` / `stats.defense`. `PokemonPartyService` duy trì một timer mỗi giây cho Party: Pokémon còn HP hồi `max(1, floor(maxHp × 0.01))`; Pokémon faint lưu `faintedAt` và hồi sinh sau 120 giây với đúng lượng HP hồi ban đầu. Timer bỏ qua trạng thái `BATTLE`, lưu Party khi HP hoặc trạng thái faint/revive đổi, và timestamp revive được serialize cùng Pokémon để tiếp tục sau khi tải game.
+## 3. Client modules
 
-### 3.1. Phía Server (Node.js) `[Xác minh từ source]`
-Khởi động trong `app.js`:
-1. `express()`: Khởi tạo ứng dụng web Express.
-2. `http.createServer(app)`: Bọc ứng dụng Express vào HTTP Server gốc.
-3. `require("socket.io")(http)`: Gắn Socket.io vào HTTP server để phục vụ WebSocket.
-4. Cấu hình middleware: Firebase Session Cookie authentication, CSRF/origin validation và phục vụ tĩnh thư mục `public/`.
-5. Đăng ký các route xác thực danh tính: `/api/auth/*` và trang đăng nhập/đăng ký.
-6. `io.on("connection", new Core().conn)`: Mỗi khi có client kết nối Socket.io, hàm `conn` của lớp `Core` (`server/core/index.js`) được gọi để sinh `uid` bằng `crypto.randomUUID()` và gán sự kiện lắng nghe `PLAYER_MOVE` (`server/core/move.js`).
-7. `http.listen(port)`: Mở cổng và bắt đầu lắng nghe.
+### Bootstrap và Game lifecycle
 
-### 3.2. Phía Client (Browser) & Thứ tự nạp Script `[Xác minh từ source]`
-Trong `public/index.html` (dòng 48-60), các script được nạp tuần tự theo đúng thứ tự sau:
+- public/index.html nạp jQuery, Async, Socket.IO, engine modules và UI modules; boot.js được nạp sau dependency.
+- boot.js tạo Game, gọi load(), rồi start() và $release() khi load thành công; lỗi khởi tạo hiển thị fatal/init error.
+- Game nằm trong public/js/engine/index.js; giữ state NORMAL/DIALOGUE/BATTLE, nối UI services và game loop.
+- public/js/engine/load.js nạp player/auth, economy/party/catalog, world/map/NPC/assets; lỗi catalog/auth có thể ngăn game tiếp tục.
+- public/js/engine/gamedata.js chứa constants và map/event configuration.
 
-```
-[1. jquery.min.js (CDN)] ──► [2. async.min.js (CDN)] ──► [3. socket.io.js (Local)]
-                                                                    │
-                                                                    ▼
-[4. index.js] ──► [5. gamedata.js] ──► [6. load.js] ──► [7. online.js] ──► [8. gameobjects.js]
-                                                                                  │
-                                                                                  ▼
-[9. keyboard.js] ──► [10. map.js] ──► [11. camera.js] ──► [12. boot.js]
-```
+### Overworld
 
-#### Phân tích phụ thuộc giữa các file script tại thời điểm nạp:
-1. **`online.js` và `gameobjects.js`**: `online.js` (script 7) được nạp trước `gameobjects.js` (script 8). Trong `online.js`, hàm `dispatchOnlinePlayer` có gọi `new Character(...)`. Tuy nhiên, tại thời điểm nạp file, `online.js` chỉ gắn các hàm vào `Game.prototype` mà chưa thực thi. Lệnh `new Character(...)` chỉ được kích hoạt trong thời gian chạy (runtime) khi có sự kiện socket từ remote player gửi đến (vốn chỉ xảy ra sau khi `boot.js` khởi tạo game xong). Do đó, thứ tự nạp này không gây lỗi cú pháp hoặc lỗi nạp file.
-2. **`index.js` và `gamedata.js`**: Trong constructor `Game()` (`index.js`), code truy cập `this.level.size`. Thuộc tính `level` được khởi tạo sẵn trên prototype qua `Game.prototype.level = {}` trong `gamedata.js`. Do constructor `Game` chỉ được gọi khi `boot.js` (script 12) chạy sự kiện `DOMContentLoaded`, `gamedata.js` đã được nạp xong từ trước, bảo đảm `this.level` tồn tại an toàn.
-3. **`gameobjects.js` và `map.js`**: `map.js` (script 10) có hàm `setupNpcs` gọi trực tiếp `new NPC(...)`. Vì `gameobjects.js` (script 8) được nạp trước `map.js`, định nghĩa lớp `NPC` đã sẵn sàng trong phạm vi toàn cục khi `setupNpcs` được kích hoạt.
+- map.js và load.js phân tích world registry/map JSON và dựng scene.
+- gameobjects.js định nghĩa Character/Player/NPC; DOM/CSS biểu diễn nhân vật.
+- keyboard.js xử lý WASD/arrows; va chạm kiểm tra tile và NPC.
+- camera.js bám player bằng jQuery scroll/animation.
+- NPC dialogue do engine/UI xử lý ở client. Không có backend quest state trong code path khảo sát.
+- movement.js vẫn có trong repository nhưng không nằm trong script list được nạp ở public/index.html đã khảo sát. Không kết luận file phải bị xóa.
 
-*Lưu ý đính chính*: Khác với tài liệu cũ, các thư viện GSAP (TweenLite, jquery.gsap) **không có mặt trong `index.html`**. Chỉ có jQuery 3.1.1 và Async.js 2.6.2 được nạp từ CDN.
+### Pokémon data và instance
 
-### 3.3. Vòng đời khởi tạo Client qua Promise `[Xác minh từ source]` `[Xác minh Node.js runtime]`
-1. **Sự kiện `DOMContentLoaded`** trong `public/js/engine/boot.js` gọi hàm `init()`:
-   - `setupViewportManager()`: Đo kích thước cửa sổ trình duyệt, tính toán và thiết lập biến CSS `--game-scale` theo tỷ lệ gốc 272:240.
-   - `setupLogoutHandler()`: Gắn sự kiện click nút Thoát trên HUD, gọi API `/api/auth/logout`.
-   - `new Game()`: Khởi tạo đối tượng Game (`public/js/engine/index.js`).
-2. **Khởi tạo instance `new Game()`**:
-   - `this.socket = io()`: Mở kết nối Socket.io.
-   - Bắt các tham chiếu phần tử DOM: `#load_layer`, `#level`, `#world` (dạng jQuery object `$("#world")`), `#map`, `#map-overlay`, `#player`, `#dialogue-box`, `#dialogue-text`.
-   - Khởi tạo trạng thái ban đầu: `this.state = "NORMAL"`, `this.npcs = []`, `this.activeDialogue = null`.
-   - Tính toán viewport: `this.level.size` và tọa độ căn giữa `this.level.scale`.
-3. **Chuỗi Promise bất đồng bộ `gameInstance.load()`**:
-   ```javascript
-   gameInstance
-       .load()
-       .then(function () {
-           gameInstance.start();
-           gameInstance.$release();
-       })
-       .catch(function (errorInfo) {
-           gameInstance.showInitError(errorInfo);
-       });
-   ```
-   - `fetchSavedData()` (`load.js`): Đọc cấu hình mặc định từ `localStorage`, sau đó gửi request `fetch("/api/auth/me")` với `AbortController` (timeout 10 giây). Khi backend trả về user profile hợp lệ, cập nhật `character`, `username`, `userId`.
-   - `fetchMapData()` (`load.js`): Sau khi xác thực danh tính, gửi AJAX `$.getJSON("/res/test.json")`.
-   - `generateMapData(data)` (`map.js`): Kiểm tra cấu trúc bản đồ, trích xuất layer `collision` thành ma trận 2D `this.mapTiles[y][x]`. Gọi `this.setupNpcs(data.layers)` để nạp NPC, sau đó gọi `this.applyMap()` áp dụng kích thước và hình ảnh nền.
-4. **Kích hoạt Game qua `start()` và `$release()`**:
-   - `start()` (`index.js`): Khởi tạo đối tượng người chơi `this.player = new Player(this, x, y, facing, ...)` và gọi `addToScene()` để gắn thẻ `<div id="character">` vào DOM `#player`.
-   - `$release()` (`index.js`):
-     - `this.keyBoardListener()`: Gắn sự kiện `keydown` và `keyup` vào `document` cho phím di chuyển WASD / Mũi tên.
-     - `this.setupInteractionListener()`: Gắn sự kiện `keydown` cho phím `Space` (32) và `Enter` (13) có kiểm tra `!e.repeat` để xử lý tương tác NPC & hội thoại.
-     - `this.socketListener()`: Đăng ký nhận sự kiện `PLAYER_MOVE` từ WebSocket (`online.js`).
-     - `setInterval(() => this.update(), 1000 / 30)`: Bắt đầu vòng lặp game loop tần số 30 FPS.
+| File | Vai trò |
+|---|---|
+| public/res/pokemon/species.json | 164 record: 151 base Gen 1 và 13 Mega; types, six base stats, assets/metadata |
+| public/res/pokemon/moves.json | 445 moves, metadata X/Y và ORAS |
+| public/res/pokemon/learnsets.gen1.json | Learnset metadata Generation 6, X/Y và ORAS; Mega records kế thừa species gốc |
+| server/services/pokemonCatalogService.js | Base species + Firestore override, validation/effective catalog |
+| server/services/pokemonMoveCatalogService.js | Schema, duplicate/reference/version-group/learnset validation |
+| public/js/engine/pokemon/pokemonInstance.js | Instance, calculated stats/HP, moves/PP, EXP/level, serialization |
 
----
+Growth tier chọn từ legendary và BST; stat được tính từ species base stats mỗi lần tạo/recalculate. EXP threshold hiện dùng level × 50, tối đa level 100. Moves giới hạn 4; learnset/PP dùng ORAS metadata. Không tìm thấy IV/EV/Nature hoặc evolution engine trong module đã khảo sát. Tên learnsets.gen1.json không phản ánh generation metadata.
 
-## 4. LUỒNG NHẬP LIỆU, DI CHUYỂN, VA CHẠM VÀ CAMERA `[Xác minh từ source]` `[Xác minh Node.js runtime]`
+### Starter, Party và UI
 
-```
-[Bàn phím người dùng: WASD / Arrow keys]
-        │ keydown / keyup
-        ▼
-Game.prototype.key (keyboard.js)
-  - Lưu trạng thái: _pressed[keyCode] = true / delete
-        │
-        ▼ Mỗi 33.3ms (Vòng lặp Game Loop 30 FPS)
-Game.prototype.update (index.js)
-  - KIỂM TRA MÁY TRẠNG THÁI:
-      Nếu this.state === "DIALOGUE" ──► [DỪNG LẬP TỨC (Return), KHÓA DI CHUYỂN]
-  - Nếu this.state === "NORMAL":
-      Kiểm tra phím đang nhấn (UP/DOWN/LEFT/RIGHT/W/S/A/D)
-      Gọi this.player.walk(direction)
-        │
-        ▼
-Character.prototype.walk (gameobjects.js)
-  - Kiểm tra cờ bận: if (this.walkInProgress || this.stop) return;
-  - Gọi execCollision(direction) để tính toán ô đích
-        │
-        ├──► [Nếu Va Chạm (Return 0)]:
-        │       - Cập nhật hướng nhìn: position.facing = direction
-        │       - Đổi sprite chân đứng: switchStep("", direction)
-        │       - Kết thúc, không bước tiếp.
-        │
-        └──► [Nếu Hợp Lệ (Return 1)]:
-                - Khóa cờ: this.walkInProgress = true
-                - Cập nhật hướng nhìn: position.facing = direction
-                - Bắt đầu cuộn camera: game.cameraFollow(position)
-                - Gửi gói tin mạng: this.sendWalk(direction)
-                - Thực thi chuỗi hoạt ảnh bất đồng bộ qua async.series (4 frame x 4px)
-```
+- starterSelectionUI.js tạo starter level 5, gọi Party service và ghi starterChosen.
+- Client Party service restore snapshot, serialize mutation, retry pending operation, xử lý revision conflict và legacy migration; API là nguồn authoritative cho Party.
+- Server party service giữ validation và Firestore transaction; route/controller tách HTTP khỏi domain logic.
+- pokemonUI.js/modalManager.js và status UI cho xem/quản lý Party; Pokédex UI là module riêng.
+- Party giới hạn 6, moves tối đa 4; server validate species metadata, stats/HP, learnset, duplicate move, PP và active ID.
+- Firestore Party path: users/{uid}/gameState/pokemonParty; operation records nằm subcollection.
+- PokemonPartyService chạy passive recovery mỗi giây ngoài state BATTLE: Pokémon còn sống hồi max(1, floor(maxHp × 0.01)) HP mỗi giây; Pokémon fainted được revive sau 120000 ms với lượng hồi ban đầu. FaintedAt được serialize trong Pokémon record và thay đổi HP/faint/revive gọi notifyChange để Party được lưu. Hành vi nằm ở public/js/engine/pokemon/pokemonPartyService.js; runtime chưa xác minh.
+- PokemonInstance hỗ trợ legacy base stat field special làm fallback cho specialAttack và specialDefense nếu các field mới không có. Đây là tương thích dữ liệu, không phải hai stats chiến đấu hiện hành.
 
-### 4.1. Hệ tọa độ và công thức tính ô kế tiếp `[Xác minh từ source]`
-Trong `Character.prototype.execCollision(direction)`:
-* Tọa độ logic `position.x` và `position.y` được tính toán bằng đơn vị **Tile** (mỗi tile = 16px).
-* Công thức tính tọa độ ô tiếp theo chính xác từ mã nguồn:
-  - Hướng `"right"`: `position.x ++` (tăng cột $x+1$)
-  - Hướng `"left"`: `position.x --` (giảm cột $x-1$)
-  - Hướng `"up"`: `position.y --` (giảm hàng $y-1$, trục $y$ hướng xuống dưới)
-  - Hướng `"down"`: `position.y ++` (tăng hàng $y+1$)
+### Overworld Pokémon, battle, capture
 
-### 4.2. Cơ chế kiểm tra va chạm 2 lớp `[Xác minh từ source]` `[Xác minh Node.js runtime]`
-Khi `this.isPlayer` di chuyển, hàm `execCollision` thực hiện kiểm tra tuần tự:
-1. **Lớp 1 — Va chạm với NPC**:
-   ```javascript
-   if (this.game.getNpcAt && this.game.getNpcAt(position.x, position.y)) {
-       return 0; // Chặn đứng người chơi, không thể đi xuyên qua NPC
-   }
-   ```
-2. **Lớp 2 — Va chạm với địa hình bản đồ (Map Tile)**:
-   - Tra cứu ma trận: `checkY = this.game.mapTiles[position.y]`.
-   - Lấy mã tile: `checkXY = checkY ? this.game.tileTypes[checkY[position.x]] : 0`.
-   - Nếu `!checkXY` hoặc `checkXY.block === true` (tile loại 1): Trả về `0` (bị cản).
-   - Nếu là tile đi được (tile loại 2): Cập nhật `this.position.x = position.x`, `this.position.y = position.y` và trả về `1` (thành công).
+- overworldPokemon.js đọc public/res/pokemon/wildPokemon.json, spawn theo config/map và hook interaction để mở battle với Pokémon ở tile kế cận.
+- Không thấy encounter random theo bước chân trong hook này.
+- miniBattleUI.js quản lý battle state/turn, move selection, attack/wild response, HP, accuracy/damage, item bag, run, result/end sync.
+- Capture roll hiện được thực hiện phía client với Math.random() và HP ratio. Economy endpoint server quản lý consume/refund Poké Ball; Party endpoint lưu Pokémon sau capture. Server không xác nhận capture probability/result.
+- Thắng trận: economy reward gọi server; Pokémon tham chiến được cấp EXP ở client; Party cuối trận sync lên server.
+- Battle UI render DOM; không thấy Canvas battle scene trong code hiện tại.
 
-### 4.3. Hoạt ảnh bước đi và đồng bộ DOM `[Xác minh từ source]`
-Trong `Character.prototype.syncWalk` (`gameobjects.js`):
-* Sử dụng thư viện `async.series` thực hiện 4 bước liên tiếp với thời gian chờ giữa các bước là `stepTime = 90ms`:
-  - Bước 1: Dịch 4px (`setPosition`) và đổi class CSS sang chân bước (`switchStep(stepFlag, direction)`).
-  - Bước 2: Dịch tiếp 4px (`setPosition`).
-  - Bước 3: Dịch tiếp 4px (`setPosition`) và đổi class CSS về tư thế đứng (`switchStep("", direction)`).
-  - Bước 4: Dịch 4px cuối cùng (tổng cộng đủ 16px) và mở khóa `this.walkInProgress = false`.
+### Pokédex
 
-### 4.4. Camera bám theo người chơi `[Xác minh từ source]`
-Trong `public/js/engine/camera.js`:
-* Hàm `coordinate2CameraCenter` tính toán tọa độ mục tiêu để đặt người chơi tại tâm viewport 272x240.
-* Hàm `cameraGetLimit` giới hạn tọa độ cuộn không vượt quá kích thước bản đồ (`this.mapData.width * 16` và `this.mapData.height * 16`).
-* Sử dụng jQuery `.animate()` để cuộn thuộc tính `left` và `top` của phần tử `#world` với thời gian trôi `timer = 700ms`.
+- pokedexProgressService.js định nghĩa UNKNOWN/SEEN/CAUGHT; CAUGHT imply SEEN.
+- Battle start gọi markSeen; Party add thành công gọi markCaught.
+- Progress dùng localStorage theo user ID. Không có Pokédex API/Firestore path trong source hiện tại.
+- pokedexUI.js render list/detail dựa trên species catalog và local status.
 
----
+### Inventory/economy UI
 
-## 5. KIẾN TRÚC HỆ THỐNG NPC & DIALOGUE `[Xác minh từ source]` `[Xác minh Node.js runtime]`
+- itemCatalog.js nắm item IDs/gameplay metadata; itemEffectRegistry.js ánh xạ effects.
+- inventoryService.js gọi /api/economy; inventoryUI.js, itemEncyclopediaUI.js, shopUI.js, equipmentUI.js và hud.js hiển thị/điều khiển.
+- Item use effects có phần client-side. Currency/items/equipment/reward/ball mutations có server transactions.
 
-Hệ thống NPC và Hội thoại là kiến trúc mới được tích hợp độc lập vào client engine, bao gồm hai luồng chính:
+## 4. Server modules
 
-```
-[LUỒNG NẠP DỮ LIỆU NPC]
-Tiled Map JSON (test.json)
-  └── Layer 'objects' (objectgroup)
-        │
-        ▼ map.js: generateMapData() ──► setupNpcs(layers)
-          - Trích xuất properties (Hỗ trợ Object {key: val} & Array [{name, val}])
-          - Tính tọa độ Tile: tileX = floor(obj.x / 16), tileY = floor(obj.y / 16)
-          - Dọn dẹp DOM NPC cũ (chống nhân đôi khi reload map)
-          - Khởi tạo new NPC(game, tileX, tileY, facing, { id, name, character, dialogue })
-          - Gọi npc.addToScene() ──► Gắn thẻ <div class="npc ..."> vào #world
+| Layer | Files | Vai trò |
+|---|---|---|
+| App | app.js | Tạo Express/HTTP/Socket.IO, request parsing, static files, auth/session/socket handshake và router mount |
+| Routes | server/routes/authRoutes.js, economyRoutes.js, pokemonPartyRoutes.js, adminRoutes.js | Khai báo path, auth/admin/CSRF/origin middleware |
+| Controllers | server/controllers/*Controller.js | Đọc request, gọi service, map kết quả/lỗi HTTP |
+| Services | server/services/*Service.js | Validation, orchestration, Firebase reads/writes và nghiệp vụ |
+| Middleware | server/middleware/authMiddleware.js, adminMiddleware.js, csrfMiddleware.js | Session verification, role/status check, origin/CSRF |
+| Firebase config | server/config/firebase.js | Admin singleton, mode detection, credentials/endpoints |
+| Socket | server/core/index.js, move.js, events.json, server/socket/activeSockets.js | Map rooms, move relay, transition/snapshot, revocation |
 
-──────────────────────────────────────────────────────────────────────────
+Auth registration dùng registrationSagaService để reserve username, tạo Firebase Auth user, tạo profile/economy và xử lý compensation/reconciliation. Login xác thực Firebase rồi phát session cookie. Auth middleware giải mã cookie, kiểm tra user; Party/economy routes lấy UID từ authenticated session.
 
-[LUỒNG TƯƠNG TÁC & VÒNG ĐỜI HỘI THOẠI]
-Người chơi nhấn phím [Space] (32) hoặc [Enter] (13)
-        │
-        ▼ index.js: setupInteractionListener (Chặn e.repeat để chống lặp đè phím)
-        │
-        ▼ index.js: handleInteraction()
-        │
-        ├──► TRƯỜNG HỢP 1: Đang ở trạng thái [NORMAL]
-        │       - Kiểm tra player không bận bước đi (!walkInProgress)
-        │       - Tính ô trước mặt qua getTileInFrontOfPlayer()
-        │       - Tìm NPC đối diện qua getNpcInFront()
-        │       - [Nếu có NPC]:
-        │           • Chuyển state = "DIALOGUE"
-        │           • Xóa sạch phím di chuyển đang giữ (key._pressed = {})
-        │           • NPC tự động xoay mặt về phía Player (npc.setFacing(oppositeFacing))
-        │           • Hiển thị #dialogue-box (style.display = "block")
-        │           • Render câu thoại đầu tiên: lines[0]
-        │
-        └──► TRƯỜNG HỢP 2: Đang ở trạng thái [DIALOGUE]
-                - Gọi advanceDialogue()
-                - Tăng chỉ số activeDialogue.index ++
-                - [Nếu còn câu thoại]: Render nội dung câu tiếp theo
-                - [Nếu hết câu thoại]:
-                    • Gọi closeDialogue()
-                    • Ẩn #dialogue-box (style.display = "none")
-                    • Trả state = "NORMAL"
-                    • Xóa buffer phím (key._pressed = {})
-                    • Trả lại quyền di chuyển tự do cho người chơi
-```
+## 5. HTTP API và Socket.IO
 
-### Các đặc điểm kỹ thuật cốt lõi:
-1. **Lớp đối tượng `NPC`** (`gameobjects.js`):
-   - Kế thừa prototype từ `Character`.
-   - Có thuộc tính riêng: `id`, `name`, `dialogue` (mảng chuỗi) và cờ `isNPC = true`.
-   - Phương thức `setFacing(direction)` cập nhật lại thuộc tính `position.facing` và thay đổi class CSS tương ứng của phần tử DOM.
-2. **Khóa di chuyển tuyệt đối (State Isolation)**:
-   - Trong `Game.prototype.update` (`index.js`), cờ `this.state === "DIALOGUE"` chặn đứng toàn bộ mã đọc phím WASD/Arrow keys. Do đó, người chơi hoàn toàn không thể bước đi khi đang mở khung thoại.
-   - Không thể phát sinh gói tin `PLAYER_MOVE` ngoài ý muốn lên server trong suốt quá trình đọc thoại.
-3. **Cơ chế chống lặp phím (`e.repeat`)**:
-   - Khi người chơi đè giữ phím Space hoặc Enter, trình duyệt phát sinh chuỗi sự kiện `keydown` liên tục. Điều kiện `if (!e.repeat)` trong `setupInteractionListener` loại bỏ các sự kiện này, đảm bảo mỗi lần nhấn phím vật lý chỉ chuyển đúng 1 câu thoại.
-4. **Phạm vi hoạt động (Local Client Scope)**:
-   - Toàn bộ thực thể NPC, va chạm NPC và khung thoại là **Client-side thuần túy**. Không có bất kỳ gói tin Socket.io nào được gửi lên server liên quan đến NPC hay nội dung hội thoại.
-5. **Mức độ xác minh thực tế**:
-   - *Logic code và máy trạng thái*: Đã được xác minh qua Node.js Runtime Simulation và Static Check (`node -c` exit code 0).
-   - *Hiển thị visual trên trình duyệt thực tế*: Ghi nhận trạng thái `[Chưa xác minh]` (Live Browser Testing: NOT RUN) cho đến khi người dùng mở trình duyệt kiểm tra thực tế.
+### 5.1 HTTP endpoint inventory
 
----
+Tất cả path dưới đây lấy từ routers mount trong app.js. Các mutation yêu cầu authentication và CSRF, trừ endpoint bootstrap token; admin routes có requireAdmin. Request/response schema chi tiết của từng controller là căn cứ cuối cùng.
 
-## 6. CƠ CHẾ GIAO TIẾP MẠNG MULTIPLAYER HIỆN TẠI `[Xác minh từ source]`
+| Method | Endpoint | Bảo vệ | Mục đích |
+|---|---|---|---|
+| GET | /api/auth/csrf-token | CSRF cookie bootstrap | Lấy CSRF token |
+| POST | /api/auth/register | CSRF | Đăng ký qua registration saga |
+| POST | /api/auth/login | CSRF | Firebase sign-in/session cookie |
+| POST | /api/auth/logout | Auth + CSRF | Logout session |
+| POST | /api/auth/logout-all | Auth + CSRF | Revoke sessions/disconnect sockets |
+| POST | /api/auth/position | Auth + CSRF | Ghi player position vào profile |
+| GET | /api/auth/me | Auth | Lấy user/player data |
+| GET | /api/economy/ | Auth | Economy snapshot |
+| GET | /api/economy/item-catalog | Auth | Item catalog effective |
+| GET | /api/economy/pokemon-catalog | Auth | Species, moves và learnsets |
+| POST | /api/economy/migrate-inventory | Auth + CSRF | Import legacy inventory |
+| POST | /api/economy/use-item | Auth + CSRF | Item mutation |
+| POST | /api/economy/equip, /unequip | Auth + CSRF | Equipment mutation |
+| POST | /api/economy/buy-item, /sell-item | Auth + CSRF | Shop transactions |
+| POST | /api/economy/battle-reward | Auth + CSRF | Battle reward |
+| POST | /api/economy/capture-ball | Auth + CSRF | Consume/refund ball theo captureId/action |
+| GET | /api/party/ | Auth | Party snapshot |
+| POST | /api/party/mutation | Auth + CSRF | Party update |
+| POST | /api/party/migration | Auth + CSRF | Legacy Party migration |
+| GET | /api/admin/me, /overview, /pokemon, /items, /players, /players/:uid | Admin | Admin identity, dashboard, catalogs, players |
+| PATCH | /api/admin/pokemon/:speciesId, /items/:itemId, /players/:uid/status | Admin + Origin + CSRF | Admin update |
 
-Hệ thống multiplayer hoạt động theo mô hình **Client-Authoritative Relay**:
+Party mutation nhận operationId, expectedRevision, pokemon[], activePokemonId, starterChosen. Response dùng success/message/data pattern; service/controller có error codes như validation failures, REVISION_CONFLICT, PARTY_DATA_INVALID và ECONOMY_DATA_INVALID. Không thấy route Pokédex.
 
-```
-[Client A (Local Player)]               [Server Node.js]               [Client B (Remote Player)]
-          │                                     │                                     │
-          │ emit(PLAYER_MOVE, payload)          │                                     │
-          ├────────────────────────────────────►│                                     │
-          │                                     │ broadcast.emit(PLAYER_MOVE, ...)    │
-          │                                     ├────────────────────────────────────►│
-          │                                     │                                     │ dispatchOnlinePlayer()
-          │                                     │                                     │  - Tạo new Character(type: 1)
-          │                                     │                                     │  - Gọi walk(data.direction)
-```
+### 5.2 Socket.IO events
 
-1. **Client gửi dữ liệu di chuyển** (`Player.prototype.sendWalk` trong `gameobjects.js`):
-   - Khi di chuyển thành công một bước hợp lệ, client gửi gói tin:
-     `this.game.socket.emit(Game.EVENTS.PLAYER_MOVE, { x, y, character, direction, uid })`.
-   - `uid`: Mã định danh người chơi, lấy từ `this.game.savedData.uid`.
-2. **Server chuyển tiếp dữ liệu** (`server/core/index.js` & `server/core/move.js`):
-   - Server kiểm tra tính hợp lệ cơ bản của payload (x, y phải là số nguyên $\ge 0$, direction nằm trong danh sách 4 hướng).
-   - Gọi `this.socket.broadcast.emit(EVENTS.PLAYER_MOVE, input)` để gửi đến các client khác.
-   - Server **không lưu trữ trạng thái thế giới (Stateless Relay)**, không kiểm tra va chạm với bản đồ hay NPC trên server.
-3. **Client nhận và hiển thị** (`public/js/engine/online.js`):
-   - Hàm `dispatchOnlinePlayer(data)`:
-     - Nếu `uid` chưa tồn tại trong `this.onlinePlayers`: Tạo đối tượng `Character` mới với `type: 1`, gọi `addToScene()` thêm `<div online="true">` vào `#world`.
-     - Nếu `uid` đã tồn tại: Gọi `this.onlinePlayers[data.uid].walk(data.direction)` để thực hiện hoạt ảnh bước đi.
-4. **Mối quan hệ giữa NPC và Multiplayer**:
-   - NPC là các phần tử DOM độc lập với thuộc tính class `.npc`, không có thuộc tính `online="true"`.
-   - Hệ thống remote player xử lý độc lập trong `onlinePlayers`, hoàn toàn không gây nhầm lẫn hay can thiệp vào mảng `npcs`.
+| Event | Hướng | Payload/ack | Ý nghĩa |
+|---|---|---|---|
+| PLAYER_MOVE | Client → server → cùng map peers | x,y,direction; server lấy uid/character/map từ socket | Di chuyển |
+| PLAYER_JOIN | Server → peers | player state | Người chơi vào room |
+| PLAYER_LEAVE | Server → peers | uid,mapId | Rời room/disconnect |
+| MAP_SYNC | Client → server ack | ack {ok,mapId,players} | Snapshot |
+| MAP_TRANSITION | Client → server ack | transitionId | Kiểm tra portal, đổi room/spawn |
+| AUTH_REVOKED | Server → client | revoke notification | Logout-all |
 
----
+move.js kiểm tra socket auth state, tọa độ, hướng, bước kế tiếp và worldRegistryService.isWalkable trước broadcast. Server duy trì map room/socket position; đây không chỉ là broadcast nguyên payload client. Không thấy battle multiplayer.
 
-## 7. CƠ CHẾ LƯU TRỮ DỮ LIỆU & PHIÊN LÀM VIỆC `[Xác minh từ source]`
+## 6. Firebase và data model
 
-* **Đọc dữ liệu từ `localStorage`** (`public/js/engine/load.js`):
-  - Hàm `fetchSavedData()` đọc 7 khóa: `"map"`, `"x"`, `"y"`, `"facing"`, `"character"`, `"items"`, `"choices"`.
-  - Có xử lý `try/catch` bọc `JSON.parse` cho `"items"` và `"choices"` để tránh lỗi cú pháp hỏng toàn bộ game (`SavedDataParseError`).
-* **Đồng bộ phiên đăng nhập từ máy chủ**:
-  - `fetch("/api/auth/me")` được gọi bất đồng bộ. Nếu phiên đăng nhập hợp lệ (HTTP 200), `character`, `username` và `userId` được đồng bộ trực tiếp từ Database, ghi đè lên dữ liệu tạm thời của `localStorage`.
-  - Tên huấn luyện viên được tự động hiển thị lên HUD qua phần tử `#trainer-name`.
-* **Ghi dữ liệu (`localStorage.setItem`)**:
-  - Trong phạm vi mã nguồn gameplay hiện tại, **chưa có cơ chế tự động ghi (`setItem`) vị trí người chơi hay trạng thái NPC xuống `localStorage` trong khi chơi**.
-  - Tọa độ người chơi và tiến trình hội thoại chỉ tồn tại trên bộ nhớ RAM trong suốt phiên chơi; khi tải lại trang (F5), game sẽ nạp lại từ dữ liệu khởi tạo ban đầu.
+### 6.1 Authentication và session
 
----
+- Firebase Auth tạo/xác minh tài khoản; auth service xử lý identity/session.
+- Session cookie tên poke.sid được backend phát sau login và kiểm tra trong middleware.
+- Request game API có UID từ session đã xác thực; admin API thêm role/status authorization.
+- Logout xóa session hiện tại; logout-all thu hồi phiên và disconnect active sockets theo in-memory registry.
 
-## 8. MỐI QUAN HỆ PHỤ THUỘC & ĐIỂM NGHẼN RỦI RO KỸ THUẬT
+### 6.2 Firestore documents
 
-### 8.1. Phụ thuộc thứ tự nạp thẻ `<script>` (Script Loading Coupling) `[Xác minh từ source]`
-* Các file JavaScript không sử dụng cơ chế import/export của ES Modules mà gắn trực tiếp phương thức vào prototype của `Game`, `Character`, `Player`, `NPC`.
-* Thứ tự nạp trong `index.html` mang tính ràng buộc bắt buộc:
-  - `index.js` phải nạp đầu tiên để khai báo constructor `Game`.
-  - `gameobjects.js` phải nạp trước `boot.js` để các class `Player` và `NPC` sẵn sàng khi `boot.js` gọi `gameInstance.start()`.
-  - `map.js` phải nạp sau `gameobjects.js` vì hàm `setupNpcs` trực tiếp gọi `new NPC(...)`.
-* **Rủi ro**: Nếu vô tình xáo trộn thứ tự script trong `index.html`, ứng dụng sẽ phát sinh lỗi `TypeError: NPC is not a constructor` hoặc `TypeError: Game is not a constructor`.
+| Path | Fields chính theo source | Chức năng |
+|---|---|---|
+| users/{uid} | uid, username, character, isActive, position{x,y,map,facing}, timestamps/profile fields | User profile và vị trí |
+| users/{uid}/gameState/pokemonParty | schemaVersion, pokemon[], activePokemonId, starterChosen, migration, revision, updatedAt | Party |
+| .../pokemonParty/operations/{operationId} | operationId, payloadHash, revision, result snapshot/timestamp | Party idempotency |
+| users/{uid}/gameState/economy | schemaVersion, balance, items, equipment, migration, updatedAt | Economy |
+| .../economy/operations/{operationId} | operation result/idempotency metadata | Economy retries |
+| .../economy/captureAttempts/{captureId} | status/timestamps | Consume/refund ball tracking |
+| usernames/{normalizedUsername} | reservation/ownership/status metadata | Unique username |
+| registrationOperations/{key} | saga status, UID, compensation/reconciliation state | Registration workflow |
+| systemCatalogs/pokemonSpecies | species metadata overrides/schema/timestamps | Pokémon admin catalog |
+| systemCatalogs/itemCatalog | name/description/shop overrides | Item admin catalog |
 
-### 8.2. Phạm vi bảo vệ và giới hạn của chuỗi Promise nạp tài nguyên `[Xác minh từ source]`
-* Trong `public/js/engine/boot.js`, chuỗi Promise được sử dụng:
-  `gameInstance.load().then(function() { gameInstance.start(); gameInstance.$release(); })`.
-* **Phạm vi bảo vệ thực tế**:
-  - Chuỗi Promise đảm bảo dữ liệu logic của trò chơi (danh tính người chơi từ `/api/auth/me`, ma trận va chạm `mapTiles` và danh sách NPC từ `/res/test.json`) được tải và phân tích xong trước khi `start()` và `$release()` bắt đầu vòng lặp game loop.
-* **Giới hạn kỹ thuật cần lưu ý**:
-  - Các tài nguyên hình ảnh (ảnh nền bản đồ `test.png`, ảnh lớp phủ `test_overlay.png`, sprite sheet `characters.png`) được tải bất đồng bộ bởi trình duyệt thông qua CSS background-image mà không có cơ chế `Image.onload` chờ đợi. Do đó, trên các kết nối mạng trễ, nhân vật có thể xuất hiện trên màn hình một khoảng ngắn trước khi hình nền bản đồ hoàn tất hiển thị.
+Economy khởi tạo balance=0, items object và equipment slots armor/shoes/accessory/held_item. Catalog static files giữ nguồn gốc ID/gameplay; Firestore lưu editable metadata overrides. Party/economy service dùng transaction và server timestamps.
 
-### 8.3. Ghép nối chặt chẽ giữa Logic Game và DOM (Tight DOM Coupling) `[Xác minh từ source]`
-* Tọa độ bước đi của nhân vật vẫn đang được cập nhật bằng cách đọc và ghi chuỗi pixel trực tiếp trên style DOM:
-  `this.$el.style.left = parseInt(this.$el.style.left) + 4 + "px"` (`gameobjects.js`).
-* Việc đọc ghi style liên tục trong các bước hoạt ảnh của `async.series` tạo ra hiện tượng **Layout Reflow/Repaint** trên trình duyệt. Khi số lượng nhân vật online hoặc NPC tăng cao, điều này có thể gây sụt giảm khung hình trên các thiết bị cấu hình yếu.
+~~~mermaid
+erDiagram
+  USERS ||--o{ GAME_STATE : owns
+  GAME_STATE ||--|| PARTY : contains
+  GAME_STATE ||--|| ECONOMY : contains
+  PARTY ||--o{ PARTY_OPERATIONS : records
+  ECONOMY ||--o{ ECONOMY_OPERATIONS : records
+  ECONOMY ||--o{ CAPTURE_ATTEMPTS : records
+  USERNAMES }o--|| USERS : reserves
+  SYSTEM_CATALOGS ||--o{ CATALOG_OVERRIDES : stores
+~~~
 
-### 8.4. Phụ thuộc mạng bên ngoài qua CDN `[Xác minh từ source]`
-* `index.html` nạp trực tiếp `jquery.min.js` và `async.min.js` từ `cdnjs.cloudflare.com`.
-* Nếu thiết bị mất kết nối mạng Internet khi tải trang, ứng dụng sẽ không thể tải được 2 thư viện này và việc khởi tạo game sẽ thất bại hoàn toàn. Do đó, **khả năng vận hành ngoại tuyến hoàn chỉnh (Offline-ready) hiện chưa đạt được**.
+### 6.3 Catalogs và local state
 
-### 8.5. Mô hình Multiplayer Client-Authoritative thiếu xác thực thế giới `[Xác minh từ source]`
-* Máy chủ Socket.io chỉ đóng vai trò chuyển tiếp tọa độ do client tự tính toán. Server không sở hữu bản sao ma trận bản đồ để kiểm tra người chơi có đi xuyên tường hay dịch chuyển tức thời bất thường hay không.
+- Species base: public/res/pokemon/species.json; moves/learnsets là static JSON được server đọc/validate.
+- Species override document: systemCatalogs/pokemonSpecies; item override: systemCatalogs/itemCatalog.
+- Pokédex localStorage key pattern: poke_proto_{userId}_pokedex.
+- Legacy Party/inventory keys phục vụ migration; economy pending-operation keys hỗ trợ retry.
+- In-memory state gồm battle/game transient state và activeSocketsByUid; không được coi là persistence.
 
-### 8.6. Admin đọc catalog Pokémon và vật phẩm `[Xác minh từ source]`
-* Trang `/admin` gọi `/api/admin/me` trước khi hiện dashboard. Các API `GET /api/admin/pokemon` và `GET /api/admin/items` nằm trong router có `requireAdmin`, xác minh Firebase session cookie, custom claim `admin: true` và tài khoản còn hoạt động.
-* Species gốc được đọc từ `public/res/pokemon/species.json`; Admin override metadata cho ID có sẵn trong Firestore `systemCatalogs/pokemonSpecies`. `PATCH /api/admin/pokemon/:speciesId` dùng `requireAdmin`, Origin và CSRF; game tải catalog đã merge qua endpoint session-authenticated trước khi khởi tạo hệ thống Pokémon.
-* Pokédex, Starter Selection, Pokémon Party và overworld dùng catalog đã tải. Khi khôi phục Party, metadata species được đồng bộ và chỉ số tính lại; level, EXP và HP hiện tại được giữ nguyên (HP chỉ bị giới hạn nếu vượt Max HP mới).
-* Vật phẩm dùng chung `PokeItemCatalog` trong `public/js/engine/ui/itemCatalog.js`. Admin có thể sửa metadata cho species/item hiện có; ID, `nationalDex`, asset và gameplay fields vẫn do nguồn gốc quản lý.
-* `itemCatalog.js` vẫn là nguồn gốc của item ID và gameplay. Firestore `systemCatalogs/itemCatalog` chỉ lưu override `name`, `description` và `shop`; Admin PATCH được bảo vệ bởi quyền Admin, Origin và CSRF.
-* Game tải metadata qua `GET /api/economy/item-catalog` trong `Game.load()` trước migration và `$release()`. Khi tải lỗi, boot dừng để không dùng giá cũ; giao dịch mua đọc giá hiện tại từ Firestore trong cùng transaction cập nhật Economy.
-* Party UI mở Pokémon Status từ từng Pokémon trong Party. Status chỉ đọc `PokemonInstance`; Base Stats và calculated stats được trình bày riêng, không làm thay đổi Party hoặc trạng thái Pokémon.
+### 6.4 Firestore Rules và Admin SDK
 
----
+firestore.rules từ chối client read/write. Server dùng Firebase Admin SDK. firebase.json khai báo Auth emulator 127.0.0.1:9099, Firestore 127.0.0.1:8080 và emulator UI 127.0.0.1:4000. Emulator/runtime chưa chạy trong lần cập nhật.
 
-## 9. ĐỀ XUẤT NÂNG CẤP KIẾN TRÚC CHO TƯƠNG LAI `[Đề xuất]`
+~~~mermaid
+sequenceDiagram
+  actor U as Người chơi
+  participant C as Browser client
+  participant R as Express auth route
+  participant S as Auth service/controller
+  participant A as Firebase Auth
+  participant F as Firestore
+  U->>C: Login form và CSRF
+  C->>R: POST /api/auth/login
+  R->>S: Xác thực request
+  S->>A: Verify credentials / create session
+  S->>F: Đọc user profile
+  S-->>C: Response và session cookie
+  C->>R: API request có cookie
+  R->>S: Middleware xác minh session và UID
+~~~
 
-1. **Vendor Isolation (Khép kín thư viện)** `[Đề xuất]`: Tải các file jQuery và Async.js từ CDN về lưu trữ cục bộ trong `public/vendor/` để đảm bảo game có thể khởi động và chơi đơn ngoại tuyến hoàn toàn mà không phụ thuộc Internet.
-2. **Quản lý trạng thái thực thể tập trung (Entity Component / Registry System)** `[Đề xuất]`: Hiện tại người chơi được quản lý ở `this.player`, NPC ở mảng `this.npcs`, người chơi từ xa ở đối tượng `this.onlinePlayers`. Trong tương lai, nên trừu tượng hóa thành một hệ thống quản lý thực thể thống nhất (`EntityManager`) để tối ưu hóa việc kiểm tra va chạm đa đối tượng.
-3. **Cơ chế gõ chữ từng ký tự (Typewriter Effect)** `[Đề xuất]`: Nâng cấp `renderDialogueText` trong `index.js` hỗ trợ hiệu ứng hiện chữ dần dần theo phong cách RPG cổ điển với khả năng nhấn phím để hiện nhanh toàn bộ câu.
-4. **Hệ thống lưu trạng thái hoàn chỉnh (Save Manager)** `[Đề xuất]`: Xây dựng module tự động lưu tọa độ, thông tin nhân vật và cờ sự kiện xuống LocalStorage hoặc Database mỗi khi người chơi chuyển map hoặc lưu thủ công qua menu.
-5. **Lộ trình chuyển đổi ES Modules** `[Đề xuất]`: Khi quy mô game mở rộng sang hệ thống Battle và Pokemon Data, từng bước đóng gói các module tính toán độc lập sang cú pháp `import/export` chuẩn để loại bỏ sự phụ thuộc mong manh vào thứ tự nạp thẻ `<script>` toàn cục.
+## 7. Data flows
+
+### 7.1 Game initialization/load
+
+1. boot.js tạo Game và gọi load().
+2. Client lấy /api/auth/me; server kiểm tra session và đọc profile/position.
+3. Client tải economy/item catalog, Party snapshot và Pokémon catalog.
+4. Server đọc/tạo Party/economy qua Firestore; move/learnset JSON được đọc/validate từ files.
+5. Client nạp world registry/map/NPC/assets; sau đó Game bắt đầu loop.
+6. Load/catalog/auth failure có thể chặn game init.
+
+### 7.2 Starter và Party
+
+Guide dialogue mở starter UI → client tạo instance → Party client POST mutation → auth/CSRF middleware → controller/service validate → Firestore transaction → snapshot quay về client. StarterChosen được ghi qua Party mutation. Caught status của starter được ghi local sau Party success.
+
+### 7.3 Encounter và battle
+
+Overworld interaction kiểm tra tile kế bên → tìm record/config/species → tạo wild PokemonInstance → MiniBattleUI startBattle → markSeen local. Không có bước random step/grass encounter trong path này.
+
+### 7.4 Capture
+
+Client kiểm tra HP/Party capacity/ball quantity → Economy API consume → client tính random roll → nếu thành công Party API add instance → markCaught local sau server success. Party failure có nhánh refund. Capture probability/result chưa được server-authoritative.
+
+### 7.5 EXP và level-up
+
+Battle win → Economy API award reward → client cấp EXP cho participant → PokemonInstance tính levels gained, stat recalculation và moves unlocked → UI chọn thay/bỏ move khi đã đủ bốn → Party mutation đồng bộ state cuối battle.
+
+### 7.6 Persistence/logout/relogin
+
+Profile/position, Party và economy đi qua authenticated API đến Firestore. Party/economy transactions có revision/idempotency. Pokédex chỉ localStorage, nên không có cloud restoration. Logout UI gọi savePosition trước logout; logout-all revoke session/disconnect sockets. Runtime chưa kiểm chứng các luồng.
+
+~~~mermaid
+flowchart LR
+  GAME[Game client] --> AUTH[Auth and profile API]
+  GAME --> PARTY[Party API]
+  GAME --> ECON[Economy API]
+  AUTH --> USER[(users/{uid})]
+  PARTY --> PDB[(gameState/pokemonParty)]
+  ECON --> EDB[(gameState/economy)]
+  GAME --> LS[(localStorage: Pokedex)]
+  LS -. no Firestore sync in current source .-> GAME
+~~~
+
+~~~mermaid
+sequenceDiagram
+  participant O as Overworld
+  participant B as MiniBattleUI
+  participant E as Economy API
+  participant P as Party API
+  participant D as Local Pokédex
+  O->>B: interaction opens wild battle
+  B->>D: markSeen
+  B->>E: battle reward or capture-ball operation
+  B->>P: capture/party state and battle-end sync
+  P-->>B: confirmed Party snapshot
+  B->>D: markCaught after confirmed capture
+~~~
+
+## 8. Security và trust boundary
+
+- Auth: verify Firebase session cookie; profile UID được suy ra từ verified session.
+- Authorization: admin routes qua requireAdmin; status/claim checks trong middleware/service.
+- CSRF/origin: mutation routes dùng csrfProtection; admin PATCH routes thêm validateOrigin.
+- User isolation: Party/economy ref dùng users/{authenticated uid}; Firestore rules deny direct client access.
+- Firebase config: emulator endpoints phải là loopback và đầy đủ; production cấm emulator endpoints và cần explicit project/credentials.
+- Socket: handshake identity gắn socket; server tái tạo UID/character/map fields thay vì tin các trường này từ movement payload; kiểm tra next tile/walkability.
+- Trust limitation: capture probability, battle flow và Pokémon EXP được client điều khiển trước khi Party sync. Economy transaction bảo vệ số dư/item mutation, nhưng không biến battle result thành server-authoritative.
+- Security claims là đọc source; không có penetration/runtime test trong lần cập nhật.
+
+## 9. Known limitations và trạng thái xác minh
+
+| Khu vực | Source status | Giới hạn |
+|---|---|---|
+| Game/rendering | DOM/CSS implementation | Browser rendering chưa xác minh; jQuery/Async CDN |
+| Random encounter | Chưa thấy step/grass RNG | Wild spawn là config + interaction |
+| Battle | Mini battle implementation | Không kết luận đủ mọi mechanic Pokémon chuẩn |
+| Capture | Partial | Random roll ở client |
+| EXP | Basic implementation | Client grant, công thức đơn giản |
+| Pokédex | Local implementation | Không Firestore/cross-device restore |
+| Party/Economy | Firestore-backed source | Emulator/API runtime chưa chạy |
+| Evolution/PC box/quest | Chưa tìm thấy trong phạm vi khảo sát | Không suy ra từ asset/item names |
+| Multiplayer | Movement/presence/map transitions | Chưa thấy battle/Pokémon synchronization |
+| Offline | Unverified | CDN dependencies |
+| Data catalog | 151 base + 13 Mega; 445 moves; ORAS | learnsets.gen1.json misleading filename |
+
+Project tests nằm trong server/tests; test tồn tại không đồng nghĩa pass. Không chạy test/build/emulator/server trong lần cập nhật.
+
+## 10. Tài liệu liên quan
+
+- GAME_OVERVIEW.md: tổng quan gameplay và trải nghiệm.
+- PROJECT_TECHNICAL_AUDIT.md: chi tiết file/function, inventory Git và audit evidence.
+- README.md: dependencies, env configuration và hướng dẫn được khai báo.

@@ -230,6 +230,243 @@
                 steps: 100,
                 description: "Xua đuổi quái trong 100 bước"
             }
+        },
+
+        // --- 5. RECOVERY ITEMS (BỔ SUNG) ---
+        "max_potion": {
+            id: "max_potion",
+            name: "Max Potion",
+            category: CATEGORIES.RECOVERY,
+            icon: "🧪",
+            sprite: "/res/items/medicine/max-potion.png",
+            description: "Dược phẩm hồi phục cao cấp nhất, hồi phục toàn bộ HP cho Pokémon.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: true,
+            isEquipment: false,
+            effect: {
+                type: "HEAL_HP",
+                amount: 9999,
+                description: "Hồi toàn bộ HP"
+            }
+        },
+        "paralyze_heal": {
+            id: "paralyze_heal",
+            name: "Paralyze Heal",
+            category: CATEGORIES.RECOVERY,
+            icon: "⚡",
+            sprite: "/res/items/medicine/paralyze-heal.png",
+            description: "Thuốc đặc trị giải trừ trạng thái tê liệt cho Pokémon.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Chức năng giải trừ tê liệt đang chờ hệ thống trạng thái Pokémon hoàn thiện.",
+            isEquipment: false,
+            effect: {
+                type: "CURE_STATUS",
+                status: "PARALYSIS",
+                description: "Giải trừ tê liệt"
+            }
+        },
+        "awakening": {
+            id: "awakening",
+            name: "Awakening",
+            category: CATEGORIES.RECOVERY,
+            icon: "🔔",
+            sprite: "/res/items/medicine/awakening.png",
+            description: "Thuốc đánh thức Pokémon đang chìm trong giấc ngủ.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Chức năng đánh thức đang chờ hệ thống trạng thái Pokémon hoàn thiện.",
+            isEquipment: false,
+            effect: {
+                type: "CURE_STATUS",
+                status: "SLEEP",
+                description: "Đánh thức Pokémon"
+            }
+        },
+        "burn_heal": {
+            id: "burn_heal",
+            name: "Burn Heal",
+            category: CATEGORIES.RECOVERY,
+            icon: "🔥",
+            sprite: "/res/items/medicine/burn-heal.png",
+            description: "Thuốc mỡ làm dịu và chữa lành vết bỏng cho Pokémon.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Chức năng chữa bỏng đang chờ hệ thống trạng thái Pokémon hoàn thiện.",
+            isEquipment: false,
+            effect: {
+                type: "CURE_STATUS",
+                status: "BURN",
+                description: "Chữa bỏng"
+            }
+        },
+        "ice_heal": {
+            id: "ice_heal",
+            name: "Ice Heal",
+            category: CATEGORIES.RECOVERY,
+            icon: "❄️",
+            sprite: "/res/items/medicine/ice-heal.png",
+            description: "Dung dịch làm ấm giúp rã đông Pokémon bị đóng băng.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Chức năng rã đông đang chờ hệ thống trạng thái Pokémon hoàn thiện.",
+            isEquipment: false,
+            effect: {
+                type: "CURE_STATUS",
+                status: "FREEZE",
+                description: "Rã đông"
+            }
+        },
+        "full_heal": {
+            id: "full_heal",
+            name: "Full Heal",
+            category: CATEGORIES.RECOVERY,
+            icon: "✨",
+            sprite: "/res/items/medicine/full-heal.png",
+            description: "Dược phẩm tổng hợp giải trừ mọi trạng thái bất thường cho Pokémon.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Chức năng chữa toàn bộ trạng thái đang chờ hệ thống trạng thái hoàn thiện.",
+            isEquipment: false,
+            effect: {
+                type: "CURE_STATUS",
+                status: "ALL",
+                description: "Chữa mọi trạng thái"
+            }
+        },
+        "revive": {
+            id: "revive",
+            name: "Revive",
+            category: CATEGORIES.RECOVERY,
+            icon: "💎",
+            sprite: "/res/items/medicine/revive.png",
+            description: "Thuốc hồi sinh Pokémon bị ngất và phục hồi một nửa lượng HP tối đa.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Chức năng hồi sinh Pokémon ngất đang được phát triển.",
+            isEquipment: false
+        },
+        "max_revive": {
+            id: "max_revive",
+            name: "Max Revive",
+            category: CATEGORIES.RECOVERY,
+            icon: "🌟",
+            sprite: "/res/items/medicine/max-revive.png",
+            description: "Dược liệu thần kỳ hồi sinh Pokémon bị ngất và phục hồi toàn bộ HP.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Chức năng hồi sinh Pokémon ngất đang được phát triển.",
+            isEquipment: false
+        },
+        "ether": {
+            id: "ether",
+            name: "Ether",
+            category: CATEGORIES.RECOVERY,
+            icon: "🧪",
+            sprite: "/res/items/medicine/ether.png",
+            description: "Thuốc hồi phục 10 PP cho một kỹ năng của Pokémon.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Hệ thống kỹ năng và điểm PP (Power Points) chưa ra mắt.",
+            isEquipment: false
+        },
+        "elixir": {
+            id: "elixir",
+            name: "Elixir",
+            category: CATEGORIES.RECOVERY,
+            icon: "⚗️",
+            sprite: "/res/items/medicine/elixir.png",
+            description: "Thuốc hồi phục 10 PP cho toàn bộ kỹ năng của Pokémon.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Hệ thống kỹ năng và điểm PP (Power Points) chưa ra mắt.",
+            isEquipment: false
+        },
+
+        // --- 6. OTHER ITEMS & EVOLUTION STONES (BỔ SUNG) ---
+        "escape_rope": {
+            id: "escape_rope",
+            name: "Escape Rope",
+            category: CATEGORIES.OTHER,
+            icon: "🪢",
+            sprite: "/res/items/other-item/escape-rope.png",
+            description: "Dây thừng dài và bền chắc, giúp lập tức thoát khỏi hang động hoặc hầm ngục.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Chỉ có thể sử dụng khi đang thám hiểm trong hang động hoặc hầm ngục.",
+            isEquipment: false
+        },
+        "rare_candy": {
+            id: "rare_candy",
+            name: "Rare Candy",
+            category: CATEGORIES.OTHER,
+            icon: "🍬",
+            sprite: "/res/items/other-item/rare-candy.png",
+            description: "Viên kẹo kỳ diệu tràn đầy năng lượng giúp Pokémon tăng ngay 1 cấp độ.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Kẹo tăng cấp đang chờ cơ chế thăng cấp trực tiếp.",
+            isEquipment: false
+        },
+        "fire_stone": {
+            id: "fire_stone",
+            name: "Fire Stone",
+            category: CATEGORIES.OTHER,
+            icon: "🔥",
+            sprite: "/res/items/other-item/fire-stone.png",
+            description: "Viên đá phát ra hơi ấm kỳ lạ, có thể kích hoạt sự tiến hóa của một số loài Pokémon.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Hệ thống tiến hóa Pokémon bằng đá nguyên tố chưa sẵn sàng.",
+            isEquipment: false
+        },
+        "water_stone": {
+            id: "water_stone",
+            name: "Water Stone",
+            category: CATEGORIES.OTHER,
+            icon: "💧",
+            sprite: "/res/items/other-item/water-stone.png",
+            description: "Viên đá trong vắt như làn nước xanh, có thể kích hoạt sự tiến hóa của một số loài Pokémon.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Hệ thống tiến hóa Pokémon bằng đá nguyên tố chưa sẵn sàng.",
+            isEquipment: false
+        },
+        "thunder_stone": {
+            id: "thunder_stone",
+            name: "Thunder Stone",
+            category: CATEGORIES.OTHER,
+            icon: "⚡",
+            sprite: "/res/items/other-item/thunder-stone.png",
+            description: "Viên đá mang hình tia sét đặc trưng, có thể kích hoạt sự tiến hóa của một số loài Pokémon.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Hệ thống tiến hóa Pokémon bằng đá nguyên tố chưa sẵn sàng.",
+            isEquipment: false
+        },
+        "leaf_stone": {
+            id: "leaf_stone",
+            name: "Leaf Stone",
+            category: CATEGORIES.OTHER,
+            icon: "🍃",
+            sprite: "/res/items/other-item/leaf-stone.png",
+            description: "Viên đá in hình chiếc lá cây cổ xưa, có thể kích hoạt sự tiến hóa của một số loài Pokémon.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Hệ thống tiến hóa Pokémon bằng đá nguyên tố chưa sẵn sàng.",
+            isEquipment: false
+        },
+        "moon_stone": {
+            id: "moon_stone",
+            name: "Moon Stone",
+            category: CATEGORIES.OTHER,
+            icon: "🌙",
+            sprite: "/res/items/other-item/moon-stone.png",
+            description: "Viên đá đen bóng như màn đêm huyền ảo, có thể kích hoạt sự tiến hóa của một số loài Pokémon.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: false,
+            unusableReason: "Hệ thống tiến hóa Pokémon bằng đá nguyên tố chưa sẵn sàng.",
+            isEquipment: false
         }
     };
 

@@ -199,6 +199,11 @@ async function run() {
             assert.strictEqual(updated.name, payload.name);
             assert.strictEqual(effective[0].name, payload.name);
             assert.strictEqual(effective[0].baseStats.attack, payload.baseStats.attack);
+            assert.strictEqual(effective[0].baseStats.specialAttack, payload.baseStats.specialAttack);
+            assert.strictEqual(effective[0].baseStats.specialDefense, payload.baseStats.specialDefense);
+            assert.strictEqual(effective[0].total,
+                payload.baseStats.hp + payload.baseStats.attack + payload.baseStats.defense +
+                payload.baseStats.specialAttack + payload.baseStats.specialDefense + payload.baseStats.speed);
             assert.strictEqual(effective[0].id, original.id);
             assert.strictEqual(effective[0].nationalDex, original.nationalDex);
             assert.deepStrictEqual(effective[0].assets, original.assets);
@@ -223,6 +228,9 @@ async function run() {
             assert.throws(() => pokemonCatalogService.validateEditableMetadata(pokemon.id, { ...valid, nationalDex: 99 }, base), (error) => error.code === "INVALID_SPECIES_METADATA");
             assert.throws(() => pokemonCatalogService.validateEditableMetadata(pokemon.id, { ...valid, types: ["NOT_A_TYPE"] }, base), (error) => error.code === "INVALID_SPECIES_METADATA");
             assert.throws(() => pokemonCatalogService.validateEditableMetadata(pokemon.id, { ...valid, baseStats: { ...valid.baseStats, speed: -1 } }, base), (error) => error.code === "INVALID_SPECIES_METADATA");
+            assert.throws(() => pokemonCatalogService.validateEditableMetadata(pokemon.id, { ...valid, baseStats: { ...valid.baseStats, specialAttack: 0 } }, base), (error) => error.code === "INVALID_SPECIES_METADATA");
+            const { specialDefense: _omitSpDef, ...missingSpDef } = valid.baseStats;
+            assert.throws(() => pokemonCatalogService.validateEditableMetadata(pokemon.id, { ...valid, baseStats: missingSpDef }, base), (error) => error.code === "INVALID_SPECIES_METADATA");
         });
 
         await test("Both catalog routes are registered after the Admin authorization middleware", () => {

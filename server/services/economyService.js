@@ -488,6 +488,97 @@ async function buyShopItem(uid, payload, db = getFirestore()) {
     });
 }
 
+async function sellShopItem(uid, payload, db = getFirestore()) {
+    validateOperationPayload(payload, ["operationId", "itemId", "quantity"]);
+    const baseItem = ItemCatalog.getItem(payload.itemId);
+    if (!baseItem) {
+        throw createEconomyError("This item cannot be sold.", "ITEM_NOT_SELLABLE", 400);
+    }
+    if (!Number.isSafeInteger(payload.quantity) || payload.quantity < 1 || payload.quantity > MAX_ECONOMY_ITEM_QUANTITY) {
+        throw createEconomyError("Sale quantity is invalid.", "INVALID_QUANTITY", 400);
+    }
+
+    const economyRef = getEconomyDocumentRef(db, uid);
+    const operationRef = economyRef.collection("operations").doc(payload.operationId);
+    const catalogRef = itemCatalogService.getCatalogDocumentRef(db);
+    return db.runTransaction(async (transaction) => {
+        const [operationSnapshot, economySnapshot, catalogSnapshot] = await Promise.all([
+            transaction.get(operationRef),
+            transaction.get(economyRef),
+            transaction.get(catalogRef)
+        ]);
+        if (!economySnapshot.exists) {
+            throw createEconomyError("Economy data is not initialized.", "ECONOMY_NOT_INITIALIZED", 409);
+        }
+        const current = economySnapshot.data();
+        const currentSnapshot = validateMutationState(current);
+        const operationFingerprint = JSON.stringify({ type: "shop-sell", itemId: baseItem.id, quantity: payload.quantity });
+        if (operationSnapshot.exists) {
+            const prior = operationSnapshot.data();
+            if (prior.fingerprint !== operationFingerprint) {
+                throw createEconomyError("Operation ID was already used for another transaction.", "OPERATION_ID_CONFLICT", 409);
+            }
+            return { ...currentSnapshot, alreadyProcessed: true };
+        }
+        let item;
+        try {
+            item = itemCatalogService.getEffectiveItemFromDocument(baseItem.id, catalogSnapshot);
+        } catch (catalogError) {
+            throw createEconomyError("Item Catalog metadata is unavailable.", "ITEM_CATALOG_UNAVAILABLE", 503);
+        }
+        if (!item || !item.shop || item.shop.sellable !== true ||
+            !Number.isSafeInteger(item.shop.sellPrice) || item.shop.sellPrice <= 0) {
+            throw createEconomyError("This item cannot be sold.", "ITEM_NOT_SELLABLE", 400);
+        }
+
+        const currentQuantity = currentSnapshot.items[item.id] || 0;
+        if (currentQuantity < payload.quantity) {
+            throw createEconomyError("Bạn không có đủ số lượng vật phẩm này để bán.", "INSUFFICIENT_ITEM_QUANTITY", 409);
+        }
+
+        const isEquipped = Object.values(currentSnapshot.equipment || {}).includes(item.id);
+        if (isEquipped && (currentQuantity - payload.quantity < 1)) {
+            throw createEconomyError("Không thể bán trang bị đang được sử dụng. Vui lòng tháo trang bị trước.", "ITEM_EQUIPPED", 409);
+        }
+
+        const totalEarned = item.shop.sellPrice * payload.quantity;
+        if (!Number.isSafeInteger(totalEarned) || totalEarned <= 0) {
+            throw createEconomyError("Sale total is invalid.", "INVALID_QUANTITY", 400);
+        }
+
+        const remainingQuantity = currentQuantity - payload.quantity;
+        const items = { ...currentSnapshot.items };
+        if (remainingQuantity <= 0) {
+            delete items[item.id];
+        } else {
+            items[item.id] = remainingQuantity;
+        }
+
+        const balance = currentSnapshot.balance + totalEarned;
+        if (!Number.isSafeInteger(balance) || balance < 0) {
+            throw createEconomyError("Balance overflow.", "BALANCE_OVERFLOW", 400);
+        }
+
+        const normalized = toPublicSnapshot({ ...current, balance, items, updatedAt: null });
+
+        transaction.update(economyRef, {
+            balance: normalized.balance,
+            items: normalized.items,
+            updatedAt: FieldValue.serverTimestamp()
+        });
+        transaction.create(operationRef, {
+            type: "shop-sell",
+            fingerprint: operationFingerprint,
+            itemId: item.id,
+            quantity: payload.quantity,
+            unitPrice: item.shop.sellPrice,
+            totalPrice: totalEarned,
+            createdAt: FieldValue.serverTimestamp()
+        });
+        return { ...normalized, migration: currentSnapshot.migration, alreadyProcessed: false };
+    });
+}
+
 function validateBattleToken(value, codeName) {
     if (typeof value !== "string" || !/^[A-Za-z0-9_-]{8,100}$/.test(value)) {
         throw createEconomyError("Battle operation token is invalid.", codeName, 400);
@@ -631,6 +722,7 @@ module.exports = {
     equipInventoryItem,
     unequipInventoryItem,
     buyShopItem,
+    sellShopItem,
     calculateBattleReward,
     awardBattleReward,
     resolveCaptureBall

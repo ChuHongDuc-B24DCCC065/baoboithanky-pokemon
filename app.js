@@ -13,6 +13,7 @@ const authRoutes = require("./server/routes/authRoutes");
 const adminRoutes = require("./server/routes/adminRoutes");
 const economyRoutes = require("./server/routes/economyRoutes");
 const pokemonPartyRoutes = require("./server/routes/pokemonPartyRoutes");
+const pokedexRoutes = require("./server/routes/pokedexRoutes");
 const { requireAuth, requireGuest } = require("./server/middleware/authMiddleware");
 const { ensureCsrfCookie, extractCookie } = require("./server/middleware/csrfMiddleware");
 const { registerSocket, unregisterSocket } = require("./server/socket/activeSockets");
@@ -223,6 +224,7 @@ const startServer = async () => {
         app.use("/api/admin", adminRoutes);
         app.use("/api/economy", economyRoutes);
         app.use("/api/party", pokemonPartyRoutes);
+        app.use("/api/pokedex", pokedexRoutes);
 
         // 6. Protected Page Routes (Bảo vệ màn hình Game)
         const publicDirectory = path.join(__dirname, "public");
@@ -257,7 +259,11 @@ const startServer = async () => {
             res.status(200).send("Trang đăng ký (register.html) sẽ được tích hợp giao diện ở Task tiếp theo. Hiện tại bạn có thể sử dụng API POST /api/auth/register.");
         });
 
-        // 7. Phục vụ Public Static Assets (CSS, JS, Sprites, Images) với index: false
+        // 7. Phục vụ Favicon và Public Static Assets (CSS, JS, Sprites, Images)
+        app.get("/favicon.ico", (req, res) => {
+            res.sendFile(path.join(publicDirectory, "favicon.ico"));
+        });
+
         app.use(express.static(publicDirectory, {
             index: false
         }));

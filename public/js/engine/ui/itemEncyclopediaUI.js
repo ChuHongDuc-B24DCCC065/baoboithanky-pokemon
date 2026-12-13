@@ -43,6 +43,28 @@
         return Number.isFinite(quantity) && quantity > 0 ? quantity : 0;
     };
 
+    /**
+     * Resolves the display usability state strictly based on catalog metadata.
+     * Helper method to format status without requiring DOM environment.
+     * @param {Object} item - Item definition from catalog
+     * @returns {Object} { isUsable, statusText, unusableReason }
+     */
+    ItemEncyclopediaUI.prototype.getItemDisplayStatus = function (item) {
+        if (!item || typeof item !== "object") {
+            return {
+                isUsable: false,
+                statusText: "Chưa thể sử dụng",
+                unusableReason: "Dữ liệu vật phẩm không hợp lệ."
+            };
+        }
+        const isUsable = Boolean(item.isUsable);
+        return {
+            isUsable: isUsable,
+            statusText: isUsable ? "Có thể sử dụng" : "Chưa thể sử dụng",
+            unusableReason: !isUsable ? (item.unusableReason || "Vật phẩm này hiện chưa thể sử dụng.") : null
+        };
+    };
+
     ItemEncyclopediaUI.prototype.createTextElement = function (tagName, className, text) {
         const element = document.createElement(tagName);
         if (className) element.className = className;
@@ -117,10 +139,17 @@
             #rpg-item-encyclopedia-modal .rpg-itemdex-entry-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
             #rpg-item-encyclopedia-modal .rpg-itemdex-owned { margin-left: auto; color: #38d9a9; white-space: nowrap; }
             #rpg-item-encyclopedia-modal .rpg-itemdex-footer { padding: 6px 12px; color: #94a3b8; background: #222; border-top: 1px solid #333; }
+            #rpg-item-encyclopedia-modal .rpg-itemdex-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; margin-left: auto; white-space: nowrap; }
+            #rpg-item-encyclopedia-modal .rpg-itemdex-badge.usable { color: #2ecc71; background: rgba(46, 204, 113, 0.15); border: 1px solid rgba(46, 204, 113, 0.3); }
+            #rpg-item-encyclopedia-modal .rpg-itemdex-badge.unusable { color: #95a5a6; background: rgba(149, 165, 166, 0.15); border: 1px solid rgba(149, 165, 166, 0.3); }
             #rpg-item-encyclopedia-modal .rpg-itemdex-detail { padding: 12px 14px; max-height: calc(85vh - 75px); overflow-y: auto; }
             #rpg-item-encyclopedia-modal .rpg-itemdex-detail-icon { font-size: 36px; margin-bottom: 4px; }
             #rpg-item-encyclopedia-modal .rpg-itemdex-row { margin: 7px 0; line-height: 1.5; overflow-wrap: anywhere; }
             #rpg-item-encyclopedia-modal .rpg-itemdex-section { margin-top: 12px; color: #f6b93b; font-weight: bold; }
+            #rpg-item-encyclopedia-modal .rpg-itemdex-status-tag { display: inline-block; padding: 2px 7px; border-radius: 3px; font-weight: bold; }
+            #rpg-item-encyclopedia-modal .rpg-itemdex-status-tag.usable { color: #2ecc71; background: rgba(46, 204, 113, 0.15); border: 1px solid #2ecc71; }
+            #rpg-item-encyclopedia-modal .rpg-itemdex-status-tag.unusable { color: #e74c3c; background: rgba(231, 76, 60, 0.15); border: 1px solid #e74c3c; }
+            #rpg-item-encyclopedia-modal .rpg-itemdex-unusable-box { margin: 8px 0; padding: 8px 10px; background: rgba(230, 126, 34, 0.12); border-left: 3px solid #e67e22; color: #f39c12; line-height: 1.4; border-radius: 0 4px 4px 0; }
         `;
         container.appendChild(style);
 
@@ -136,7 +165,7 @@
 
     ItemEncyclopediaUI.prototype.renderList = function (onClose) {
         const wrapper = document.createElement("div");
-        wrapper.appendChild(this.createHeader("Bách khoa vật phẩm", onClose));
+        wrapper.appendChild(this.createHeader("Item Dex — Bách khoa vật phẩm", onClose));
 
         const categoryBar = document.createElement("div");
         categoryBar.className = "rpg-itemdex-categories";
@@ -167,7 +196,7 @@
         }
 
         items.forEach((entry) => {
-            const item = entry.definition;
+            const item = entry.definition || {};
             const button = document.createElement("button");
             button.type = "button";
             button.className = "rpg-itemdex-entry";
@@ -175,6 +204,16 @@
             button.appendChild(this.createItemIcon(item, "rpg-itemdex-icon"));
             button.appendChild(this.createTextElement("span", "rpg-itemdex-entry-name", item.name || entry.id));
             button.appendChild(this.createTextElement("span", "rpg-itemdex-owned", "x" + this.getOwnedQuantity(entry.id)));
+
+            const statusInfo = this.getItemDisplayStatus(item);
+            const statusBadge = this.createTextElement(
+                "span",
+                "rpg-itemdex-badge " + (statusInfo.isUsable ? "usable" : "unusable"),
+                statusInfo.isUsable ? "Dùng được" : "Chưa dùng"
+            );
+            statusBadge.title = statusInfo.isUsable ? "Có thể sử dụng" : (statusInfo.unusableReason || "Chưa thể sử dụng");
+            button.appendChild(statusBadge);
+
             button.addEventListener("click", () => {
                 this.selectedItemId = entry.id;
                 this.view = "detail";
@@ -189,7 +228,7 @@
 
     ItemEncyclopediaUI.prototype.renderDetail = function (onClose) {
         const wrapper = document.createElement("div");
-        wrapper.appendChild(this.createHeader("Chi tiết vật phẩm", onClose, () => {
+        wrapper.appendChild(this.createHeader("Item Dex — Chi tiết vật phẩm", onClose, () => {
             this.view = "list";
             this.modalManager.showModalContent("item_encyclopedia");
         }));
@@ -209,6 +248,29 @@
         detail.appendChild(this.createTextElement("div", "rpg-itemdex-row", "ID: " + this.selectedItemId));
         detail.appendChild(this.createTextElement("div", "rpg-itemdex-row", "Loại: " + categoryName));
         detail.appendChild(this.createTextElement("div", "rpg-itemdex-row", "Số lượng sở hữu: x" + this.getOwnedQuantity(this.selectedItemId)));
+
+        // Usability status & reason strictly based on catalog metadata
+        const statusInfo = this.getItemDisplayStatus(item);
+        const statusRow = document.createElement("div");
+        statusRow.className = "rpg-itemdex-row";
+        const statusLabel = document.createElement("span");
+        statusLabel.textContent = "Trạng thái: ";
+        const statusTag = this.createTextElement(
+            "span",
+            "rpg-itemdex-status-tag " + (statusInfo.isUsable ? "usable" : "unusable"),
+            (statusInfo.isUsable ? "✅ " : "⛔ ") + statusInfo.statusText
+        );
+        statusRow.appendChild(statusLabel);
+        statusRow.appendChild(statusTag);
+        detail.appendChild(statusRow);
+
+        if (!statusInfo.isUsable && statusInfo.unusableReason) {
+            const reasonBox = document.createElement("div");
+            reasonBox.className = "rpg-itemdex-unusable-box";
+            reasonBox.textContent = "Lý do: " + statusInfo.unusableReason;
+            detail.appendChild(reasonBox);
+        }
+
         detail.appendChild(this.createTextElement("p", "rpg-itemdex-row", item.description || "Chưa có mô tả."));
 
         if (item.effect && typeof item.effect === "object") {
@@ -218,11 +280,19 @@
                 detail.appendChild(this.createTextElement("div", "rpg-itemdex-row", key + ": " + displayValue));
             });
         }
-        if (item.isEquipment && item.stats) {
+
+        if (item.isEquipment && item.stats && typeof item.stats === "object") {
             detail.appendChild(this.createTextElement("div", "rpg-itemdex-section", "Chỉ số trang bị"));
             Object.entries(item.stats).forEach(([key, value]) => {
                 detail.appendChild(this.createTextElement("div", "rpg-itemdex-row", key + ": " + value));
             });
+        }
+
+        if (item.shop && typeof item.shop === "object") {
+            const shopText = item.shop.buyable
+                ? `Có thể mua (${item.shop.buyPrice} Poké) / Bán (${item.shop.sellPrice} Poké)`
+                : "Không bày bán trong cửa hàng";
+            detail.appendChild(this.createTextElement("div", "rpg-itemdex-row", "Thương mại: " + shopText));
         }
 
         wrapper.appendChild(detail);

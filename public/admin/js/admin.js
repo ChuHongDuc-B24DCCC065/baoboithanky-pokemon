@@ -1021,8 +1021,15 @@
                 appendTextCell(row, entry.generation);
                 appendTextCell(row, Number.isFinite(entry.heightM) ? entry.heightM + " m" : "");
                 appendTextCell(row, Number.isFinite(entry.weightKg) ? entry.weightKg + " kg" : "");
-                ["hp", "attack", "defense", "speed", "special"].forEach(function (stat) {
-                    appendTextCell(row, entry.baseStats && entry.baseStats[stat]);
+                const stats = entry.baseStats || {};
+                const spAtk = stats.specialAttack != null ? stats.specialAttack : stats.special;
+                const spDef = stats.specialDefense != null ? stats.specialDefense : stats.special;
+                const totalStat = entry.total != null
+                    ? entry.total
+                    : ((Number(stats.hp) || 0) + (Number(stats.attack) || 0) + (Number(stats.defense) || 0) +
+                        (Number(spAtk) || 0) + (Number(spDef) || 0) + (Number(stats.speed) || 0));
+                [stats.hp, stats.attack, stats.defense, spAtk, spDef, stats.speed, totalStat].forEach(function (val) {
+                    appendTextCell(row, val);
                 });
                 const actionCell = document.createElement("td");
                 const editButton = document.createElement("button");
@@ -1046,6 +1053,16 @@
         }
     }
 
+    function updatePokemonEditTotal() {
+        const totalInput = document.getElementById("pokemon-edit-stat-total");
+        if (!totalInput) return;
+        const sum = ["hp", "attack", "defense", "specialAttack", "specialDefense", "speed"].reduce(function (acc, stat) {
+            const el = document.getElementById("pokemon-edit-stat-" + stat);
+            return acc + (el ? (Number(el.value) || 0) : 0);
+        }, 0);
+        totalInput.value = String(sum);
+    }
+
     function openPokemonEditor(pokemon) {
         if (!pokemon || !pokemon.baseStats) return;
         catalogState.selectedPokemonId = pokemon.id;
@@ -1057,9 +1074,15 @@
         document.getElementById("pokemon-edit-height").value = String(pokemon.heightM || "");
         document.getElementById("pokemon-edit-weight").value = String(pokemon.weightKg || "");
         document.getElementById("pokemon-edit-dex-entry").value = pokemon.dexEntry || "";
-        ["hp", "attack", "defense", "speed", "special"].forEach(function (stat) {
-            document.getElementById("pokemon-edit-stat-" + stat).value = String(pokemon.baseStats[stat]);
+        const stats = pokemon.baseStats;
+        ["hp", "attack", "defense", "specialAttack", "specialDefense", "speed"].forEach(function (stat) {
+            const input = document.getElementById("pokemon-edit-stat-" + stat);
+            if (!input) return;
+            const fallback = (stat === "specialAttack" || stat === "specialDefense") ? stats.special : "";
+            input.value = String(stats[stat] != null ? stats[stat] : fallback);
+            input.oninput = updatePokemonEditTotal;
         });
+        updatePokemonEditTotal();
         document.getElementById("pokemon-edit-status").textContent = "";
         document.getElementById("modal-edit-pokemon").style.display = "flex";
     }
@@ -1090,7 +1113,7 @@
             dexEntry: document.getElementById("pokemon-edit-dex-entry").value,
             baseStats: {}
         };
-        ["hp", "attack", "defense", "speed", "special"].forEach(function (stat) {
+        ["hp", "attack", "defense", "specialAttack", "specialDefense", "speed"].forEach(function (stat) {
             payload.baseStats[stat] = Number(document.getElementById("pokemon-edit-stat-" + stat).value);
         });
 

@@ -386,15 +386,45 @@ Game.prototype.loadSpeciesCatalog = function () {
                     window.location.href = "/login";
                     throw { type: "POKEMON_CATALOG_LOAD_ERROR", status: 401, userMessage: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tải dữ liệu Pokémon mới nhất." };
                 }
+                const moveCatalogFailure = payload && typeof payload.code === "string" && payload.code.indexOf("POKEMON_MOVE_CATALOG_") === 0;
+                if (moveCatalogFailure) {
+                    throw {
+                        type: "POKEMON_CATALOG_LOAD_ERROR",
+                        status: res.status,
+                        technicalDetail: payload.code + ": " + (payload.message || "Move data is unavailable."),
+                        userMessage: "Không thể tải Move Catalog hoặc Learnset Gen 6 vì dữ liệu bị thiếu hoặc không hợp lệ. Game chưa được mở; vui lòng báo quản trị viên kiểm tra dữ liệu chiêu thức."
+                    };
+                }
                 if (!res.ok || !payload || payload.success !== true || !payload.data || !Array.isArray(payload.data.pokemon)) {
                     throw { type: "POKEMON_CATALOG_LOAD_ERROR", status: res.status, userMessage: "Không thể tải dữ liệu Pokémon mới nhất. Game chưa được mở để tránh dùng metadata cũ. Vui lòng thử tải lại." };
                 }
-                return payload.data.pokemon;
+                const moveCatalog = payload.data.moves;
+                const learnsets = payload.data.learnsets;
+                const versionGroups = ["x-y", "omega-ruby-alpha-sapphire"];
+                const validCatalogDocument = function (data, collectionName) {
+                    return data && typeof data === "object" && data.schemaVersion === 1 && data.generation === 6 &&
+                        Array.isArray(data.versionGroups) && versionGroups.every((group, index) => data.versionGroups[index] === group) &&
+                        Array.isArray(data[collectionName]);
+                };
+                if (!validCatalogDocument(moveCatalog, "moves") || !validCatalogDocument(learnsets, "species")) {
+                    throw {
+                        type: "POKEMON_CATALOG_LOAD_ERROR",
+                        status: res.status,
+                        technicalDetail: "POKEMON_MOVE_CATALOG_INVALID: response is missing a valid Gen 6 Move Catalog or Learnset.",
+                        userMessage: "Move Catalog hoặc Learnset Gen 6 bị thiếu hoặc không hợp lệ. Game chưa được mở; vui lòng báo quản trị viên kiểm tra dữ liệu chiêu thức."
+                    };
+                }
+                return payload.data;
             });
         })
-        .then(function (data) {
-            self.speciesCatalog = data;
-            return data;
+        .then(function (catalogData) {
+            self.speciesCatalog = catalogData.pokemon;
+            self.moveCatalog = catalogData.moves;
+            self.pokemonLearnsets = catalogData.learnsets;
+            if (typeof PokePokemonInstance !== "undefined" && typeof PokePokemonInstance.configureMoveCatalog === "function") {
+                PokePokemonInstance.configureMoveCatalog(self.moveCatalog, self.pokemonLearnsets, "omega-ruby-alpha-sapphire");
+            }
+            return catalogData.pokemon;
         })
         .catch(function (error) {
             if (timeoutId) clearTimeout(timeoutId);
@@ -673,6 +703,13 @@ Game.prototype.$release = function () {
         this.characterUI = new PokeCharacterUI(this, this.modalManager, this.inventoryService);
         const userId = this.savedData ? this.savedData.userId : "guest";
         this.pokedexProgressService = (typeof PokePokedexProgressService !== "undefined") ? new PokePokedexProgressService(userId) : null;
+        if (this.pokedexProgressService && typeof this.pokedexProgressService.syncWithServer === "function") {
+            this.pokedexProgressService.syncWithServer().then(() => {
+                if (this.modalManager && this.modalManager.activeModal === "pokedex") {
+                    this.modalManager.showModalContent("pokedex");
+                }
+            });
+        }
         this.pokemonPartyService = (typeof PokePokemonPartyService !== "undefined")
             ? new PokePokemonPartyService(this, this.pokedexProgressService, userId, this.speciesCatalog, this.partySnapshot)
             : null;

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Poké-Engine — Bảng Quản Trị Hệ Thống</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="stylesheet" href="/admin/css/admin.css">
 </head>
 <body class="admin-app">
@@ -489,7 +490,7 @@
                     <p id="pokemon-catalog-status" class="module-subtitle" role="status">Chưa tải danh mục Pokémon.</p>
                     <div class="table-container">
                         <table id="pokemon-catalog-table" class="data-table" style="display: none;">
-                            <thead><tr><th>ID</th><th>Tên</th><th>Hệ</th><th>Thế hệ</th><th>Chiều cao</th><th>Cân nặng</th><th>HP</th><th>Attack</th><th>Defense</th><th>Speed</th><th>Special</th><th>Thao tác</th></tr></thead>
+                            <thead><tr><th>ID</th><th>Tên</th><th>Hệ</th><th>Thế hệ</th><th>Chiều cao</th><th>Cân nặng</th><th>HP</th><th>Attack</th><th>Defense</th><th>Sp. Atk</th><th>Sp. Def</th><th>Speed</th><th>Total</th><th>Thao tác</th></tr></thead>
                             <tbody id="pokemon-catalog-body"></tbody>
                         </table>
                     </div>
@@ -621,8 +622,10 @@
                         <label class="item-edit-field">HP<input id="pokemon-edit-stat-hp" type="number" min="1" max="10000" step="1" required></label>
                         <label class="item-edit-field">Attack<input id="pokemon-edit-stat-attack" type="number" min="1" max="10000" step="1" required></label>
                         <label class="item-edit-field">Defense<input id="pokemon-edit-stat-defense" type="number" min="1" max="10000" step="1" required></label>
+                        <label class="item-edit-field">Sp. Atk<input id="pokemon-edit-stat-specialAttack" type="number" min="1" max="10000" step="1" required></label>
+                        <label class="item-edit-field">Sp. Def<input id="pokemon-edit-stat-specialDefense" type="number" min="1" max="10000" step="1" required></label>
                         <label class="item-edit-field">Speed<input id="pokemon-edit-stat-speed" type="number" min="1" max="10000" step="1" required></label>
-                        <label class="item-edit-field">Special<input id="pokemon-edit-stat-special" type="number" min="1" max="10000" step="1" required></label>
+                        <label class="item-edit-field">Total<input id="pokemon-edit-stat-total" type="number" readonly></label>
                     </fieldset>
                     <p id="pokemon-edit-status" class="module-subtitle" role="status"></p>
                 </div>

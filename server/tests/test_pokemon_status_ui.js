@@ -67,13 +67,15 @@ function run() {
         assert.strictEqual(fields.hp, "HP: " + pokemon.currentHp + " / " + pokemon.maxHp);
         assert.strictEqual(stats.attack, String(pokemon.stats.attack));
         assert.strictEqual(stats.defense, String(pokemon.stats.defense));
-        assert.strictEqual(stats.special, String(pokemon.stats.special));
+        assert.strictEqual(stats.specialAttack, String(pokemon.stats.specialAttack));
+        assert.strictEqual(stats.specialDefense, String(pokemon.stats.specialDefense));
         assert.strictEqual(stats.speed, String(pokemon.stats.speed));
         assert.strictEqual(stats.hp, String(pokemon.maxHp));
         assert.strictEqual(baseStats.hp, String(pokemon.baseStats.hp));
         assert.strictEqual(baseStats.attack, String(pokemon.baseStats.attack));
         assert.strictEqual(baseStats.defense, String(pokemon.baseStats.defense));
-        assert.strictEqual(baseStats.special, String(pokemon.baseStats.special));
+        assert.strictEqual(baseStats.specialAttack, String(pokemon.baseStats.specialAttack));
+        assert.strictEqual(baseStats.specialDefense, String(pokemon.baseStats.specialDefense));
         assert.strictEqual(baseStats.speed, String(pokemon.baseStats.speed));
         assert.strictEqual(JSON.stringify(pokemon.toJSON()), before, "Opening status must not mutate Pokémon data");
         assert.strictEqual(party[0], pokemon, "Party instance identity must remain unchanged");
@@ -105,6 +107,40 @@ function run() {
         const source = fs.readFileSync(path.join(__dirname, "../../public/js/engine/ui/pokemonUI.js"), "utf8");
         assert.match(source, /data-pokemon-status-index/);
         assert.match(source, /openModal\("pokemon_status"\)/);
+
+        // Verify CSV & species.json 6-stat sync (151 base + 13 Mega = 164, empty Type 2 handled, Total matches sum)
+        assert.strictEqual(sourceSpecies.length, 164, "species.json should contain 151 base + 13 Mega Gen 1 Pokémon");
+        const mew = sourceSpecies.find((s) => s.id === "151");
+        assert(mew && mew.baseStats.specialAttack === 100 && mew.baseStats.specialDefense === 100 && mew.total === 600);
+        assert.deepStrictEqual(mew.types, ["PSYCHIC"]);
+        const megaCharizardX = sourceSpecies.find((s) => s.id === "006-mega-x");
+        assert(megaCharizardX && megaCharizardX.isMega === true && megaCharizardX.baseStats.specialAttack === 130 && megaCharizardX.baseStats.specialDefense === 85 && megaCharizardX.total === 634);
+        sourceSpecies.forEach((s) => {
+            const sum = s.baseStats.hp + s.baseStats.attack + s.baseStats.defense +
+                s.baseStats.specialAttack + s.baseStats.specialDefense + s.baseStats.speed;
+            assert.strictEqual(s.total, sum, `Total mismatch for ${s.name}`);
+        });
+
+        // Verify legacy Pokémon data with single `special` stat still loads cleanly
+        const legacyPokemon = PokemonInstance.fromJSON({
+            speciesId: "001",
+            level: 1,
+            baseStats: { hp: 45, attack: 49, defense: 49, speed: 45, special: 65 }
+        });
+        assert.strictEqual(legacyPokemon.baseStats.specialAttack, 65);
+        assert.strictEqual(legacyPokemon.baseStats.specialDefense, 65);
+        assert.strictEqual(legacyPokemon.stats.specialAttack, 65);
+        assert.strictEqual(legacyPokemon.stats.specialDefense, 65);
+
+        // Verify Battle Engine getBattleDamage uses specialAttack vs specialDefense for special moves
+        const MiniBattleUI = require("../../public/js/engine/ui/miniBattleUI");
+        const attacker = { stats: { attack: 50, defense: 40, specialAttack: 120, specialDefense: 60 } };
+        const defender = { stats: { attack: 40, defense: 100, specialAttack: 60, specialDefense: 50 } };
+        const physDmg = MiniBattleUI.prototype.getBattleDamage(attacker, defender, "physical");
+        const specDmg = MiniBattleUI.prototype.getBattleDamage(attacker, defender, "special");
+        assert.strictEqual(physDmg, Math.max(1, Math.floor((50 * 5) / 100)));
+        assert.strictEqual(specDmg, Math.max(1, Math.floor((120 * 5) / 50)));
+
         console.log("Pokémon Status UI tests: 1 PASS, 0 FAIL");
     } finally {
         if (previousDocument === undefined) delete global.document;

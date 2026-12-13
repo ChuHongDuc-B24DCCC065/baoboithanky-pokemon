@@ -81,9 +81,18 @@ async function getPokemonCatalog() {
                 hp: Number(pokemon.baseStats.hp),
                 attack: Number(pokemon.baseStats.attack),
                 defense: Number(pokemon.baseStats.defense),
-                speed: Number(pokemon.baseStats.speed),
-                special: Number(pokemon.baseStats.special)
+                specialAttack: Number(pokemon.baseStats.specialAttack != null ? pokemon.baseStats.specialAttack : pokemon.baseStats.special),
+                specialDefense: Number(pokemon.baseStats.specialDefense != null ? pokemon.baseStats.specialDefense : pokemon.baseStats.special),
+                speed: Number(pokemon.baseStats.speed)
             }
+            : null,
+        total: pokemon.baseStats && typeof pokemon.baseStats === "object"
+            ? (Number(pokemon.baseStats.hp) +
+                Number(pokemon.baseStats.attack) +
+                Number(pokemon.baseStats.defense) +
+                Number(pokemon.baseStats.specialAttack != null ? pokemon.baseStats.specialAttack : pokemon.baseStats.special) +
+                Number(pokemon.baseStats.specialDefense != null ? pokemon.baseStats.specialDefense : pokemon.baseStats.special) +
+                Number(pokemon.baseStats.speed))
             : null
     }));
 }

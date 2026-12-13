@@ -16,16 +16,19 @@
       ]
     },
     "forest_route": {
-      "maxActive": 3,
+      "maxActive": 4,
       "initialSpawns": [
         { "id": "ow-route-caterpie", "speciesId": "010", "position": { "x": 6, "y": 3 }, "facing": "down" },
         { "id": "ow-route-weedle", "speciesId": "013", "position": { "x": 13, "y": 5 }, "facing": "left" },
-        { "id": "ow-route-rattata", "speciesId": "019", "position": { "x": 5, "y": 13 }, "facing": "right" }
+        { "id": "ow-route-rattata", "speciesId": "019", "position": { "x": 5, "y": 13 }, "facing": "right" },
+        { "id": "ow-route-Pidgey", "speciesId": "016", "position": { "x": 7, "y": 13 }, "facing": "right" }
+
       ],
       "species": [
         { "speciesId": "010", "weight": 1, "levelRange": { "min": 1, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
         { "speciesId": "013", "weight": 1, "levelRange": { "min": 1, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "019", "weight": 1, "levelRange": { "min": 1, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } }
+        { "speciesId": "019", "weight": 1, "levelRange": { "min": 1, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
+        { "speciesId": "016", "weight": 1, "levelRange": { "min": 1, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } }
       ]
     },
     "forest_path": {

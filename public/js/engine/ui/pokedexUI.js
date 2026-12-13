@@ -6,7 +6,7 @@
     "use strict";
 
     const PAGE_SIZE = 12;
-    const TOTAL_POKEMON = 50; // expected catalogue size
+    const TOTAL_POKEMON = 151; // expected catalogue size
     const TOTAL_PAGES = Math.ceil(TOTAL_POKEMON / PAGE_SIZE);
 
     const PokedexUI = function (game, modalManager, progressService) {
@@ -33,7 +33,7 @@
     // Use the authoritative catalog loaded during game initialization.
     PokedexUI.prototype.loadCatalogue = function () {
         this.species = Array.isArray(this.game && this.game.speciesCatalog)
-            ? this.game.speciesCatalog
+            ? this.game.speciesCatalog.filter(function (pokemon) { return pokemon && pokemon.isMega !== true; })
             : [];
     };
 
@@ -438,11 +438,20 @@
             detail.appendChild(row("Chiều cao", (p.heightM != null ? p.heightM + " m" : "‑")));
             detail.appendChild(row("Cân nặng", (p.weightKg != null ? p.weightKg + " kg" : "‑")));
             var stats = p.baseStats || {};
+            var spAtk = stats.specialAttack != null ? stats.specialAttack : stats.special;
+            var spDef = stats.specialDefense != null ? stats.specialDefense : stats.special;
+            var totalStat = p.total != null ? p.total : (
+                (stats.hp != null && stats.attack != null && stats.defense != null && spAtk != null && spDef != null && stats.speed != null)
+                    ? (Number(stats.hp) + Number(stats.attack) + Number(stats.defense) + Number(spAtk) + Number(spDef) + Number(stats.speed))
+                    : null
+            );
             detail.appendChild(row("HP", stats.hp != null ? stats.hp : "‑"));
             detail.appendChild(row("Attack", stats.attack != null ? stats.attack : "‑"));
             detail.appendChild(row("Defense", stats.defense != null ? stats.defense : "‑"));
+            detail.appendChild(row("Sp. Atk", spAtk != null ? spAtk : "‑"));
+            detail.appendChild(row("Sp. Def", spDef != null ? spDef : "‑"));
             detail.appendChild(row("Speed", stats.speed != null ? stats.speed : "‑"));
-            detail.appendChild(row("Special", stats.special != null ? stats.special : "‑"));
+            detail.appendChild(row("Total", totalStat != null ? totalStat : "‑"));
         }
 
         // Sprite display with animation support & fallback placeholder

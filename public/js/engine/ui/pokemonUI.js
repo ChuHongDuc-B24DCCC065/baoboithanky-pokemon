@@ -264,7 +264,8 @@
                 ["hp", "HP", pokemon.maxHp, baseStats.hp],
                 ["attack", "Attack", stats.attack, baseStats.attack],
                 ["defense", "Defense", stats.defense, baseStats.defense],
-                ["special", "Special", stats.special, baseStats.special],
+                ["specialAttack", "Sp. Atk", stats.specialAttack != null ? stats.specialAttack : stats.special, baseStats.specialAttack != null ? baseStats.specialAttack : baseStats.special],
+                ["specialDefense", "Sp. Def", stats.specialDefense != null ? stats.specialDefense : stats.special, baseStats.specialDefense != null ? baseStats.specialDefense : baseStats.special],
                 ["speed", "Speed", stats.speed, baseStats.speed]
             ];
             const heading = addText(body, "h3", "pokemon-status-heading", "Chỉ số hiện tại / Base Stats");

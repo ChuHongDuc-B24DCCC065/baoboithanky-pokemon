@@ -1,6 +1,7 @@
 const economyService = require("../services/economyService");
 const itemCatalogService = require("../services/itemCatalogService");
 const pokemonCatalogService = require("../services/pokemonCatalogService");
+const pokemonMoveCatalogService = require("../services/pokemonMoveCatalogService");
 
 async function getItemCatalog(req, res) {
     try {
@@ -19,13 +20,17 @@ async function getItemCatalog(req, res) {
 async function getPokemonCatalog(req, res) {
     try {
         const pokemon = await pokemonCatalogService.getEffectiveSpecies();
-        return res.status(200).json({ success: true, data: { pokemon } });
+        const { moves, learnsets } = pokemonMoveCatalogService.getCatalogData(pokemon);
+        return res.status(200).json({ success: true, data: { pokemon, moves, learnsets } });
     } catch (error) {
         console.error("[Economy Pokémon Catalog Error]:", error.message);
+        const isMoveCatalogError = error && typeof error.code === "string" && error.code.startsWith("POKEMON_MOVE_CATALOG_");
         return res.status(500).json({
             success: false,
-            message: "Không thể tải dữ liệu Pokémon mới nhất.",
-            code: "POKEMON_CATALOG_UNAVAILABLE"
+            message: isMoveCatalogError
+                ? `Không thể tải Move Catalog hoặc Learnset Gen 6: ${error.message}`
+                : "Không thể tải dữ liệu Pokémon mới nhất.",
+            code: isMoveCatalogError ? error.code : "POKEMON_CATALOG_UNAVAILABLE"
         });
     }
 }
@@ -121,6 +126,10 @@ function buyShopItem(req, res) {
     return runInventoryOperation(req, res, economyService.buyShopItem, { businessErrorsAsOk: true });
 }
 
+function sellShopItem(req, res) {
+    return runInventoryOperation(req, res, economyService.sellShopItem);
+}
+
 function awardBattleReward(req, res) {
     return runInventoryOperation(req, res, economyService.awardBattleReward);
 }
@@ -138,6 +147,7 @@ module.exports = {
     equipItem,
     unequipItem,
     buyShopItem,
+    sellShopItem,
     awardBattleReward,
     resolveCaptureBall
 };

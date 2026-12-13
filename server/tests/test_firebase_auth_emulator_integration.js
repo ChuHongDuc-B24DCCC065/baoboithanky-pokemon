@@ -21,7 +21,7 @@ process.env.FIREBASE_AUTH_EMULATOR_HOST = "127.0.0.1:9099";
 process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
 process.env.CSRF_SECRET = "super-secret-csrf-key-for-test-32chars!!";
 process.env.IDEMPOTENCY_SECRET = "super-secret-idempotency-key-for-test-32chars!!";
-process.env.SESSION_SECRET = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+process.env.SESSION_SECRET = "test-only-unused-session-secret-do-not-use-in-production";
 
 // 2. Import các module dịch vụ Firebase (Cách ly hoàn toàn khỏi app.js và MongoDB)
 const firebaseModule = require("../config/firebase");

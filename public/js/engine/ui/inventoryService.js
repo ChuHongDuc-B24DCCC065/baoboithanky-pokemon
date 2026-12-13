@@ -135,6 +135,36 @@
         }
     };
 
+    InventoryService.prototype.sellItem = async function (itemId, quantity) {
+        const item = Catalog.getItem(itemId);
+        const sellQuantity = quantity === undefined ? 1 : quantity;
+        if (!this.isReady) return { success: false, message: "Economy chưa sẵn sàng." };
+        if (!item || !item.shop || item.shop.sellable !== true) {
+            return { success: false, message: "Vật phẩm này không thể bán." };
+        }
+        if (!Number.isSafeInteger(sellQuantity) || sellQuantity < 1 || sellQuantity > 999) {
+            return { success: false, message: "Số lượng bán không hợp lệ." };
+        }
+        const owned = this.getItemQuantity(item.id);
+        if (owned < sellQuantity) {
+            return { success: false, message: "Bạn không có đủ số lượng vật phẩm này để bán." };
+        }
+        if (this.isEquipped(item.id) && (owned - sellQuantity < 1)) {
+            return { success: false, message: "Không thể bán trang bị đang sử dụng. Vui lòng tháo trang bị trước." };
+        }
+        if (this._isBusy) return { success: false, message: "Đang xử lý thao tác khác, vui lòng thử lại." };
+
+        this._isBusy = true;
+        try {
+            const result = await this._requestMutation("sell-item", { itemId: item.id, quantity: sellQuantity }, "sell-item:" + item.id + ":" + sellQuantity);
+            return result.success
+                ? { ...result, message: result.alreadyProcessed ? "Giao dịch bán đã được xác nhận." : `Đã bán ${item.name}.` }
+                : result;
+        } finally {
+            this._isBusy = false;
+        }
+    };
+
     InventoryService.prototype.awardBattleReward = async function (battleToken, wildLevel) {
         if (typeof battleToken !== "string" || !battleToken || !Number.isSafeInteger(wildLevel) || wildLevel < 1 || wildLevel > 100) {
             return { success: false, message: "Không xác định được trận đấu để nhận phần thưởng." };

@@ -15,6 +15,7 @@ const ModalManager = require("../../public/js/engine/ui/modalManager");
 const economyService = require("../services/economyService");
 const economyController = require("../controllers/economyController");
 const ItemEncyclopediaUI = require("../../public/js/engine/ui/itemEncyclopediaUI");
+const InventoryUI = require("../../public/js/engine/ui/inventoryUI");
 
 let passed = 0;
 let failed = 0;
@@ -228,9 +229,9 @@ console.log("\n=== SUITE 1: Item Catalog & Metadata Dictionary ===");
         "leather_jacket", "lucky_egg", "repel"
     ]);
     const shopItems = Object.entries(ItemCatalog.ITEMS);
-    assert("1.9: Đủ 13 item hiện có và mỗi item dùng cùng schema Shop",
-        shopItems.length === 13 && expectedShopItems.every(id => {
-            const item = ItemCatalog.getItem(id);
+    assert("1.9: Đủ item cơ bản ban đầu và mọi item trong catalog đều dùng cùng schema Shop",
+        expectedShopItems.every(id => ItemCatalog.getItem(id) !== null) &&
+        shopItems.every(([id, item]) => {
             return item && item.shop && Object.keys(item.shop).sort().join(",") === "buyPrice,buyable,sellPrice,sellable" &&
                 typeof item.shop.buyable === "boolean" && typeof item.shop.sellable === "boolean";
         })
@@ -262,9 +263,12 @@ console.log("\n=== SUITE 1: Item Catalog & Metadata Dictionary ===");
         repel: "/res/items/other-item/repel.png"
     };
     assert("1.11: ID, effect và sprite giữ nguyên",
-        shopItems.every(([id, item]) => expectedShopItems.includes(id) && item.id === id &&
-            JSON.stringify(item.effect) === JSON.stringify(expectedEffects[id] || null) &&
-            item.sprite === (expectedSprites[id] || null))
+        expectedShopItems.every(id => {
+            const item = ItemCatalog.getItem(id);
+            return item && item.id === id &&
+                JSON.stringify(item.effect) === JSON.stringify(expectedEffects[id] || null) &&
+                item.sprite === (expectedSprites[id] || null);
+        })
     );
 }
 
@@ -355,6 +359,96 @@ console.log("\n=== SUITE 2: Inventory Service & Anti-Spam Safeguards ===");
     const itemsBeforeEncyclopedia = JSON.stringify(service1.items);
     assert("2.13: Encyclopedia đọc-only không làm thay đổi snapshot", encyclopedia.getFilteredItems().length === Object.keys(ItemCatalog.ITEMS).length &&
         encyclopedia.getOwnedQuantity("potion_standard") === service1.getItemQuantity("potion_standard") && JSON.stringify(service1.items) === itemsBeforeEncyclopedia);
+
+    // --- PHASE 1K-E: ITEM DEX ASSERTIONS ---
+    const recoveryItems = encyclopedia.getCatalogItems().filter(i => i.definition.category === ItemCatalog.CATEGORIES.RECOVERY);
+    encyclopedia.selectedCategory = ItemCatalog.CATEGORIES.RECOVERY;
+    assert("2.13a: Item Dex đọc catalog động và lọc category chính xác",
+        encyclopedia.getFilteredItems().length === recoveryItems.length &&
+        recoveryItems.every(i => i.definition.category === ItemCatalog.CATEGORIES.RECOVERY));
+    encyclopedia.selectedCategory = null;
+
+    const maxPotionStatus = encyclopedia.getItemDisplayStatus(ItemCatalog.getItem("max_potion"));
+    const potionStatus = encyclopedia.getItemDisplayStatus(ItemCatalog.getItem("potion_standard"));
+    assert("2.13b: Item Dex hiển thị trạng thái khả dụng đúng cho item isUsable = true",
+        maxPotionStatus.isUsable === true && maxPotionStatus.statusText === "Có thể sử dụng" && maxPotionStatus.unusableReason === null &&
+        potionStatus.isUsable === true && potionStatus.statusText === "Có thể sử dụng");
+
+    const lockedItems = ["poke_ball", "paralyze_heal", "awakening", "burn_heal", "ice_heal", "full_heal", "revive", "max_revive", "ether", "elixir", "escape_rope", "rare_candy", "fire_stone", "water_stone", "thunder_stone", "leaf_stone", "moon_stone"];
+    assert("2.13c: Item Dex hiển thị trạng thái khóa và lý do unusableReason cho item chưa hỗ trợ gameplay",
+        lockedItems.every(id => {
+            const item = ItemCatalog.getItem(id);
+            const st = encyclopedia.getItemDisplayStatus(item);
+            return item && item.isUsable === false && st.isUsable === false &&
+                st.statusText === "Chưa thể sử dụng" && typeof st.unusableReason === "string" && st.unusableReason.length > 0;
+        }));
+
+    const nullStatus = encyclopedia.getItemDisplayStatus(null);
+    const emptyItemStatus = encyclopedia.getItemDisplayStatus({});
+    assert("2.13d: Item Dex xử lý an toàn dữ liệu tùy chọn bị thiếu",
+        nullStatus.isUsable === false && emptyItemStatus.isUsable === false &&
+        typeof emptyItemStatus.unusableReason === "string");
+
+    // --- PHASE 1K-F: INVENTORY UI & FRAMEWORK ASSERTIONS ---
+    const equipFixtureState = {
+        balance: 100,
+        items: { potion_standard: 2, leather_jacket: 1, running_shoes: 1 },
+        equipment: { armor: "leather_jacket", shoes: null, accessory: null, held_item: null },
+        migration: { status: "completed", result: "imported" }
+    };
+    const equipService = new InventoryService("equip_test_user", equipFixtureState, { fetch: api.fetch });
+    const inventoryUI = Object.create(InventoryUI.prototype);
+    inventoryUI.inventoryService = equipService;
+    inventoryUI.selectedItemId = null;
+    inventoryUI._isUsingItem = false;
+
+    // Test 2.13e: Trạng thái isEquipped dựa trên dữ liệu thực tế từ snapshot fixture
+    const fixtureItems = equipService.getItems();
+    const jacketItem = fixtureItems.find(i => i.id === "leather_jacket");
+    const shoesItem = fixtureItems.find(i => i.id === "running_shoes");
+    const potionItem = fixtureItems.find(i => i.id === "potion_standard");
+    const jacketEquippedStatus = inventoryUI.getItemEquippedStatus("leather_jacket");
+    const shoesEquippedStatus = inventoryUI.getItemEquippedStatus("running_shoes");
+    const potionEquippedStatus = inventoryUI.getItemEquippedStatus("potion_standard");
+
+    assert("2.13e: Inventory UI nhận biết trạng thái trang bị isEquipped thực tế từ snapshot fixture",
+        jacketEquippedStatus === true &&
+        shoesEquippedStatus === false &&
+        potionEquippedStatus === false &&
+        jacketItem.isEquipped === true &&
+        shoesItem.isEquipped === false &&
+        potionItem.isEquipped === false);
+
+    // Test 2.13f: Tổng loại và tổng số lượng được tính động từ snapshot fixture, không hardcode số lượng
+    const invSummary = inventoryUI.getInventorySummary();
+    const fixtureActiveEntries = Object.entries(equipFixtureState.items).filter(([, qty]) => qty > 0);
+    const expectedTypes = fixtureActiveEntries.length;
+    const expectedQuantity = fixtureActiveEntries.reduce((sum, [, qty]) => sum + qty, 0);
+
+    assert("2.13f: Tổng loại và tổng số lượng được tính động từ snapshot fixture, không hardcode số lượng",
+        invSummary.totalTypes === expectedTypes &&
+        invSummary.totalQuantity === expectedQuantity);
+
+    // Test 2.13g: Hiển thị effect, stats theo metadata và xử lý an toàn dữ liệu tùy chọn bị thiếu
+    const potionDetail = inventoryUI.getItemDetailDisplay("potion_standard");
+    const jacketDetail = inventoryUI.getItemDetailDisplay("leather_jacket");
+    const nullDetail = inventoryUI.getItemDetailDisplay(null);
+    const nonExistentDetail = inventoryUI.getItemDetailDisplay("non_existent_item_id");
+
+    assert("2.13g: Inventory UI hiển thị effect, stats và xử lý an toàn item thiếu metadata tùy chọn",
+        potionDetail !== null && potionDetail.effectDescription === ItemCatalog.getItem("potion_standard").effect.description &&
+        potionDetail.isEquipment === false && potionDetail.stats === null &&
+        jacketDetail !== null && jacketDetail.isEquipment === true && jacketDetail.isEquipped === true &&
+        typeof jacketDetail.stats === "object" && jacketDetail.stats.defense === ItemCatalog.getItem("leather_jacket").stats.defense &&
+        nullDetail === null && nonExistentDetail === null);
+
+    // Test 2.13h: onClose bảo toàn cờ _isUsingItem trong khi mutation đang xử lý để chống request trùng lặp
+    inventoryUI._isUsingItem = true;
+    inventoryUI.selectedItemId = "potion_standard";
+    inventoryUI.onClose();
+    assert("2.13h: onClose bảo toàn cờ _isUsingItem trong khi mutation đang xử lý để chống request trùng lặp",
+        inventoryUI.selectedItemId === null && inventoryUI._isUsingItem === true);
+    inventoryUI._isUsingItem = false;
     assert("2.14: Registry vẫn từ chối handler không hợp lệ hoặc effect chưa đăng ký",
         ItemEffectRegistry.register("", () => ({})) === false && ItemEffectRegistry.execute({ type: "UNREGISTERED_TEST" }, {}, null).success === false);
 

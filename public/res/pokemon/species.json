@@ -14,15 +14,18 @@
       "hp": 45,
       "attack": 49,
       "defense": 49,
-      "speed": 45,
-      "special": 65
+      "specialAttack": 65,
+      "specialDefense": 65,
+      "speed": 45
     },
     "dexEntry": "Bulbasaur is a Generation 1 Pokémon of type grass, poison.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/001.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 318
   },
   {
     "id": "002",
@@ -39,15 +42,18 @@
       "hp": 60,
       "attack": 62,
       "defense": 63,
-      "speed": 60,
-      "special": 80
+      "specialAttack": 80,
+      "specialDefense": 80,
+      "speed": 60
     },
     "dexEntry": "Ivysaur is a Generation 1 Pokémon of type grass, poison.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/002.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 405
   },
   {
     "id": "003",
@@ -64,15 +70,18 @@
       "hp": 80,
       "attack": 82,
       "defense": 83,
-      "speed": 80,
-      "special": 100
+      "specialAttack": 100,
+      "specialDefense": 100,
+      "speed": 80
     },
     "dexEntry": "Venusaur is a Generation 1 Pokémon of type grass, poison.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/003.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 525
   },
   {
     "id": "004",
@@ -88,15 +97,18 @@
       "hp": 39,
       "attack": 52,
       "defense": 43,
-      "speed": 65,
-      "special": 50
+      "specialAttack": 60,
+      "specialDefense": 50,
+      "speed": 65
     },
     "dexEntry": "Charmander is a Generation 1 Pokémon of type fire, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/004.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 309
   },
   {
     "id": "005",
@@ -112,15 +124,18 @@
       "hp": 58,
       "attack": 64,
       "defense": 58,
-      "speed": 80,
-      "special": 65
+      "specialAttack": 80,
+      "specialDefense": 65,
+      "speed": 80
     },
     "dexEntry": "Charmeleon is a Generation 1 Pokémon of type fire, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/005.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 405
   },
   {
     "id": "006",
@@ -137,15 +152,18 @@
       "hp": 78,
       "attack": 84,
       "defense": 78,
-      "speed": 100,
-      "special": 85
+      "specialAttack": 109,
+      "specialDefense": 85,
+      "speed": 100
     },
     "dexEntry": "Charizard is a Generation 1 Pokémon of type fire, flying.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/006.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 534
   },
   {
     "id": "007",
@@ -161,15 +179,18 @@
       "hp": 44,
       "attack": 48,
       "defense": 65,
-      "speed": 43,
-      "special": 50
+      "specialAttack": 50,
+      "specialDefense": 64,
+      "speed": 43
     },
     "dexEntry": "Squirtle is a Generation 1 Pokémon of type water, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/007.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 314
   },
   {
     "id": "008",
@@ -185,15 +206,18 @@
       "hp": 59,
       "attack": 63,
       "defense": 80,
-      "speed": 58,
-      "special": 65
+      "specialAttack": 65,
+      "specialDefense": 80,
+      "speed": 58
     },
     "dexEntry": "Wartortle is a Generation 1 Pokémon of type water, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/008.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 405
   },
   {
     "id": "009",
@@ -209,15 +233,18 @@
       "hp": 79,
       "attack": 83,
       "defense": 100,
-      "speed": 78,
-      "special": 85
+      "specialAttack": 85,
+      "specialDefense": 105,
+      "speed": 78
     },
     "dexEntry": "Blastoise is a Generation 1 Pokémon of type water, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/009.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 530
   },
   {
     "id": "010",
@@ -233,15 +260,18 @@
       "hp": 45,
       "attack": 30,
       "defense": 35,
-      "speed": 45,
-      "special": 20
+      "specialAttack": 20,
+      "specialDefense": 20,
+      "speed": 45
     },
     "dexEntry": "Caterpie is a Generation 1 Pokémon of type bug, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/010.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 195
   },
   {
     "id": "011",
@@ -257,15 +287,18 @@
       "hp": 50,
       "attack": 20,
       "defense": 55,
-      "speed": 30,
-      "special": 25
+      "specialAttack": 25,
+      "specialDefense": 25,
+      "speed": 30
     },
     "dexEntry": "Metapod is a Generation 1 Pokémon of type bug, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/011.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 205
   },
   {
     "id": "012",
@@ -282,15 +315,18 @@
       "hp": 60,
       "attack": 45,
       "defense": 50,
-      "speed": 70,
-      "special": 80
+      "specialAttack": 90,
+      "specialDefense": 80,
+      "speed": 70
     },
     "dexEntry": "Butterfree is a Generation 1 Pokémon of type bug, flying.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/012.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 395
   },
   {
     "id": "013",
@@ -307,15 +343,18 @@
       "hp": 40,
       "attack": 35,
       "defense": 30,
-      "speed": 50,
-      "special": 20
+      "specialAttack": 20,
+      "specialDefense": 20,
+      "speed": 50
     },
     "dexEntry": "Weedle is a Generation 1 Pokémon of type bug, poison.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/013.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 195
   },
   {
     "id": "014",
@@ -332,15 +371,18 @@
       "hp": 45,
       "attack": 25,
       "defense": 50,
-      "speed": 35,
-      "special": 25
+      "specialAttack": 25,
+      "specialDefense": 25,
+      "speed": 35
     },
     "dexEntry": "Kakuna is a Generation 1 Pokémon of type bug, poison.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/014.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 205
   },
   {
     "id": "015",
@@ -355,17 +397,20 @@
     "weightKg": 29.5,
     "baseStats": {
       "hp": 65,
-      "attack": 80,
+      "attack": 90,
       "defense": 40,
-      "speed": 75,
-      "special": 45
+      "specialAttack": 45,
+      "specialDefense": 80,
+      "speed": 75
     },
     "dexEntry": "Beedrill is a Generation 1 Pokémon of type bug, poison.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/015.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 395
   },
   {
     "id": "016",
@@ -382,15 +427,18 @@
       "hp": 40,
       "attack": 45,
       "defense": 40,
-      "speed": 56,
-      "special": 35
+      "specialAttack": 35,
+      "specialDefense": 35,
+      "speed": 56
     },
     "dexEntry": "Pidgey is a Generation 1 Pokémon of type normal, flying.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/016.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 251
   },
   {
     "id": "017",
@@ -407,15 +455,18 @@
       "hp": 63,
       "attack": 60,
       "defense": 55,
-      "speed": 71,
-      "special": 50
+      "specialAttack": 50,
+      "specialDefense": 50,
+      "speed": 71
     },
     "dexEntry": "Pidgeotto is a Generation 1 Pokémon of type normal, flying.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/017.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 349
   },
   {
     "id": "018",
@@ -432,15 +483,18 @@
       "hp": 83,
       "attack": 80,
       "defense": 75,
-      "speed": 91,
-      "special": 70
+      "specialAttack": 70,
+      "specialDefense": 70,
+      "speed": 101
     },
     "dexEntry": "Pidgeot is a Generation 1 Pokémon of type normal, flying.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/018.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 479
   },
   {
     "id": "019",
@@ -456,15 +510,18 @@
       "hp": 30,
       "attack": 56,
       "defense": 35,
-      "speed": 72,
-      "special": 25
+      "specialAttack": 25,
+      "specialDefense": 35,
+      "speed": 72
     },
     "dexEntry": "Rattata is a Generation 1 Pokémon of type normal, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/019.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 253
   },
   {
     "id": "020",
@@ -480,15 +537,18 @@
       "hp": 55,
       "attack": 81,
       "defense": 60,
-      "speed": 97,
-      "special": 50
+      "specialAttack": 50,
+      "specialDefense": 70,
+      "speed": 97
     },
     "dexEntry": "Raticate is a Generation 1 Pokémon of type normal, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/020.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 413
   },
   {
     "id": "021",
@@ -505,15 +565,18 @@
       "hp": 40,
       "attack": 60,
       "defense": 30,
-      "speed": 70,
-      "special": 31
+      "specialAttack": 31,
+      "specialDefense": 31,
+      "speed": 70
     },
     "dexEntry": "Spearow is a Generation 1 Pokémon of type normal, flying.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/021.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 262
   },
   {
     "id": "022",
@@ -530,15 +593,18 @@
       "hp": 65,
       "attack": 90,
       "defense": 65,
-      "speed": 100,
-      "special": 61
+      "specialAttack": 61,
+      "specialDefense": 61,
+      "speed": 100
     },
     "dexEntry": "Fearow is a Generation 1 Pokémon of type normal, flying.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/022.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 442
   },
   {
     "id": "023",
@@ -554,15 +620,18 @@
       "hp": 35,
       "attack": 60,
       "defense": 44,
-      "speed": 55,
-      "special": 40
+      "specialAttack": 40,
+      "specialDefense": 54,
+      "speed": 55
     },
     "dexEntry": "Ekans is a Generation 1 Pokémon of type poison, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/023.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 288
   },
   {
     "id": "024",
@@ -578,15 +647,18 @@
       "hp": 60,
       "attack": 85,
       "defense": 69,
-      "speed": 80,
-      "special": 65
+      "specialAttack": 65,
+      "specialDefense": 79,
+      "speed": 80
     },
     "dexEntry": "Arbok is a Generation 1 Pokémon of type poison, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/024.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 438
   },
   {
     "id": "025",
@@ -601,16 +673,19 @@
     "baseStats": {
       "hp": 35,
       "attack": 55,
-      "defense": 30,
-      "speed": 90,
-      "special": 50
+      "defense": 40,
+      "specialAttack": 50,
+      "specialDefense": 50,
+      "speed": 90
     },
     "dexEntry": "Pikachu is a Generation 1 Pokémon of type electric, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/025.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 320
   },
   {
     "id": "026",
@@ -626,15 +701,18 @@
       "hp": 60,
       "attack": 90,
       "defense": 55,
-      "speed": 100,
-      "special": 90
+      "specialAttack": 90,
+      "specialDefense": 80,
+      "speed": 110
     },
     "dexEntry": "Raichu is a Generation 1 Pokémon of type electric, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/026.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 485
   },
   {
     "id": "027",
@@ -650,15 +728,18 @@
       "hp": 50,
       "attack": 75,
       "defense": 85,
-      "speed": 40,
-      "special": 30
+      "specialAttack": 20,
+      "specialDefense": 30,
+      "speed": 40
     },
     "dexEntry": "Sandshrew is a Generation 1 Pokémon of type ground, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/027.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 300
   },
   {
     "id": "028",
@@ -674,20 +755,23 @@
       "hp": 75,
       "attack": 100,
       "defense": 110,
-      "speed": 65,
-      "special": 55
+      "specialAttack": 45,
+      "specialDefense": 55,
+      "speed": 65
     },
     "dexEntry": "Sandslash is a Generation 1 Pokémon of type ground, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/028.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 450
   },
   {
     "id": "029",
     "nationalDex": 29,
-    "name": "Nidoran",
+    "name": "Nidoran♀",
     "generation": 1,
     "types": [
       "POISON"
@@ -698,15 +782,18 @@
       "hp": 55,
       "attack": 47,
       "defense": 52,
-      "speed": 41,
-      "special": 40
+      "specialAttack": 40,
+      "specialDefense": 40,
+      "speed": 41
     },
     "dexEntry": "Nidoran is a Generation 1 Pokémon of type poison, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/029.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 275
   },
   {
     "id": "030",
@@ -722,15 +809,18 @@
       "hp": 70,
       "attack": 62,
       "defense": 67,
-      "speed": 56,
-      "special": 55
+      "specialAttack": 55,
+      "specialDefense": 55,
+      "speed": 56
     },
     "dexEntry": "Nidorina is a Generation 1 Pokémon of type poison, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/030.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 365
   },
   {
     "id": "031",
@@ -745,22 +835,25 @@
     "weightKg": 60,
     "baseStats": {
       "hp": 90,
-      "attack": 82,
+      "attack": 92,
       "defense": 87,
-      "speed": 76,
-      "special": 75
+      "specialAttack": 75,
+      "specialDefense": 85,
+      "speed": 76
     },
     "dexEntry": "Nidoqueen is a Generation 1 Pokémon of type poison, ground.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/031.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 505
   },
   {
     "id": "032",
     "nationalDex": 32,
-    "name": "Nidoran",
+    "name": "Nidoran♂",
     "generation": 1,
     "types": [
       "POISON"
@@ -771,15 +864,18 @@
       "hp": 46,
       "attack": 57,
       "defense": 40,
-      "speed": 50,
-      "special": 40
+      "specialAttack": 40,
+      "specialDefense": 40,
+      "speed": 50
     },
     "dexEntry": "Nidoran is a Generation 1 Pokémon of type poison, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/032.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 273
   },
   {
     "id": "033",
@@ -795,15 +891,18 @@
       "hp": 61,
       "attack": 72,
       "defense": 57,
-      "speed": 65,
-      "special": 55
+      "specialAttack": 55,
+      "specialDefense": 55,
+      "speed": 65
     },
     "dexEntry": "Nidorino is a Generation 1 Pokémon of type poison, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/033.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 365
   },
   {
     "id": "034",
@@ -818,17 +917,20 @@
     "weightKg": 62,
     "baseStats": {
       "hp": 81,
-      "attack": 92,
+      "attack": 102,
       "defense": 77,
-      "speed": 85,
-      "special": 75
+      "specialAttack": 85,
+      "specialDefense": 75,
+      "speed": 85
     },
     "dexEntry": "Nidoking is a Generation 1 Pokémon of type poison, ground.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/034.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 505
   },
   {
     "id": "035",
@@ -836,7 +938,7 @@
     "name": "Clefairy",
     "generation": 1,
     "types": [
-      "NORMAL"
+      "FAIRY"
     ],
     "heightM": 0.6,
     "weightKg": 7.5,
@@ -844,15 +946,18 @@
       "hp": 70,
       "attack": 45,
       "defense": 48,
-      "speed": 35,
-      "special": 60
+      "specialAttack": 60,
+      "specialDefense": 65,
+      "speed": 35
     },
     "dexEntry": "Clefairy is a Generation 1 Pokémon of type normal, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/035.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 323
   },
   {
     "id": "036",
@@ -860,7 +965,7 @@
     "name": "Clefable",
     "generation": 1,
     "types": [
-      "NORMAL"
+      "FAIRY"
     ],
     "heightM": 1.3,
     "weightKg": 40,
@@ -868,15 +973,18 @@
       "hp": 95,
       "attack": 70,
       "defense": 73,
-      "speed": 60,
-      "special": 85
+      "specialAttack": 95,
+      "specialDefense": 90,
+      "speed": 60
     },
     "dexEntry": "Clefable is a Generation 1 Pokémon of type normal, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/036.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 483
   },
   {
     "id": "037",
@@ -892,15 +1000,18 @@
       "hp": 38,
       "attack": 41,
       "defense": 40,
-      "speed": 65,
-      "special": 65
+      "specialAttack": 50,
+      "specialDefense": 65,
+      "speed": 65
     },
     "dexEntry": "Vulpix is a Generation 1 Pokémon of type fire, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/037.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 299
   },
   {
     "id": "038",
@@ -916,15 +1027,18 @@
       "hp": 73,
       "attack": 76,
       "defense": 75,
-      "speed": 100,
-      "special": 100
+      "specialAttack": 81,
+      "specialDefense": 100,
+      "speed": 100
     },
     "dexEntry": "Ninetales is a Generation 1 Pokémon of type fire, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/038.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 505
   },
   {
     "id": "039",
@@ -932,7 +1046,8 @@
     "name": "Jigglypuff",
     "generation": 1,
     "types": [
-      "NORMAL"
+      "NORMAL",
+      "FAIRY"
     ],
     "heightM": 0.5,
     "weightKg": 5.5,
@@ -940,15 +1055,18 @@
       "hp": 115,
       "attack": 45,
       "defense": 20,
-      "speed": 20,
-      "special": 25
+      "specialAttack": 45,
+      "specialDefense": 25,
+      "speed": 20
     },
     "dexEntry": "Jigglypuff is a Generation 1 Pokémon of type normal, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/039.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 270
   },
   {
     "id": "040",
@@ -956,7 +1074,8 @@
     "name": "Wigglytuff",
     "generation": 1,
     "types": [
-      "NORMAL"
+      "NORMAL",
+      "FAIRY"
     ],
     "heightM": 1,
     "weightKg": 12,
@@ -964,15 +1083,18 @@
       "hp": 140,
       "attack": 70,
       "defense": 45,
-      "speed": 45,
-      "special": 50
+      "specialAttack": 85,
+      "specialDefense": 50,
+      "speed": 45
     },
     "dexEntry": "Wigglytuff is a Generation 1 Pokémon of type normal, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/040.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 435
   },
   {
     "id": "041",
@@ -989,15 +1111,18 @@
       "hp": 40,
       "attack": 45,
       "defense": 35,
-      "speed": 55,
-      "special": 40
+      "specialAttack": 30,
+      "specialDefense": 40,
+      "speed": 55
     },
     "dexEntry": "Zubat is a Generation 1 Pokémon of type poison, flying.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/041.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 245
   },
   {
     "id": "042",
@@ -1014,15 +1139,18 @@
       "hp": 75,
       "attack": 80,
       "defense": 70,
-      "speed": 90,
-      "special": 75
+      "specialAttack": 65,
+      "specialDefense": 75,
+      "speed": 90
     },
     "dexEntry": "Golbat is a Generation 1 Pokémon of type poison, flying.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/042.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 455
   },
   {
     "id": "043",
@@ -1039,15 +1167,18 @@
       "hp": 45,
       "attack": 50,
       "defense": 55,
-      "speed": 30,
-      "special": 75
+      "specialAttack": 75,
+      "specialDefense": 65,
+      "speed": 30
     },
     "dexEntry": "Oddish is a Generation 1 Pokémon of type grass, poison.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/043.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 320
   },
   {
     "id": "044",
@@ -1064,15 +1195,18 @@
       "hp": 60,
       "attack": 65,
       "defense": 70,
-      "speed": 40,
-      "special": 85
+      "specialAttack": 85,
+      "specialDefense": 75,
+      "speed": 40
     },
     "dexEntry": "Gloom is a Generation 1 Pokémon of type grass, poison.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/044.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 395
   },
   {
     "id": "045",
@@ -1089,15 +1223,18 @@
       "hp": 75,
       "attack": 80,
       "defense": 85,
-      "speed": 50,
-      "special": 100
+      "specialAttack": 110,
+      "specialDefense": 90,
+      "speed": 50
     },
     "dexEntry": "Vileplume is a Generation 1 Pokémon of type grass, poison.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/045.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 490
   },
   {
     "id": "046",
@@ -1114,15 +1251,18 @@
       "hp": 35,
       "attack": 70,
       "defense": 55,
-      "speed": 25,
-      "special": 55
+      "specialAttack": 45,
+      "specialDefense": 55,
+      "speed": 25
     },
     "dexEntry": "Paras is a Generation 1 Pokémon of type bug, grass.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/046.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 285
   },
   {
     "id": "047",
@@ -1139,15 +1279,18 @@
       "hp": 60,
       "attack": 95,
       "defense": 80,
-      "speed": 30,
-      "special": 80
+      "specialAttack": 60,
+      "specialDefense": 80,
+      "speed": 30
     },
     "dexEntry": "Parasect is a Generation 1 Pokémon of type bug, grass.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/047.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 405
   },
   {
     "id": "048",
@@ -1164,15 +1307,18 @@
       "hp": 60,
       "attack": 55,
       "defense": 50,
-      "speed": 45,
-      "special": 40
+      "specialAttack": 40,
+      "specialDefense": 55,
+      "speed": 45
     },
     "dexEntry": "Venonat is a Generation 1 Pokémon of type bug, poison.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/048.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 305
   },
   {
     "id": "049",
@@ -1189,15 +1335,18 @@
       "hp": 70,
       "attack": 65,
       "defense": 60,
-      "speed": 90,
-      "special": 90
+      "specialAttack": 90,
+      "specialDefense": 75,
+      "speed": 90
     },
     "dexEntry": "Venomoth is a Generation 1 Pokémon of type bug, poison.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/049.gif",
       "silhouette": null,
       "icon": null
-    }
+    },
+    "legendary": false,
+    "total": 450
   },
   {
     "id": "050",
@@ -1213,12 +1362,3157 @@
       "hp": 10,
       "attack": 55,
       "defense": 25,
-      "speed": 95,
-      "special": 45
+      "specialAttack": 35,
+      "specialDefense": 45,
+      "speed": 95
     },
     "dexEntry": "Diglett is a Generation 1 Pokémon of type ground, None.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/050.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 265
+  },
+  {
+    "id": "051",
+    "nationalDex": 51,
+    "name": "Dugtrio",
+    "generation": 1,
+    "types": [
+      "GROUND"
+    ],
+    "heightM": 0.7,
+    "weightKg": 33.3,
+    "baseStats": {
+      "hp": 35,
+      "attack": 80,
+      "defense": 50,
+      "specialAttack": 50,
+      "specialDefense": 70,
+      "speed": 120
+    },
+    "dexEntry": "Dugtrio is a Generation 1 Pokémon of type ground.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/051.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 405
+  },
+  {
+    "id": "052",
+    "nationalDex": 52,
+    "name": "Meowth",
+    "generation": 1,
+    "types": [
+      "NORMAL"
+    ],
+    "heightM": 0.4,
+    "weightKg": 4.2,
+    "baseStats": {
+      "hp": 40,
+      "attack": 45,
+      "defense": 35,
+      "specialAttack": 40,
+      "specialDefense": 40,
+      "speed": 90
+    },
+    "dexEntry": "Meowth is a Generation 1 Pokémon of type normal.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/052.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 290
+  },
+  {
+    "id": "053",
+    "nationalDex": 53,
+    "name": "Persian",
+    "generation": 1,
+    "types": [
+      "NORMAL"
+    ],
+    "heightM": 1,
+    "weightKg": 32,
+    "baseStats": {
+      "hp": 65,
+      "attack": 70,
+      "defense": 60,
+      "specialAttack": 65,
+      "specialDefense": 65,
+      "speed": 115
+    },
+    "dexEntry": "Persian is a Generation 1 Pokémon of type normal.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/053.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 440
+  },
+  {
+    "id": "054",
+    "nationalDex": 54,
+    "name": "Psyduck",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 0.8,
+    "weightKg": 19.6,
+    "baseStats": {
+      "hp": 50,
+      "attack": 52,
+      "defense": 48,
+      "specialAttack": 65,
+      "specialDefense": 50,
+      "speed": 55
+    },
+    "dexEntry": "Psyduck is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/054.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 320
+  },
+  {
+    "id": "055",
+    "nationalDex": 55,
+    "name": "Golduck",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 1.7,
+    "weightKg": 76.6,
+    "baseStats": {
+      "hp": 80,
+      "attack": 82,
+      "defense": 78,
+      "specialAttack": 95,
+      "specialDefense": 80,
+      "speed": 85
+    },
+    "dexEntry": "Golduck is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/055.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 500
+  },
+  {
+    "id": "056",
+    "nationalDex": 56,
+    "name": "Mankey",
+    "generation": 1,
+    "types": [
+      "FIGHTING"
+    ],
+    "heightM": 0.5,
+    "weightKg": 28,
+    "baseStats": {
+      "hp": 40,
+      "attack": 80,
+      "defense": 35,
+      "specialAttack": 35,
+      "specialDefense": 45,
+      "speed": 70
+    },
+    "dexEntry": "Mankey is a Generation 1 Pokémon of type fighting.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/056.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 305
+  },
+  {
+    "id": "057",
+    "nationalDex": 57,
+    "name": "Primeape",
+    "generation": 1,
+    "types": [
+      "FIGHTING"
+    ],
+    "heightM": 1,
+    "weightKg": 32,
+    "baseStats": {
+      "hp": 65,
+      "attack": 105,
+      "defense": 60,
+      "specialAttack": 60,
+      "specialDefense": 70,
+      "speed": 95
+    },
+    "dexEntry": "Primeape is a Generation 1 Pokémon of type fighting.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/057.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 455
+  },
+  {
+    "id": "058",
+    "nationalDex": 58,
+    "name": "Growlithe",
+    "generation": 1,
+    "types": [
+      "FIRE"
+    ],
+    "heightM": 0.7,
+    "weightKg": 19,
+    "baseStats": {
+      "hp": 55,
+      "attack": 70,
+      "defense": 45,
+      "specialAttack": 70,
+      "specialDefense": 50,
+      "speed": 60
+    },
+    "dexEntry": "Growlithe is a Generation 1 Pokémon of type fire.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/058.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 350
+  },
+  {
+    "id": "059",
+    "nationalDex": 59,
+    "name": "Arcanine",
+    "generation": 1,
+    "types": [
+      "FIRE"
+    ],
+    "heightM": 1.9,
+    "weightKg": 155,
+    "baseStats": {
+      "hp": 90,
+      "attack": 110,
+      "defense": 80,
+      "specialAttack": 100,
+      "specialDefense": 80,
+      "speed": 95
+    },
+    "dexEntry": "Arcanine is a Generation 1 Pokémon of type fire.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/059.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 555
+  },
+  {
+    "id": "060",
+    "nationalDex": 60,
+    "name": "Poliwag",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 0.6,
+    "weightKg": 12.4,
+    "baseStats": {
+      "hp": 40,
+      "attack": 50,
+      "defense": 40,
+      "specialAttack": 40,
+      "specialDefense": 40,
+      "speed": 90
+    },
+    "dexEntry": "Poliwag is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/060.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 300
+  },
+  {
+    "id": "061",
+    "nationalDex": 61,
+    "name": "Poliwhirl",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 1,
+    "weightKg": 20,
+    "baseStats": {
+      "hp": 65,
+      "attack": 65,
+      "defense": 65,
+      "specialAttack": 50,
+      "specialDefense": 50,
+      "speed": 90
+    },
+    "dexEntry": "Poliwhirl is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/061.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 385
+  },
+  {
+    "id": "062",
+    "nationalDex": 62,
+    "name": "Poliwrath",
+    "generation": 1,
+    "types": [
+      "WATER",
+      "FIGHTING"
+    ],
+    "heightM": 1.3,
+    "weightKg": 54,
+    "baseStats": {
+      "hp": 90,
+      "attack": 95,
+      "defense": 95,
+      "specialAttack": 70,
+      "specialDefense": 90,
+      "speed": 70
+    },
+    "dexEntry": "Poliwrath is a Generation 1 Pokémon of type water, fighting.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/062.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 510
+  },
+  {
+    "id": "063",
+    "nationalDex": 63,
+    "name": "Abra",
+    "generation": 1,
+    "types": [
+      "PSYCHIC"
+    ],
+    "heightM": 0.9,
+    "weightKg": 19.5,
+    "baseStats": {
+      "hp": 25,
+      "attack": 20,
+      "defense": 15,
+      "specialAttack": 105,
+      "specialDefense": 55,
+      "speed": 90
+    },
+    "dexEntry": "Abra is a Generation 1 Pokémon of type psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/063.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 310
+  },
+  {
+    "id": "064",
+    "nationalDex": 64,
+    "name": "Kadabra",
+    "generation": 1,
+    "types": [
+      "PSYCHIC"
+    ],
+    "heightM": 1.3,
+    "weightKg": 56.5,
+    "baseStats": {
+      "hp": 40,
+      "attack": 35,
+      "defense": 30,
+      "specialAttack": 120,
+      "specialDefense": 70,
+      "speed": 105
+    },
+    "dexEntry": "Kadabra is a Generation 1 Pokémon of type psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/064.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 400
+  },
+  {
+    "id": "065",
+    "nationalDex": 65,
+    "name": "Alakazam",
+    "generation": 1,
+    "types": [
+      "PSYCHIC"
+    ],
+    "heightM": 1.5,
+    "weightKg": 48,
+    "baseStats": {
+      "hp": 55,
+      "attack": 50,
+      "defense": 45,
+      "specialAttack": 135,
+      "specialDefense": 95,
+      "speed": 120
+    },
+    "dexEntry": "Alakazam is a Generation 1 Pokémon of type psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/065.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 500
+  },
+  {
+    "id": "066",
+    "nationalDex": 66,
+    "name": "Machop",
+    "generation": 1,
+    "types": [
+      "FIGHTING"
+    ],
+    "heightM": 0.8,
+    "weightKg": 19.5,
+    "baseStats": {
+      "hp": 70,
+      "attack": 80,
+      "defense": 50,
+      "specialAttack": 35,
+      "specialDefense": 35,
+      "speed": 35
+    },
+    "dexEntry": "Machop is a Generation 1 Pokémon of type fighting.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/066.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 305
+  },
+  {
+    "id": "067",
+    "nationalDex": 67,
+    "name": "Machoke",
+    "generation": 1,
+    "types": [
+      "FIGHTING"
+    ],
+    "heightM": 1.5,
+    "weightKg": 70.5,
+    "baseStats": {
+      "hp": 80,
+      "attack": 100,
+      "defense": 70,
+      "specialAttack": 50,
+      "specialDefense": 60,
+      "speed": 45
+    },
+    "dexEntry": "Machoke is a Generation 1 Pokémon of type fighting.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/067.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 405
+  },
+  {
+    "id": "068",
+    "nationalDex": 68,
+    "name": "Machamp",
+    "generation": 1,
+    "types": [
+      "FIGHTING"
+    ],
+    "heightM": 1.6,
+    "weightKg": 130,
+    "baseStats": {
+      "hp": 90,
+      "attack": 130,
+      "defense": 80,
+      "specialAttack": 65,
+      "specialDefense": 85,
+      "speed": 55
+    },
+    "dexEntry": "Machamp is a Generation 1 Pokémon of type fighting.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/068.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 505
+  },
+  {
+    "id": "069",
+    "nationalDex": 69,
+    "name": "Bellsprout",
+    "generation": 1,
+    "types": [
+      "GRASS",
+      "POISON"
+    ],
+    "heightM": 0.7,
+    "weightKg": 4,
+    "baseStats": {
+      "hp": 50,
+      "attack": 75,
+      "defense": 35,
+      "specialAttack": 70,
+      "specialDefense": 30,
+      "speed": 40
+    },
+    "dexEntry": "Bellsprout is a Generation 1 Pokémon of type grass, poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/069.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 300
+  },
+  {
+    "id": "070",
+    "nationalDex": 70,
+    "name": "Weepinbell",
+    "generation": 1,
+    "types": [
+      "GRASS",
+      "POISON"
+    ],
+    "heightM": 1,
+    "weightKg": 6.4,
+    "baseStats": {
+      "hp": 65,
+      "attack": 90,
+      "defense": 50,
+      "specialAttack": 85,
+      "specialDefense": 45,
+      "speed": 55
+    },
+    "dexEntry": "Weepinbell is a Generation 1 Pokémon of type grass, poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/070.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 390
+  },
+  {
+    "id": "071",
+    "nationalDex": 71,
+    "name": "Victreebel",
+    "generation": 1,
+    "types": [
+      "GRASS",
+      "POISON"
+    ],
+    "heightM": 1.7,
+    "weightKg": 15.5,
+    "baseStats": {
+      "hp": 80,
+      "attack": 105,
+      "defense": 65,
+      "specialAttack": 100,
+      "specialDefense": 70,
+      "speed": 70
+    },
+    "dexEntry": "Victreebel is a Generation 1 Pokémon of type grass, poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/071.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 490
+  },
+  {
+    "id": "072",
+    "nationalDex": 72,
+    "name": "Tentacool",
+    "generation": 1,
+    "types": [
+      "WATER",
+      "POISON"
+    ],
+    "heightM": 0.9,
+    "weightKg": 45.5,
+    "baseStats": {
+      "hp": 40,
+      "attack": 40,
+      "defense": 35,
+      "specialAttack": 50,
+      "specialDefense": 100,
+      "speed": 70
+    },
+    "dexEntry": "Tentacool is a Generation 1 Pokémon of type water, poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/072.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 335
+  },
+  {
+    "id": "073",
+    "nationalDex": 73,
+    "name": "Tentacruel",
+    "generation": 1,
+    "types": [
+      "WATER",
+      "POISON"
+    ],
+    "heightM": 1.6,
+    "weightKg": 55,
+    "baseStats": {
+      "hp": 80,
+      "attack": 70,
+      "defense": 65,
+      "specialAttack": 80,
+      "specialDefense": 120,
+      "speed": 100
+    },
+    "dexEntry": "Tentacruel is a Generation 1 Pokémon of type water, poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/073.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 515
+  },
+  {
+    "id": "074",
+    "nationalDex": 74,
+    "name": "Geodude",
+    "generation": 1,
+    "types": [
+      "ROCK",
+      "GROUND"
+    ],
+    "heightM": 0.4,
+    "weightKg": 20,
+    "baseStats": {
+      "hp": 40,
+      "attack": 80,
+      "defense": 100,
+      "specialAttack": 30,
+      "specialDefense": 30,
+      "speed": 20
+    },
+    "dexEntry": "Geodude is a Generation 1 Pokémon of type rock, ground.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/074.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 300
+  },
+  {
+    "id": "075",
+    "nationalDex": 75,
+    "name": "Graveler",
+    "generation": 1,
+    "types": [
+      "ROCK",
+      "GROUND"
+    ],
+    "heightM": 1,
+    "weightKg": 105,
+    "baseStats": {
+      "hp": 55,
+      "attack": 95,
+      "defense": 115,
+      "specialAttack": 45,
+      "specialDefense": 45,
+      "speed": 35
+    },
+    "dexEntry": "Graveler is a Generation 1 Pokémon of type rock, ground.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/075.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 390
+  },
+  {
+    "id": "076",
+    "nationalDex": 76,
+    "name": "Golem",
+    "generation": 1,
+    "types": [
+      "ROCK",
+      "GROUND"
+    ],
+    "heightM": 1.4,
+    "weightKg": 300,
+    "baseStats": {
+      "hp": 80,
+      "attack": 120,
+      "defense": 130,
+      "specialAttack": 55,
+      "specialDefense": 65,
+      "speed": 45
+    },
+    "dexEntry": "Golem is a Generation 1 Pokémon of type rock, ground.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/076.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 495
+  },
+  {
+    "id": "077",
+    "nationalDex": 77,
+    "name": "Ponyta",
+    "generation": 1,
+    "types": [
+      "FIRE"
+    ],
+    "heightM": 1,
+    "weightKg": 30,
+    "baseStats": {
+      "hp": 50,
+      "attack": 85,
+      "defense": 55,
+      "specialAttack": 65,
+      "specialDefense": 65,
+      "speed": 90
+    },
+    "dexEntry": "Ponyta is a Generation 1 Pokémon of type fire.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/077.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 410
+  },
+  {
+    "id": "078",
+    "nationalDex": 78,
+    "name": "Rapidash",
+    "generation": 1,
+    "types": [
+      "FIRE"
+    ],
+    "heightM": 1.7,
+    "weightKg": 95,
+    "baseStats": {
+      "hp": 65,
+      "attack": 100,
+      "defense": 70,
+      "specialAttack": 80,
+      "specialDefense": 80,
+      "speed": 105
+    },
+    "dexEntry": "Rapidash is a Generation 1 Pokémon of type fire.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/078.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 500
+  },
+  {
+    "id": "079",
+    "nationalDex": 79,
+    "name": "Slowpoke",
+    "generation": 1,
+    "types": [
+      "WATER",
+      "PSYCHIC"
+    ],
+    "heightM": 1.2,
+    "weightKg": 36,
+    "baseStats": {
+      "hp": 90,
+      "attack": 65,
+      "defense": 65,
+      "specialAttack": 40,
+      "specialDefense": 40,
+      "speed": 15
+    },
+    "dexEntry": "Slowpoke is a Generation 1 Pokémon of type water, psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/079.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 315
+  },
+  {
+    "id": "080",
+    "nationalDex": 80,
+    "name": "Slowbro",
+    "generation": 1,
+    "types": [
+      "WATER",
+      "PSYCHIC"
+    ],
+    "heightM": 1.6,
+    "weightKg": 78.5,
+    "baseStats": {
+      "hp": 95,
+      "attack": 75,
+      "defense": 110,
+      "specialAttack": 100,
+      "specialDefense": 80,
+      "speed": 30
+    },
+    "dexEntry": "Slowbro is a Generation 1 Pokémon of type water, psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/080.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 490
+  },
+  {
+    "id": "081",
+    "nationalDex": 81,
+    "name": "Magnemite",
+    "generation": 1,
+    "types": [
+      "ELECTRIC",
+      "STEEL"
+    ],
+    "heightM": 0.3,
+    "weightKg": 6,
+    "baseStats": {
+      "hp": 25,
+      "attack": 35,
+      "defense": 70,
+      "specialAttack": 95,
+      "specialDefense": 55,
+      "speed": 45
+    },
+    "dexEntry": "Magnemite is a Generation 1 Pokémon of type electric.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/081.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 325
+  },
+  {
+    "id": "082",
+    "nationalDex": 82,
+    "name": "Magneton",
+    "generation": 1,
+    "types": [
+      "ELECTRIC",
+      "STEEL"
+    ],
+    "heightM": 1,
+    "weightKg": 60,
+    "baseStats": {
+      "hp": 50,
+      "attack": 60,
+      "defense": 95,
+      "specialAttack": 120,
+      "specialDefense": 70,
+      "speed": 70
+    },
+    "dexEntry": "Magneton is a Generation 1 Pokémon of type electric.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/082.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 465
+  },
+  {
+    "id": "083",
+    "nationalDex": 83,
+    "name": "Farfetch'd",
+    "generation": 1,
+    "types": [
+      "NORMAL",
+      "FLYING"
+    ],
+    "heightM": 0.8,
+    "weightKg": 15,
+    "baseStats": {
+      "hp": 52,
+      "attack": 65,
+      "defense": 55,
+      "specialAttack": 58,
+      "specialDefense": 62,
+      "speed": 60
+    },
+    "dexEntry": "Farfetchd is a Generation 1 Pokémon of type normal, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/083.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 352
+  },
+  {
+    "id": "084",
+    "nationalDex": 84,
+    "name": "Doduo",
+    "generation": 1,
+    "types": [
+      "NORMAL",
+      "FLYING"
+    ],
+    "heightM": 1.4,
+    "weightKg": 39.2,
+    "baseStats": {
+      "hp": 35,
+      "attack": 85,
+      "defense": 45,
+      "specialAttack": 35,
+      "specialDefense": 35,
+      "speed": 75
+    },
+    "dexEntry": "Doduo is a Generation 1 Pokémon of type normal, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/084.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 310
+  },
+  {
+    "id": "085",
+    "nationalDex": 85,
+    "name": "Dodrio",
+    "generation": 1,
+    "types": [
+      "NORMAL",
+      "FLYING"
+    ],
+    "heightM": 1.8,
+    "weightKg": 85.2,
+    "baseStats": {
+      "hp": 60,
+      "attack": 110,
+      "defense": 70,
+      "specialAttack": 60,
+      "specialDefense": 60,
+      "speed": 100
+    },
+    "dexEntry": "Dodrio is a Generation 1 Pokémon of type normal, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/085.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 460
+  },
+  {
+    "id": "086",
+    "nationalDex": 86,
+    "name": "Seel",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 1.1,
+    "weightKg": 90,
+    "baseStats": {
+      "hp": 65,
+      "attack": 45,
+      "defense": 55,
+      "specialAttack": 45,
+      "specialDefense": 70,
+      "speed": 45
+    },
+    "dexEntry": "Seel is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/086.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 325
+  },
+  {
+    "id": "087",
+    "nationalDex": 87,
+    "name": "Dewgong",
+    "generation": 1,
+    "types": [
+      "WATER",
+      "ICE"
+    ],
+    "heightM": 1.7,
+    "weightKg": 120,
+    "baseStats": {
+      "hp": 90,
+      "attack": 70,
+      "defense": 80,
+      "specialAttack": 70,
+      "specialDefense": 95,
+      "speed": 70
+    },
+    "dexEntry": "Dewgong is a Generation 1 Pokémon of type water, ice.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/087.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 475
+  },
+  {
+    "id": "088",
+    "nationalDex": 88,
+    "name": "Grimer",
+    "generation": 1,
+    "types": [
+      "POISON"
+    ],
+    "heightM": 0.9,
+    "weightKg": 30,
+    "baseStats": {
+      "hp": 80,
+      "attack": 80,
+      "defense": 50,
+      "specialAttack": 40,
+      "specialDefense": 50,
+      "speed": 25
+    },
+    "dexEntry": "Grimer is a Generation 1 Pokémon of type poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/088.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 325
+  },
+  {
+    "id": "089",
+    "nationalDex": 89,
+    "name": "Muk",
+    "generation": 1,
+    "types": [
+      "POISON"
+    ],
+    "heightM": 1.2,
+    "weightKg": 30,
+    "baseStats": {
+      "hp": 105,
+      "attack": 105,
+      "defense": 75,
+      "specialAttack": 65,
+      "specialDefense": 100,
+      "speed": 50
+    },
+    "dexEntry": "Muk is a Generation 1 Pokémon of type poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/089.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 500
+  },
+  {
+    "id": "090",
+    "nationalDex": 90,
+    "name": "Shellder",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 0.3,
+    "weightKg": 4,
+    "baseStats": {
+      "hp": 30,
+      "attack": 65,
+      "defense": 100,
+      "specialAttack": 45,
+      "specialDefense": 25,
+      "speed": 40
+    },
+    "dexEntry": "Shellder is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/090.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 305
+  },
+  {
+    "id": "091",
+    "nationalDex": 91,
+    "name": "Cloyster",
+    "generation": 1,
+    "types": [
+      "WATER",
+      "ICE"
+    ],
+    "heightM": 1.5,
+    "weightKg": 132.5,
+    "baseStats": {
+      "hp": 50,
+      "attack": 95,
+      "defense": 180,
+      "specialAttack": 85,
+      "specialDefense": 45,
+      "speed": 70
+    },
+    "dexEntry": "Cloyster is a Generation 1 Pokémon of type water, ice.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/091.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 525
+  },
+  {
+    "id": "092",
+    "nationalDex": 92,
+    "name": "Gastly",
+    "generation": 1,
+    "types": [
+      "GHOST",
+      "POISON"
+    ],
+    "heightM": 1.3,
+    "weightKg": 0.1,
+    "baseStats": {
+      "hp": 30,
+      "attack": 35,
+      "defense": 30,
+      "specialAttack": 100,
+      "specialDefense": 35,
+      "speed": 80
+    },
+    "dexEntry": "Gastly is a Generation 1 Pokémon of type ghost, poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/092.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 310
+  },
+  {
+    "id": "093",
+    "nationalDex": 93,
+    "name": "Haunter",
+    "generation": 1,
+    "types": [
+      "GHOST",
+      "POISON"
+    ],
+    "heightM": 1.6,
+    "weightKg": 0.1,
+    "baseStats": {
+      "hp": 45,
+      "attack": 50,
+      "defense": 45,
+      "specialAttack": 115,
+      "specialDefense": 55,
+      "speed": 95
+    },
+    "dexEntry": "Haunter is a Generation 1 Pokémon of type ghost, poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/093.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 405
+  },
+  {
+    "id": "094",
+    "nationalDex": 94,
+    "name": "Gengar",
+    "generation": 1,
+    "types": [
+      "GHOST",
+      "POISON"
+    ],
+    "heightM": 1.5,
+    "weightKg": 40.5,
+    "baseStats": {
+      "hp": 60,
+      "attack": 65,
+      "defense": 60,
+      "specialAttack": 130,
+      "specialDefense": 75,
+      "speed": 110
+    },
+    "dexEntry": "Gengar is a Generation 1 Pokémon of type ghost, poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/094.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 500
+  },
+  {
+    "id": "095",
+    "nationalDex": 95,
+    "name": "Onix",
+    "generation": 1,
+    "types": [
+      "ROCK",
+      "GROUND"
+    ],
+    "heightM": 8.8,
+    "weightKg": 210,
+    "baseStats": {
+      "hp": 35,
+      "attack": 45,
+      "defense": 160,
+      "specialAttack": 30,
+      "specialDefense": 45,
+      "speed": 70
+    },
+    "dexEntry": "Onix is a Generation 1 Pokémon of type rock, ground.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/095.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 385
+  },
+  {
+    "id": "096",
+    "nationalDex": 96,
+    "name": "Drowzee",
+    "generation": 1,
+    "types": [
+      "PSYCHIC"
+    ],
+    "heightM": 1,
+    "weightKg": 32.4,
+    "baseStats": {
+      "hp": 60,
+      "attack": 48,
+      "defense": 45,
+      "specialAttack": 43,
+      "specialDefense": 90,
+      "speed": 42
+    },
+    "dexEntry": "Drowzee is a Generation 1 Pokémon of type psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/096.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 328
+  },
+  {
+    "id": "097",
+    "nationalDex": 97,
+    "name": "Hypno",
+    "generation": 1,
+    "types": [
+      "PSYCHIC"
+    ],
+    "heightM": 1.6,
+    "weightKg": 75.6,
+    "baseStats": {
+      "hp": 85,
+      "attack": 73,
+      "defense": 70,
+      "specialAttack": 73,
+      "specialDefense": 115,
+      "speed": 67
+    },
+    "dexEntry": "Hypno is a Generation 1 Pokémon of type psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/097.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 483
+  },
+  {
+    "id": "098",
+    "nationalDex": 98,
+    "name": "Krabby",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 0.4,
+    "weightKg": 6.5,
+    "baseStats": {
+      "hp": 30,
+      "attack": 105,
+      "defense": 90,
+      "specialAttack": 25,
+      "specialDefense": 25,
+      "speed": 50
+    },
+    "dexEntry": "Krabby is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/098.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 325
+  },
+  {
+    "id": "099",
+    "nationalDex": 99,
+    "name": "Kingler",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 1.3,
+    "weightKg": 60,
+    "baseStats": {
+      "hp": 55,
+      "attack": 130,
+      "defense": 115,
+      "specialAttack": 50,
+      "specialDefense": 50,
+      "speed": 75
+    },
+    "dexEntry": "Kingler is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/099.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 475
+  },
+  {
+    "id": "100",
+    "nationalDex": 100,
+    "name": "Voltorb",
+    "generation": 1,
+    "types": [
+      "ELECTRIC"
+    ],
+    "heightM": 0.5,
+    "weightKg": 10.4,
+    "baseStats": {
+      "hp": 40,
+      "attack": 30,
+      "defense": 50,
+      "specialAttack": 55,
+      "specialDefense": 55,
+      "speed": 100
+    },
+    "dexEntry": "Voltorb is a Generation 1 Pokémon of type electric.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/100.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 330
+  },
+  {
+    "id": "101",
+    "nationalDex": 101,
+    "name": "Electrode",
+    "generation": 1,
+    "types": [
+      "ELECTRIC"
+    ],
+    "heightM": 1.2,
+    "weightKg": 66.6,
+    "baseStats": {
+      "hp": 60,
+      "attack": 50,
+      "defense": 70,
+      "specialAttack": 80,
+      "specialDefense": 80,
+      "speed": 140
+    },
+    "dexEntry": "Electrode is a Generation 1 Pokémon of type electric.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/101.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 480
+  },
+  {
+    "id": "102",
+    "nationalDex": 102,
+    "name": "Exeggcute",
+    "generation": 1,
+    "types": [
+      "GRASS",
+      "PSYCHIC"
+    ],
+    "heightM": 0.4,
+    "weightKg": 2.5,
+    "baseStats": {
+      "hp": 60,
+      "attack": 40,
+      "defense": 80,
+      "specialAttack": 60,
+      "specialDefense": 45,
+      "speed": 40
+    },
+    "dexEntry": "Exeggcute is a Generation 1 Pokémon of type grass, psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/102.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 325
+  },
+  {
+    "id": "103",
+    "nationalDex": 103,
+    "name": "Exeggutor",
+    "generation": 1,
+    "types": [
+      "GRASS",
+      "PSYCHIC"
+    ],
+    "heightM": 2,
+    "weightKg": 120,
+    "baseStats": {
+      "hp": 95,
+      "attack": 95,
+      "defense": 85,
+      "specialAttack": 125,
+      "specialDefense": 65,
+      "speed": 55
+    },
+    "dexEntry": "Exeggutor is a Generation 1 Pokémon of type grass, psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/103.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 520
+  },
+  {
+    "id": "104",
+    "nationalDex": 104,
+    "name": "Cubone",
+    "generation": 1,
+    "types": [
+      "GROUND"
+    ],
+    "heightM": 0.4,
+    "weightKg": 6.5,
+    "baseStats": {
+      "hp": 50,
+      "attack": 50,
+      "defense": 95,
+      "specialAttack": 40,
+      "specialDefense": 50,
+      "speed": 35
+    },
+    "dexEntry": "Cubone is a Generation 1 Pokémon of type ground.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/104.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 320
+  },
+  {
+    "id": "105",
+    "nationalDex": 105,
+    "name": "Marowak",
+    "generation": 1,
+    "types": [
+      "GROUND"
+    ],
+    "heightM": 1,
+    "weightKg": 45,
+    "baseStats": {
+      "hp": 60,
+      "attack": 80,
+      "defense": 110,
+      "specialAttack": 50,
+      "specialDefense": 80,
+      "speed": 45
+    },
+    "dexEntry": "Marowak is a Generation 1 Pokémon of type ground.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/105.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 425
+  },
+  {
+    "id": "106",
+    "nationalDex": 106,
+    "name": "Hitmonlee",
+    "generation": 1,
+    "types": [
+      "FIGHTING"
+    ],
+    "heightM": 1.5,
+    "weightKg": 49.8,
+    "baseStats": {
+      "hp": 50,
+      "attack": 120,
+      "defense": 53,
+      "specialAttack": 35,
+      "specialDefense": 110,
+      "speed": 87
+    },
+    "dexEntry": "Hitmonlee is a Generation 1 Pokémon of type fighting.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/106.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 455
+  },
+  {
+    "id": "107",
+    "nationalDex": 107,
+    "name": "Hitmonchan",
+    "generation": 1,
+    "types": [
+      "FIGHTING"
+    ],
+    "heightM": 1.4,
+    "weightKg": 50.2,
+    "baseStats": {
+      "hp": 50,
+      "attack": 105,
+      "defense": 79,
+      "specialAttack": 35,
+      "specialDefense": 110,
+      "speed": 76
+    },
+    "dexEntry": "Hitmonchan is a Generation 1 Pokémon of type fighting.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/107.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 455
+  },
+  {
+    "id": "108",
+    "nationalDex": 108,
+    "name": "Lickitung",
+    "generation": 1,
+    "types": [
+      "NORMAL"
+    ],
+    "heightM": 1.2,
+    "weightKg": 65.5,
+    "baseStats": {
+      "hp": 90,
+      "attack": 55,
+      "defense": 75,
+      "specialAttack": 60,
+      "specialDefense": 75,
+      "speed": 30
+    },
+    "dexEntry": "Lickitung is a Generation 1 Pokémon of type normal.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/108.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 385
+  },
+  {
+    "id": "109",
+    "nationalDex": 109,
+    "name": "Koffing",
+    "generation": 1,
+    "types": [
+      "POISON"
+    ],
+    "heightM": 0.6,
+    "weightKg": 1,
+    "baseStats": {
+      "hp": 40,
+      "attack": 65,
+      "defense": 95,
+      "specialAttack": 60,
+      "specialDefense": 45,
+      "speed": 35
+    },
+    "dexEntry": "Koffing is a Generation 1 Pokémon of type poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/109.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 340
+  },
+  {
+    "id": "110",
+    "nationalDex": 110,
+    "name": "Weezing",
+    "generation": 1,
+    "types": [
+      "POISON"
+    ],
+    "heightM": 1.2,
+    "weightKg": 9.5,
+    "baseStats": {
+      "hp": 65,
+      "attack": 90,
+      "defense": 120,
+      "specialAttack": 85,
+      "specialDefense": 70,
+      "speed": 60
+    },
+    "dexEntry": "Weezing is a Generation 1 Pokémon of type poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/110.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 490
+  },
+  {
+    "id": "111",
+    "nationalDex": 111,
+    "name": "Rhyhorn",
+    "generation": 1,
+    "types": [
+      "GROUND",
+      "ROCK"
+    ],
+    "heightM": 1,
+    "weightKg": 115,
+    "baseStats": {
+      "hp": 80,
+      "attack": 85,
+      "defense": 95,
+      "specialAttack": 30,
+      "specialDefense": 30,
+      "speed": 25
+    },
+    "dexEntry": "Rhyhorn is a Generation 1 Pokémon of type ground, rock.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/111.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 345
+  },
+  {
+    "id": "112",
+    "nationalDex": 112,
+    "name": "Rhydon",
+    "generation": 1,
+    "types": [
+      "GROUND",
+      "ROCK"
+    ],
+    "heightM": 1.9,
+    "weightKg": 120,
+    "baseStats": {
+      "hp": 105,
+      "attack": 130,
+      "defense": 120,
+      "specialAttack": 45,
+      "specialDefense": 45,
+      "speed": 40
+    },
+    "dexEntry": "Rhydon is a Generation 1 Pokémon of type ground, rock.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/112.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 485
+  },
+  {
+    "id": "113",
+    "nationalDex": 113,
+    "name": "Chansey",
+    "generation": 1,
+    "types": [
+      "NORMAL"
+    ],
+    "heightM": 1.1,
+    "weightKg": 34.6,
+    "baseStats": {
+      "hp": 250,
+      "attack": 5,
+      "defense": 5,
+      "specialAttack": 35,
+      "specialDefense": 105,
+      "speed": 50
+    },
+    "dexEntry": "Chansey is a Generation 1 Pokémon of type normal.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/113.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 450
+  },
+  {
+    "id": "114",
+    "nationalDex": 114,
+    "name": "Tangela",
+    "generation": 1,
+    "types": [
+      "GRASS"
+    ],
+    "heightM": 1,
+    "weightKg": 35,
+    "baseStats": {
+      "hp": 65,
+      "attack": 55,
+      "defense": 115,
+      "specialAttack": 100,
+      "specialDefense": 40,
+      "speed": 60
+    },
+    "dexEntry": "Tangela is a Generation 1 Pokémon of type grass.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/114.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 435
+  },
+  {
+    "id": "115",
+    "nationalDex": 115,
+    "name": "Kangaskhan",
+    "generation": 1,
+    "types": [
+      "NORMAL"
+    ],
+    "heightM": 2.2,
+    "weightKg": 80,
+    "baseStats": {
+      "hp": 105,
+      "attack": 95,
+      "defense": 80,
+      "specialAttack": 40,
+      "specialDefense": 80,
+      "speed": 90
+    },
+    "dexEntry": "Kangaskhan is a Generation 1 Pokémon of type normal.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/115.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 490
+  },
+  {
+    "id": "116",
+    "nationalDex": 116,
+    "name": "Horsea",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 0.4,
+    "weightKg": 8,
+    "baseStats": {
+      "hp": 30,
+      "attack": 40,
+      "defense": 70,
+      "specialAttack": 70,
+      "specialDefense": 25,
+      "speed": 60
+    },
+    "dexEntry": "Horsea is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/116.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 295
+  },
+  {
+    "id": "117",
+    "nationalDex": 117,
+    "name": "Seadra",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 1.2,
+    "weightKg": 25,
+    "baseStats": {
+      "hp": 55,
+      "attack": 65,
+      "defense": 95,
+      "specialAttack": 95,
+      "specialDefense": 45,
+      "speed": 85
+    },
+    "dexEntry": "Seadra is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/117.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 440
+  },
+  {
+    "id": "118",
+    "nationalDex": 118,
+    "name": "Goldeen",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 0.6,
+    "weightKg": 15,
+    "baseStats": {
+      "hp": 45,
+      "attack": 67,
+      "defense": 60,
+      "specialAttack": 35,
+      "specialDefense": 50,
+      "speed": 63
+    },
+    "dexEntry": "Goldeen is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/118.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 320
+  },
+  {
+    "id": "119",
+    "nationalDex": 119,
+    "name": "Seaking",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 1.3,
+    "weightKg": 39,
+    "baseStats": {
+      "hp": 80,
+      "attack": 92,
+      "defense": 65,
+      "specialAttack": 65,
+      "specialDefense": 80,
+      "speed": 68
+    },
+    "dexEntry": "Seaking is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/119.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 450
+  },
+  {
+    "id": "120",
+    "nationalDex": 120,
+    "name": "Staryu",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 0.8,
+    "weightKg": 34.5,
+    "baseStats": {
+      "hp": 30,
+      "attack": 45,
+      "defense": 55,
+      "specialAttack": 70,
+      "specialDefense": 55,
+      "speed": 85
+    },
+    "dexEntry": "Staryu is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/120.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 340
+  },
+  {
+    "id": "121",
+    "nationalDex": 121,
+    "name": "Starmie",
+    "generation": 1,
+    "types": [
+      "WATER",
+      "PSYCHIC"
+    ],
+    "heightM": 1.1,
+    "weightKg": 80,
+    "baseStats": {
+      "hp": 60,
+      "attack": 75,
+      "defense": 85,
+      "specialAttack": 100,
+      "specialDefense": 85,
+      "speed": 115
+    },
+    "dexEntry": "Starmie is a Generation 1 Pokémon of type water, psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/121.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 520
+  },
+  {
+    "id": "122",
+    "nationalDex": 122,
+    "name": "Mr. Mime",
+    "generation": 1,
+    "types": [
+      "PSYCHIC",
+      "FAIRY"
+    ],
+    "heightM": 1.3,
+    "weightKg": 54.5,
+    "baseStats": {
+      "hp": 40,
+      "attack": 45,
+      "defense": 65,
+      "specialAttack": 100,
+      "specialDefense": 120,
+      "speed": 90
+    },
+    "dexEntry": "MrMime is a Generation 1 Pokémon of type psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/122.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 460
+  },
+  {
+    "id": "123",
+    "nationalDex": 123,
+    "name": "Scyther",
+    "generation": 1,
+    "types": [
+      "BUG",
+      "FLYING"
+    ],
+    "heightM": 1.5,
+    "weightKg": 56,
+    "baseStats": {
+      "hp": 70,
+      "attack": 110,
+      "defense": 80,
+      "specialAttack": 55,
+      "specialDefense": 80,
+      "speed": 105
+    },
+    "dexEntry": "Scyther is a Generation 1 Pokémon of type bug, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/123.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 500
+  },
+  {
+    "id": "124",
+    "nationalDex": 124,
+    "name": "Jynx",
+    "generation": 1,
+    "types": [
+      "ICE",
+      "PSYCHIC"
+    ],
+    "heightM": 1.4,
+    "weightKg": 40.6,
+    "baseStats": {
+      "hp": 65,
+      "attack": 50,
+      "defense": 35,
+      "specialAttack": 115,
+      "specialDefense": 95,
+      "speed": 95
+    },
+    "dexEntry": "Jynx is a Generation 1 Pokémon of type ice, psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/124.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 455
+  },
+  {
+    "id": "125",
+    "nationalDex": 125,
+    "name": "Electabuzz",
+    "generation": 1,
+    "types": [
+      "ELECTRIC"
+    ],
+    "heightM": 1.1,
+    "weightKg": 30,
+    "baseStats": {
+      "hp": 65,
+      "attack": 83,
+      "defense": 57,
+      "specialAttack": 95,
+      "specialDefense": 85,
+      "speed": 105
+    },
+    "dexEntry": "Electabuzz is a Generation 1 Pokémon of type electric.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/125.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 490
+  },
+  {
+    "id": "126",
+    "nationalDex": 126,
+    "name": "Magmar",
+    "generation": 1,
+    "types": [
+      "FIRE"
+    ],
+    "heightM": 1.3,
+    "weightKg": 44.5,
+    "baseStats": {
+      "hp": 65,
+      "attack": 95,
+      "defense": 57,
+      "specialAttack": 100,
+      "specialDefense": 85,
+      "speed": 93
+    },
+    "dexEntry": "Magmar is a Generation 1 Pokémon of type fire.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/126.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 495
+  },
+  {
+    "id": "127",
+    "nationalDex": 127,
+    "name": "Pinsir",
+    "generation": 1,
+    "types": [
+      "BUG"
+    ],
+    "heightM": 1.5,
+    "weightKg": 55,
+    "baseStats": {
+      "hp": 65,
+      "attack": 125,
+      "defense": 100,
+      "specialAttack": 55,
+      "specialDefense": 70,
+      "speed": 85
+    },
+    "dexEntry": "Pinsir is a Generation 1 Pokémon of type bug.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/127.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 500
+  },
+  {
+    "id": "128",
+    "nationalDex": 128,
+    "name": "Tauros",
+    "generation": 1,
+    "types": [
+      "NORMAL"
+    ],
+    "heightM": 1.4,
+    "weightKg": 88.4,
+    "baseStats": {
+      "hp": 75,
+      "attack": 100,
+      "defense": 95,
+      "specialAttack": 40,
+      "specialDefense": 70,
+      "speed": 110
+    },
+    "dexEntry": "Tauros is a Generation 1 Pokémon of type normal.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/128.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 490
+  },
+  {
+    "id": "129",
+    "nationalDex": 129,
+    "name": "Magikarp",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 0.9,
+    "weightKg": 10,
+    "baseStats": {
+      "hp": 20,
+      "attack": 10,
+      "defense": 55,
+      "specialAttack": 15,
+      "specialDefense": 20,
+      "speed": 80
+    },
+    "dexEntry": "Magikarp is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/129.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 200
+  },
+  {
+    "id": "130",
+    "nationalDex": 130,
+    "name": "Gyarados",
+    "generation": 1,
+    "types": [
+      "WATER",
+      "FLYING"
+    ],
+    "heightM": 6.5,
+    "weightKg": 235,
+    "baseStats": {
+      "hp": 95,
+      "attack": 125,
+      "defense": 79,
+      "specialAttack": 60,
+      "specialDefense": 100,
+      "speed": 81
+    },
+    "dexEntry": "Gyarados is a Generation 1 Pokémon of type water, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/130.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 540
+  },
+  {
+    "id": "131",
+    "nationalDex": 131,
+    "name": "Lapras",
+    "generation": 1,
+    "types": [
+      "WATER",
+      "ICE"
+    ],
+    "heightM": 2.5,
+    "weightKg": 220,
+    "baseStats": {
+      "hp": 130,
+      "attack": 85,
+      "defense": 80,
+      "specialAttack": 85,
+      "specialDefense": 95,
+      "speed": 60
+    },
+    "dexEntry": "Lapras is a Generation 1 Pokémon of type water, ice.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/131.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 535
+  },
+  {
+    "id": "132",
+    "nationalDex": 132,
+    "name": "Ditto",
+    "generation": 1,
+    "types": [
+      "NORMAL"
+    ],
+    "heightM": 0.3,
+    "weightKg": 4,
+    "baseStats": {
+      "hp": 48,
+      "attack": 48,
+      "defense": 48,
+      "specialAttack": 48,
+      "specialDefense": 48,
+      "speed": 48
+    },
+    "dexEntry": "Ditto is a Generation 1 Pokémon of type normal.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/132.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 288
+  },
+  {
+    "id": "133",
+    "nationalDex": 133,
+    "name": "Eevee",
+    "generation": 1,
+    "types": [
+      "NORMAL"
+    ],
+    "heightM": 0.3,
+    "weightKg": 6.5,
+    "baseStats": {
+      "hp": 55,
+      "attack": 55,
+      "defense": 50,
+      "specialAttack": 45,
+      "specialDefense": 65,
+      "speed": 55
+    },
+    "dexEntry": "Eevee is a Generation 1 Pokémon of type normal.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/133.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 325
+  },
+  {
+    "id": "134",
+    "nationalDex": 134,
+    "name": "Vaporeon",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 1,
+    "weightKg": 29,
+    "baseStats": {
+      "hp": 130,
+      "attack": 65,
+      "defense": 60,
+      "specialAttack": 110,
+      "specialDefense": 95,
+      "speed": 65
+    },
+    "dexEntry": "Vaporeon is a Generation 1 Pokémon of type water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/134.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 525
+  },
+  {
+    "id": "135",
+    "nationalDex": 135,
+    "name": "Jolteon",
+    "generation": 1,
+    "types": [
+      "ELECTRIC"
+    ],
+    "heightM": 0.8,
+    "weightKg": 24.5,
+    "baseStats": {
+      "hp": 65,
+      "attack": 65,
+      "defense": 60,
+      "specialAttack": 110,
+      "specialDefense": 95,
+      "speed": 130
+    },
+    "dexEntry": "Jolteon is a Generation 1 Pokémon of type electric.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/135.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 525
+  },
+  {
+    "id": "136",
+    "nationalDex": 136,
+    "name": "Flareon",
+    "generation": 1,
+    "types": [
+      "FIRE"
+    ],
+    "heightM": 0.9,
+    "weightKg": 25,
+    "baseStats": {
+      "hp": 65,
+      "attack": 130,
+      "defense": 60,
+      "specialAttack": 95,
+      "specialDefense": 110,
+      "speed": 65
+    },
+    "dexEntry": "Flareon is a Generation 1 Pokémon of type fire.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/136.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 525
+  },
+  {
+    "id": "137",
+    "nationalDex": 137,
+    "name": "Porygon",
+    "generation": 1,
+    "types": [
+      "NORMAL"
+    ],
+    "heightM": 0.8,
+    "weightKg": 36.5,
+    "baseStats": {
+      "hp": 65,
+      "attack": 60,
+      "defense": 70,
+      "specialAttack": 85,
+      "specialDefense": 75,
+      "speed": 40
+    },
+    "dexEntry": "Porygon is a Generation 1 Pokémon of type normal.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/137.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 395
+  },
+  {
+    "id": "138",
+    "nationalDex": 138,
+    "name": "Omanyte",
+    "generation": 1,
+    "types": [
+      "ROCK",
+      "WATER"
+    ],
+    "heightM": 0.4,
+    "weightKg": 7.5,
+    "baseStats": {
+      "hp": 35,
+      "attack": 40,
+      "defense": 100,
+      "specialAttack": 90,
+      "specialDefense": 55,
+      "speed": 35
+    },
+    "dexEntry": "Omanyte is a Generation 1 Pokémon of type rock, water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/138.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 355
+  },
+  {
+    "id": "139",
+    "nationalDex": 139,
+    "name": "Omastar",
+    "generation": 1,
+    "types": [
+      "ROCK",
+      "WATER"
+    ],
+    "heightM": 1,
+    "weightKg": 35,
+    "baseStats": {
+      "hp": 70,
+      "attack": 60,
+      "defense": 125,
+      "specialAttack": 115,
+      "specialDefense": 70,
+      "speed": 55
+    },
+    "dexEntry": "Omastar is a Generation 1 Pokémon of type rock, water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/139.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 495
+  },
+  {
+    "id": "140",
+    "nationalDex": 140,
+    "name": "Kabuto",
+    "generation": 1,
+    "types": [
+      "ROCK",
+      "WATER"
+    ],
+    "heightM": 0.5,
+    "weightKg": 11.5,
+    "baseStats": {
+      "hp": 30,
+      "attack": 80,
+      "defense": 90,
+      "specialAttack": 55,
+      "specialDefense": 45,
+      "speed": 55
+    },
+    "dexEntry": "Kabuto is a Generation 1 Pokémon of type rock, water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/140.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 355
+  },
+  {
+    "id": "141",
+    "nationalDex": 141,
+    "name": "Kabutops",
+    "generation": 1,
+    "types": [
+      "ROCK",
+      "WATER"
+    ],
+    "heightM": 1.3,
+    "weightKg": 40.5,
+    "baseStats": {
+      "hp": 60,
+      "attack": 115,
+      "defense": 105,
+      "specialAttack": 65,
+      "specialDefense": 70,
+      "speed": 80
+    },
+    "dexEntry": "Kabutops is a Generation 1 Pokémon of type rock, water.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/141.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 495
+  },
+  {
+    "id": "142",
+    "nationalDex": 142,
+    "name": "Aerodactyl",
+    "generation": 1,
+    "types": [
+      "ROCK",
+      "FLYING"
+    ],
+    "heightM": 1.8,
+    "weightKg": 59,
+    "baseStats": {
+      "hp": 80,
+      "attack": 105,
+      "defense": 65,
+      "specialAttack": 60,
+      "specialDefense": 75,
+      "speed": 130
+    },
+    "dexEntry": "Aerodactyl is a Generation 1 Pokémon of type rock, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/142.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 515
+  },
+  {
+    "id": "143",
+    "nationalDex": 143,
+    "name": "Snorlax",
+    "generation": 1,
+    "types": [
+      "NORMAL"
+    ],
+    "heightM": 2.1,
+    "weightKg": 460,
+    "baseStats": {
+      "hp": 160,
+      "attack": 110,
+      "defense": 65,
+      "specialAttack": 65,
+      "specialDefense": 110,
+      "speed": 30
+    },
+    "dexEntry": "Snorlax is a Generation 1 Pokémon of type normal.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/143.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 540
+  },
+  {
+    "id": "144",
+    "nationalDex": 144,
+    "name": "Articuno",
+    "generation": 1,
+    "types": [
+      "ICE",
+      "FLYING"
+    ],
+    "heightM": 1.7,
+    "weightKg": 55.4,
+    "baseStats": {
+      "hp": 90,
+      "attack": 85,
+      "defense": 100,
+      "specialAttack": 95,
+      "specialDefense": 125,
+      "speed": 85
+    },
+    "dexEntry": "Articuno is a Generation 1 Pokémon of type ice, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/144.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": true,
+    "total": 580
+  },
+  {
+    "id": "145",
+    "nationalDex": 145,
+    "name": "Zapdos",
+    "generation": 1,
+    "types": [
+      "ELECTRIC",
+      "FLYING"
+    ],
+    "heightM": 1.6,
+    "weightKg": 52.6,
+    "baseStats": {
+      "hp": 90,
+      "attack": 90,
+      "defense": 85,
+      "specialAttack": 125,
+      "specialDefense": 90,
+      "speed": 100
+    },
+    "dexEntry": "Zapdos is a Generation 1 Pokémon of type electric, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/145.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": true,
+    "total": 580
+  },
+  {
+    "id": "146",
+    "nationalDex": 146,
+    "name": "Moltres",
+    "generation": 1,
+    "types": [
+      "FIRE",
+      "FLYING"
+    ],
+    "heightM": 2,
+    "weightKg": 60,
+    "baseStats": {
+      "hp": 90,
+      "attack": 100,
+      "defense": 90,
+      "specialAttack": 125,
+      "specialDefense": 85,
+      "speed": 90
+    },
+    "dexEntry": "Moltres is a Generation 1 Pokémon of type fire, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/146.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": true,
+    "total": 580
+  },
+  {
+    "id": "147",
+    "nationalDex": 147,
+    "name": "Dratini",
+    "generation": 1,
+    "types": [
+      "DRAGON"
+    ],
+    "heightM": 1.8,
+    "weightKg": 3.3,
+    "baseStats": {
+      "hp": 41,
+      "attack": 64,
+      "defense": 45,
+      "specialAttack": 50,
+      "specialDefense": 50,
+      "speed": 50
+    },
+    "dexEntry": "Dratini is a Generation 1 Pokémon of type dragon.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/147.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 300
+  },
+  {
+    "id": "148",
+    "nationalDex": 148,
+    "name": "Dragonair",
+    "generation": 1,
+    "types": [
+      "DRAGON"
+    ],
+    "heightM": 4,
+    "weightKg": 16.5,
+    "baseStats": {
+      "hp": 61,
+      "attack": 84,
+      "defense": 65,
+      "specialAttack": 70,
+      "specialDefense": 70,
+      "speed": 70
+    },
+    "dexEntry": "Dragonair is a Generation 1 Pokémon of type dragon.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/148.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 420
+  },
+  {
+    "id": "149",
+    "nationalDex": 149,
+    "name": "Dragonite",
+    "generation": 1,
+    "types": [
+      "DRAGON",
+      "FLYING"
+    ],
+    "heightM": 2.2,
+    "weightKg": 210,
+    "baseStats": {
+      "hp": 91,
+      "attack": 134,
+      "defense": 95,
+      "specialAttack": 100,
+      "specialDefense": 100,
+      "speed": 80
+    },
+    "dexEntry": "Dragonite is a Generation 1 Pokémon of type dragon, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/149.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": false,
+    "total": 600
+  },
+  {
+    "id": "150",
+    "nationalDex": 150,
+    "name": "Mewtwo",
+    "generation": 1,
+    "types": [
+      "PSYCHIC"
+    ],
+    "heightM": 2,
+    "weightKg": 122,
+    "baseStats": {
+      "hp": 106,
+      "attack": 110,
+      "defense": 90,
+      "specialAttack": 154,
+      "specialDefense": 90,
+      "speed": 130
+    },
+    "dexEntry": "Mewtwo is a Generation 1 Pokémon of type psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/150.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": true,
+    "total": 680
+  },
+  {
+    "id": "151",
+    "nationalDex": 151,
+    "name": "Mew",
+    "generation": 1,
+    "types": [
+      "PSYCHIC"
+    ],
+    "heightM": 0.4,
+    "weightKg": 4,
+    "baseStats": {
+      "hp": 100,
+      "attack": 100,
+      "defense": 100,
+      "specialAttack": 100,
+      "specialDefense": 100,
+      "speed": 100
+    },
+    "dexEntry": "Mew is a Generation 1 Pokémon of type psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/151.gif",
+      "silhouette": null,
+      "icon": null
+    },
+    "legendary": true,
+    "total": 600
+  },
+  {
+    "id": "003-mega",
+    "nationalDex": 3,
+    "name": "VenusaurMega Venusaur",
+    "generation": 1,
+    "types": [
+      "GRASS",
+      "POISON"
+    ],
+    "heightM": 2,
+    "weightKg": 100,
+    "legendary": false,
+    "isMega": true,
+    "baseStats": {
+      "hp": 80,
+      "attack": 100,
+      "defense": 123,
+      "specialAttack": 122,
+      "specialDefense": 120,
+      "speed": 80
+    },
+    "total": 625,
+    "dexEntry": "Venusaur is a Generation 1 Pokémon of type grass, poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/003.gif",
+      "silhouette": null,
+      "icon": null
+    }
+  },
+  {
+    "id": "006-mega-x",
+    "nationalDex": 6,
+    "name": "CharizardMega Charizard X",
+    "generation": 1,
+    "types": [
+      "FIRE",
+      "DRAGON"
+    ],
+    "heightM": 1.7,
+    "weightKg": 90.5,
+    "legendary": false,
+    "isMega": true,
+    "baseStats": {
+      "hp": 78,
+      "attack": 130,
+      "defense": 111,
+      "specialAttack": 130,
+      "specialDefense": 85,
+      "speed": 100
+    },
+    "total": 634,
+    "dexEntry": "Charizard is a Generation 1 Pokémon of type fire, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/006.gif",
+      "silhouette": null,
+      "icon": null
+    }
+  },
+  {
+    "id": "006-mega-y",
+    "nationalDex": 6,
+    "name": "CharizardMega Charizard Y",
+    "generation": 1,
+    "types": [
+      "FIRE",
+      "FLYING"
+    ],
+    "heightM": 1.7,
+    "weightKg": 90.5,
+    "legendary": false,
+    "isMega": true,
+    "baseStats": {
+      "hp": 78,
+      "attack": 104,
+      "defense": 78,
+      "specialAttack": 159,
+      "specialDefense": 115,
+      "speed": 100
+    },
+    "total": 634,
+    "dexEntry": "Charizard is a Generation 1 Pokémon of type fire, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/006.gif",
+      "silhouette": null,
+      "icon": null
+    }
+  },
+  {
+    "id": "009-mega",
+    "nationalDex": 9,
+    "name": "BlastoiseMega Blastoise",
+    "generation": 1,
+    "types": [
+      "WATER"
+    ],
+    "heightM": 1.6,
+    "weightKg": 85.5,
+    "legendary": false,
+    "isMega": true,
+    "baseStats": {
+      "hp": 79,
+      "attack": 103,
+      "defense": 120,
+      "specialAttack": 135,
+      "specialDefense": 115,
+      "speed": 78
+    },
+    "total": 630,
+    "dexEntry": "Blastoise is a Generation 1 Pokémon of type water, None.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/009.gif",
+      "silhouette": null,
+      "icon": null
+    }
+  },
+  {
+    "id": "015-mega",
+    "nationalDex": 15,
+    "name": "BeedrillMega Beedrill",
+    "generation": 1,
+    "types": [
+      "BUG",
+      "POISON"
+    ],
+    "heightM": 1,
+    "weightKg": 29.5,
+    "legendary": false,
+    "isMega": true,
+    "baseStats": {
+      "hp": 65,
+      "attack": 150,
+      "defense": 40,
+      "specialAttack": 15,
+      "specialDefense": 80,
+      "speed": 145
+    },
+    "total": 495,
+    "dexEntry": "Beedrill is a Generation 1 Pokémon of type bug, poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/015.gif",
+      "silhouette": null,
+      "icon": null
+    }
+  },
+  {
+    "id": "018-mega",
+    "nationalDex": 18,
+    "name": "PidgeotMega Pidgeot",
+    "generation": 1,
+    "types": [
+      "NORMAL",
+      "FLYING"
+    ],
+    "heightM": 1.5,
+    "weightKg": 39.5,
+    "legendary": false,
+    "isMega": true,
+    "baseStats": {
+      "hp": 83,
+      "attack": 80,
+      "defense": 80,
+      "specialAttack": 135,
+      "specialDefense": 80,
+      "speed": 121
+    },
+    "total": 579,
+    "dexEntry": "Pidgeot is a Generation 1 Pokémon of type normal, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/018.gif",
+      "silhouette": null,
+      "icon": null
+    }
+  },
+  {
+    "id": "065-mega",
+    "nationalDex": 65,
+    "name": "AlakazamMega Alakazam",
+    "generation": 1,
+    "types": [
+      "PSYCHIC"
+    ],
+    "heightM": 1.5,
+    "weightKg": 48,
+    "legendary": false,
+    "isMega": true,
+    "baseStats": {
+      "hp": 55,
+      "attack": 50,
+      "defense": 65,
+      "specialAttack": 175,
+      "specialDefense": 95,
+      "speed": 150
+    },
+    "total": 590,
+    "dexEntry": "Alakazam is a Generation 1 Pokémon of type psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/065.gif",
+      "silhouette": null,
+      "icon": null
+    }
+  },
+  {
+    "id": "080-mega",
+    "nationalDex": 80,
+    "name": "SlowbroMega Slowbro",
+    "generation": 1,
+    "types": [
+      "WATER",
+      "PSYCHIC"
+    ],
+    "heightM": 1.6,
+    "weightKg": 78.5,
+    "legendary": false,
+    "isMega": true,
+    "baseStats": {
+      "hp": 95,
+      "attack": 75,
+      "defense": 180,
+      "specialAttack": 130,
+      "specialDefense": 80,
+      "speed": 30
+    },
+    "total": 590,
+    "dexEntry": "Slowbro is a Generation 1 Pokémon of type water, psychic.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/080.gif",
+      "silhouette": null,
+      "icon": null
+    }
+  },
+  {
+    "id": "094-mega",
+    "nationalDex": 94,
+    "name": "GengarMega Gengar",
+    "generation": 1,
+    "types": [
+      "GHOST",
+      "POISON"
+    ],
+    "heightM": 1.5,
+    "weightKg": 40.5,
+    "legendary": false,
+    "isMega": true,
+    "baseStats": {
+      "hp": 60,
+      "attack": 65,
+      "defense": 80,
+      "specialAttack": 170,
+      "specialDefense": 95,
+      "speed": 130
+    },
+    "total": 600,
+    "dexEntry": "Gengar is a Generation 1 Pokémon of type ghost, poison.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/094.gif",
+      "silhouette": null,
+      "icon": null
+    }
+  },
+  {
+    "id": "115-mega",
+    "nationalDex": 115,
+    "name": "KangaskhanMega Kangaskhan",
+    "generation": 1,
+    "types": [
+      "NORMAL"
+    ],
+    "heightM": 2.2,
+    "weightKg": 80,
+    "legendary": false,
+    "isMega": true,
+    "baseStats": {
+      "hp": 105,
+      "attack": 125,
+      "defense": 100,
+      "specialAttack": 60,
+      "specialDefense": 100,
+      "speed": 100
+    },
+    "total": 590,
+    "dexEntry": "Kangaskhan is a Generation 1 Pokémon of type normal.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/115.gif",
+      "silhouette": null,
+      "icon": null
+    }
+  },
+  {
+    "id": "127-mega",
+    "nationalDex": 127,
+    "name": "PinsirMega Pinsir",
+    "generation": 1,
+    "types": [
+      "BUG",
+      "FLYING"
+    ],
+    "heightM": 1.5,
+    "weightKg": 55,
+    "legendary": false,
+    "isMega": true,
+    "baseStats": {
+      "hp": 65,
+      "attack": 155,
+      "defense": 120,
+      "specialAttack": 65,
+      "specialDefense": 90,
+      "speed": 105
+    },
+    "total": 600,
+    "dexEntry": "Pinsir is a Generation 1 Pokémon of type bug.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/127.gif",
+      "silhouette": null,
+      "icon": null
+    }
+  },
+  {
+    "id": "130-mega",
+    "nationalDex": 130,
+    "name": "GyaradosMega Gyarados",
+    "generation": 1,
+    "types": [
+      "WATER",
+      "DARK"
+    ],
+    "heightM": 6.5,
+    "weightKg": 235,
+    "legendary": false,
+    "isMega": true,
+    "baseStats": {
+      "hp": 95,
+      "attack": 155,
+      "defense": 109,
+      "specialAttack": 70,
+      "specialDefense": 130,
+      "speed": 81
+    },
+    "total": 640,
+    "dexEntry": "Gyarados is a Generation 1 Pokémon of type water, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/130.gif",
+      "silhouette": null,
+      "icon": null
+    }
+  },
+  {
+    "id": "142-mega",
+    "nationalDex": 142,
+    "name": "AerodactylMega Aerodactyl",
+    "generation": 1,
+    "types": [
+      "ROCK",
+      "FLYING"
+    ],
+    "heightM": 1.8,
+    "weightKg": 59,
+    "legendary": false,
+    "isMega": true,
+    "baseStats": {
+      "hp": 80,
+      "attack": 135,
+      "defense": 85,
+      "specialAttack": 70,
+      "specialDefense": 95,
+      "speed": 150
+    },
+    "total": 615,
+    "dexEntry": "Aerodactyl is a Generation 1 Pokémon of type rock, flying.",
+    "assets": {
+      "front": "/res/pokemon/sprites/animated/142.gif",
       "silhouette": null,
       "icon": null
     }
