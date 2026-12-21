@@ -21,8 +21,9 @@ function calculateBattleReward(wildLevel, randomInt = crypto.randomInt) {
         throw createEconomyError("Wild Pokémon level must be an integer from 1 to 100.", "INVALID_WILD_LEVEL", 400);
     }
 
-    const gold = wildLevel * 10 + randomInt(wildLevel * 5 + 1);
-    const dropChancePercent = 20 + (wildLevel - 1) * 0.5;
+    const earlyLevelGold = Math.max(0, 11 - wildLevel);
+    const gold = wildLevel * 10 + randomInt(wildLevel * 5 + 1) + earlyLevelGold;
+    const dropChancePercent = Math.min(65, 25 + Math.floor((wildLevel - 1) / 2));
     const rareChancePercent = Math.min(18, 3 + Math.floor((wildLevel - 1) * 0.16));
     const uncommonChancePercent = 20;
     let itemId = null;

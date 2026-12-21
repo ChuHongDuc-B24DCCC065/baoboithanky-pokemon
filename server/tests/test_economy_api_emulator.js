@@ -29,8 +29,8 @@ const ItemCatalog = require("../../public/js/engine/ui/itemCatalog");
         assert(value < maxExclusive);
         return value;
     });
-    assert.strictEqual(levelOne.gold, 10);
-    assert.strictEqual(levelOne.dropChancePercent, 20);
+    assert.strictEqual(levelOne.gold, 20);
+    assert.strictEqual(levelOne.dropChancePercent, 25);
     assert.strictEqual(levelOne.rareChancePercent, 3);
     assert.strictEqual(levelOne.rarity, "common");
     assert(ItemCatalog.getItem(levelOne.itemId));
@@ -42,10 +42,22 @@ const ItemCatalog = require("../../public/js/engine/ui/itemCatalog");
         return value;
     });
     assert.strictEqual(levelOneHundred.gold, 1500);
-    assert.strictEqual(levelOneHundred.dropChancePercent, 69.5);
+    assert.strictEqual(levelOneHundred.dropChancePercent, 65);
     assert.strictEqual(levelOneHundred.rareChancePercent, 18);
     assert.strictEqual(levelOneHundred.itemId, "ultra_ball");
     assert(ItemCatalog.getItem(levelOneHundred.itemId));
+    for (const [level, dropRoll, gold, dropChancePercent] of [[5, 27, 56, 27], [11, 30, 110, 30], [100, 65, 1000, 65]]) {
+        const rolls = [0, dropRoll];
+        const reward = economyService.calculateBattleReward(level, () => {
+            assert(rolls.length, "Rarity must not roll at the drop threshold");
+            return rolls.shift();
+        });
+        assert.strictEqual(reward.gold, gold);
+        assert.strictEqual(reward.dropChancePercent, dropChancePercent);
+        assert.strictEqual(reward.itemId, null);
+        assert.strictEqual(reward.rarity, null);
+        assert.strictEqual(rolls.length, 0);
+    }
     assert.throws(() => economyService.calculateBattleReward(0), /level/i);
 }
 
@@ -472,7 +484,7 @@ async function run() {
         assert.strictEqual(rewardResponse.statusCode, 200);
         const firstReward = rewardResponse.payload.data.battleReward;
         assert.strictEqual(firstReward.wildLevel, 5);
-        assert(firstReward.gold >= 50 && firstReward.gold <= 75);
+        assert(firstReward.gold >= 56 && firstReward.gold <= 81);
         assert.strictEqual(rewardResponse.payload.data.balance, firstReward.gold);
         assert.deepStrictEqual(rewardResponse.payload.data.items, firstReward.itemId
             ? { poke_ball: 2, [firstReward.itemId]: 1 }

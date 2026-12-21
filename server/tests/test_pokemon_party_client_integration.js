@@ -306,6 +306,24 @@ async function run() {
             assert.strictEqual(calls[5].expectedRevision, 14);
             assert.strictEqual(clientParty.revision, 15);
 
+            const previousLead = clientParty.getActivePokemon();
+            clientParty.game.state = "BATTLE";
+            assert.strictEqual(clientParty.selectBattlePokemon("not-in-party"), null);
+            const incoming = clientParty.selectBattlePokemon(captured.instanceId);
+            assert(incoming && incoming.instanceId === captured.instanceId);
+            assert.strictEqual(calls.length, 6, "Switch only changes the local Party");
+            assert.strictEqual(clientParty.revision, 15);
+            previousLead.takeDamage(previousLead.currentHp);
+            previousLead.faintedAt = Date.now();
+            const nextCatch = new PokemonInstance(speciesCatalog[0], 4);
+            const pending = await clientParty.prepareCapturePayload("capture_after_switch", nextCatch);
+            assert.strictEqual(pending.activePokemonId, captured.instanceId);
+            assert.strictEqual(pending.pokemon.find((entry) => entry.instanceId === previousLead.instanceId).faintedAt, previousLead.faintedAt);
+            clientParty.game.state = "PARTY_SYNC";
+            assert((await clientParty.onBattleEnd()).success);
+            assert.strictEqual(calls[6].activePokemonId, captured.instanceId);
+            assert.strictEqual(calls[6].pokemon.find((entry) => entry.instanceId === previousLead.instanceId).currentHp, 0);
+
         let finishPartySync;
         let overworldBattleResolved = 0;
         const battleGame = {

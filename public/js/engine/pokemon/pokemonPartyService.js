@@ -612,6 +612,16 @@
         return active ? this.party.indexOf(active) : -1;
     };
 
+    PokemonPartyService.prototype.selectBattlePokemon = function (instanceId) {
+        if (this.game?.state !== "BATTLE" || !this.isReady || !this.isSynchronized ||
+            this._capturePending || this._pendingMutation || typeof instanceId !== "string" || !instanceId) return null;
+        const pokemon = this.party.find((member) => member?.instanceId === instanceId);
+        if (!pokemon || !(pokemon.currentHp > 0) || pokemon.isFainted?.()) return null;
+        this.activePokemonId = instanceId;
+        this.notifyChange();
+        return pokemon;
+    };
+
     PokemonPartyService.prototype.selectActivePokemon = function (index) {
         if (this.game && this.game.state === "BATTLE") {
             return { success: false, reason: "BATTLE_ACTIVE" };

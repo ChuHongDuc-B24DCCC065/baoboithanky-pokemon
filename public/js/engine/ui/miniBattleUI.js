@@ -13,6 +13,16 @@
     const getTypeEffectiveness = typeof module !== "undefined" && module.exports
         ? require("../pokemon/typeEffectiveness")
         : global.PokeTypeEffectiveness;
+    const STAT_LOWERING_MOVES = new Map([["GROWL", "attack"], ["TAIL_WHIP", "defense"]]);
+    const MIN_STAT_STAGE = -6;
+    const AVERAGE_DAMAGE_FACTOR = 0.925;
+    const STAT_MOVE_HP_WEIGHT = 0.12;
+
+    function describeStatEffect(target, effect) {
+        const stat = effect.stat === "attack" ? "Attack" : "Defense";
+        return effect.changed ? `${stat} của ${target.name} giảm một bậc.`
+            : `${stat} của ${target.name} đã ở bậc thấp nhất.`;
+    }
 
     const MiniBattleUI = function (game, partyService, progressService, inventoryService, captureRecovery) {
         this.game = game;
@@ -22,6 +32,7 @@
         this.captureRecovery = captureRecovery;
 
         this.wildPokemon = null;
+        this._statStages = new Map();
         this.isProcessing = false;
         this.containerEl = null;
         this._throwTimer = null;
@@ -71,9 +82,12 @@
      * @param {PokemonInstance} wildPokemon
      */
     MiniBattleUI.prototype.startBattle = function (wildPokemon) {
-        if (!wildPokemon || (this._activeBattleId !== null && !this._battleResolved)) return false;
+        if (!wildPokemon || this._pendingBattleEnd || (this._activeBattleId !== null && !this._battleResolved)) return false;
         if (this.game?.hasBlockingCapture?.()) return false;
+        this._statStages = new Map();
         this._activeBattleId = ++this._battleSequence;
+        this._battleParticipants = new Set();
+        this._switchMode = null;
         this._activeBattleToken = this.createOperationToken("battle");
         this._captureSequence = 0;
         this._pendingCaptureId = null;
@@ -84,6 +98,7 @@
         this._participantPokemon = this.partyService && typeof this.partyService.getLeadPokemon === "function"
             ? this.partyService.getLeadPokemon()
             : null;
+        this.recordBattleParticipant(this._participantPokemon);
         this.wildPokemon = wildPokemon;
         this.isProcessing = false;
         this.isBagOpen = false;
@@ -112,6 +127,7 @@
             }
         }
 
+        if (!this._participantPokemon && this.getBattleReserves().length) this._switchMode = "forced";
         this.render();
         if (this.containerEl) {
             this.containerEl.style.display = "flex";
@@ -134,7 +150,7 @@
         if (typeof document === "undefined") return;
         this._keyListener = (e) => {
             if (!this.wildPokemon || (this.game && this.game.state !== "BATTLE")) return;
-            if (this.isProcessing) return;
+            if (!this.canTakeBattleTurn()) return;
             if (e.key === "1" || e.key === "Enter") {
                 e.preventDefault();
                 this.throwPokeBall();
@@ -144,6 +160,67 @@
             }
         };
         document.addEventListener("keydown", this._keyListener);
+    };
+
+    MiniBattleUI.prototype.canTakeBattleTurn = function () {
+        return Boolean(this.wildPokemon && !this.isProcessing && !this.pendingResult &&
+            !this._battleResolved && !this._switchMode && !this._pendingCaptureId &&
+            (!this.game || (this.game.state === "BATTLE" && !this.game.hasBlockingCapture?.())));
+    };
+
+    MiniBattleUI.prototype.recordBattleParticipant = function (pokemon) {
+        if (pokemon?.instanceId && pokemon.currentHp > 0) this._battleParticipants?.add(pokemon.instanceId);
+    };
+
+    MiniBattleUI.prototype.getBattleReserves = function () {
+        if (typeof this.partyService?.selectBattlePokemon !== "function") return [];
+        return (this.partyService.getParty?.() || []).filter((pokemon) => pokemon?.instanceId &&
+            pokemon.instanceId !== this._participantPokemon?.instanceId && pokemon.currentHp > 0 && !pokemon.isFainted?.());
+    };
+
+    MiniBattleUI.prototype.openBattleSwitch = function () {
+        if (!this.canTakeBattleTurn() || !this.getBattleReserves().length) return;
+        this._switchMode = "voluntary";
+        this.isBagOpen = false;
+        this.render();
+    };
+
+    MiniBattleUI.prototype.chooseBattlePokemon = function (instanceId, battleId) {
+        if (battleId !== this._activeBattleId || !this._switchMode || !this.wildPokemon || this.isProcessing ||
+            this.pendingResult || this._battleResolved || this._pendingCaptureId || this.game?.hasBlockingCapture?.() ||
+            (this.game && this.game.state !== "BATTLE") ||
+            !this.getBattleReserves().some((pokemon) => pokemon.instanceId === instanceId)) return false;
+        const incoming = this.partyService.selectBattlePokemon(instanceId);
+        if (!incoming) {
+            this.logMessage("Không thể đổi Pokémon. Hãy thử lại khi Party đã đồng bộ.");
+            return false;
+        }
+        const outgoing = this._participantPokemon;
+        if (outgoing) this._statStages?.delete(outgoing.instanceId || outgoing);
+        const voluntary = this._switchMode === "voluntary";
+        this._switchMode = null;
+        this._participantPokemon = incoming;
+        this.recordBattleParticipant(incoming);
+        this.isProcessing = voluntary;
+        this.render();
+        this.logMessage(`${incoming.name} vào sân!`);
+        if (voluntary) this.scheduleWildResponse(battleId, incoming);
+        return true;
+    };
+
+    MiniBattleUI.prototype.handlePlayerFaint = function (pokemon, message) {
+        if (pokemon && !(pokemon.faintedAt > 0)) pokemon.faintedAt = Date.now();
+        if (!this.getBattleReserves().length) {
+            this.finishWithResult("LOSE", message);
+            return;
+        }
+        if (this._turnTimer) clearTimeout(this._turnTimer);
+        this._turnTimer = null;
+        this._switchMode = "forced";
+        this.isBagOpen = false;
+        this.isProcessing = false;
+        this.render();
+        this.logMessage(message);
     };
 
     MiniBattleUI.prototype.removeKeyboard = function () {
@@ -176,67 +253,117 @@
     MiniBattleUI.prototype.isUsableBattleMove = function (moveEntry) {
         if (!moveEntry || typeof moveEntry.moveId !== "string" || !Number.isSafeInteger(moveEntry.currentPp) || moveEntry.currentPp <= 0) return false;
         const metadata = this.getOrasMoveMetadata(moveEntry.moveId);
-        return !!metadata && (metadata.category === "physical" || metadata.category === "special") &&
-            Number.isSafeInteger(metadata.power) && metadata.power > 0 &&
-            (metadata.accuracy === null || Number.isSafeInteger(metadata.accuracy) && metadata.accuracy >= 0 && metadata.accuracy <= 100);
+        if (!metadata || !(metadata.accuracy === null ||
+            Number.isSafeInteger(metadata.accuracy) && metadata.accuracy >= 0 && metadata.accuracy <= 100)) return false;
+        if (metadata.category === "status") return STAT_LOWERING_MOVES.has(moveEntry.moveId);
+        return (metadata.category === "physical" || metadata.category === "special") &&
+            Number.isSafeInteger(metadata.power) && metadata.power > 0;
     };
 
-    MiniBattleUI.prototype.selectWildMove = function (pokemon) {
+    MiniBattleUI.prototype.selectWildMove = function (pokemon, target) {
         const available = pokemon && Array.isArray(pokemon.moves)
             ? pokemon.moves.filter((move) => this.isUsableBattleMove(move))
             : [];
         if (available.length === 0) return null;
-        return available[Math.floor(Math.random() * available.length)];
+        let choices = available;
+        if (Number.isFinite(target?.currentHp) && target.currentHp > 0) {
+            const candidates = available.map((move) => {
+                const metadata = this.getOrasMoveMetadata(move.moveId);
+                const hitChance = metadata.accuracy === null ? 1 : metadata.accuracy / 100;
+                const damage = metadata.category === "status" ? 0 :
+                    this.getBattleDamage(pokemon, target, metadata, undefined, AVERAGE_DAMAGE_FACTOR) ?? 0;
+                return { move, metadata, hitChance, damage };
+            });
+            const hasPhysicalAttack = candidates.some(({ metadata, hitChance, damage }) =>
+                metadata.category === "physical" && hitChance > 0 && damage > 0);
+            const targetHasPhysicalAttack = Array.isArray(target.moves) && target.moves.some((move) => {
+                if (!this.isUsableBattleMove(move)) return false;
+                const metadata = this.getOrasMoveMetadata(move.moveId);
+                return metadata.category === "physical" && metadata.accuracy !== 0 &&
+                    getTypeEffectiveness(metadata.type, pokemon.types) > 0;
+            });
+            const stages = this._statStages?.get(target.instanceId || target);
+            let bestScore = -1;
+            choices = [];
+            for (const { move, metadata, hitChance, damage } of candidates) {
+                let score = Math.min(damage, target.currentHp) * hitChance;
+                if (metadata.category === "status") {
+                    const stat = STAT_LOWERING_MOVES.get(move.moveId);
+                    const stage = stages?.[stat] ?? 0;
+                    const useful = stat === "attack" ? targetHasPhysicalAttack : hasPhysicalAttack;
+                    if (useful && stage > MIN_STAT_STAGE) {
+                        const hp = stat === "attack" ? Math.min(pokemon.currentHp, target.currentHp) : target.currentHp;
+                        score = STAT_MOVE_HP_WEIGHT * hp * hitChance / (1 - stage);
+                    }
+                }
+                if (score > bestScore) {
+                    bestScore = score;
+                    choices = [move];
+                } else if (score === bestScore) {
+                    choices.push(move);
+                }
+            }
+        }
+        // Keep a single selection roll whenever at least one move is usable.
+        return choices[Math.floor(Math.random() * choices.length)];
     };
 
-    MiniBattleUI.prototype.getBattleDamage = function (attacker, defender, moveMetadata, effectiveness) {
-        const attackerStats = attacker && attacker.stats;
-        const defenderStats = defender && defender.stats;
-        if (!moveMetadata) {
-            const fallbackAttack = attackerStats && attackerStats.attack;
-            const fallbackDefense = defenderStats && defenderStats.defense;
-            if (!Number.isFinite(fallbackAttack) || !Number.isFinite(fallbackDefense) || fallbackAttack < 0 || fallbackDefense < 0) return null;
-            return Math.max(1, Math.floor((fallbackAttack * 5) / Math.max(1, fallbackDefense)));
-        }
-        const isSpecial = moveMetadata.category === "special";
-        const attack = attackerStats && (isSpecial ? attackerStats.specialAttack : attackerStats.attack);
-        const defense = defenderStats && (isSpecial ? defenderStats.specialDefense : defenderStats.defense);
+    MiniBattleUI.prototype.getEffectiveBattleStat = function (pokemon, stat) {
+        const base = pokemon?.stats?.[stat];
+        const stage = this._statStages?.get(pokemon?.instanceId || pokemon)?.[stat] ?? 0;
+        return stage === 0 || !Number.isFinite(base) ? base : base * 2 / (2 - stage);
+    };
+
+    MiniBattleUI.prototype.getBattleDamage = function (attacker, defender, moveMetadata, effectiveness, varianceFactor) {
+        const isSpecial = moveMetadata?.category === "special";
+        const attack = this.getEffectiveBattleStat(attacker, isSpecial ? "specialAttack" : "attack");
+        const defense = this.getEffectiveBattleStat(defender, isSpecial ? "specialDefense" : "defense");
         if (!Number.isFinite(attack) || !Number.isFinite(defense) || attack < 0 || defense < 0) return null;
+        if (!moveMetadata) return Math.max(1, Math.floor((attack * 5) / Math.max(1, defense)));
         if (!Number.isSafeInteger(moveMetadata.power) || moveMetadata.power <= 0 || !Number.isFinite(attacker.level) || attacker.level < 1) return null;
         const multiplier = effectiveness ?? getTypeEffectiveness(moveMetadata.type, defender.types);
         if (multiplier === 0) return 0;
         const sameType = Array.isArray(attacker.types) && attacker.types.some((type) =>
             typeof type === "string" && type.toUpperCase() === String(moveMetadata.type || "").toUpperCase());
         const stab = sameType ? 1.5 : 1;
-        const randomFactor = 0.85 + Math.random() * 0.15;
+        const randomFactor = varianceFactor ?? (0.85 + Math.random() * 0.15);
         const damage = Math.floor((((2 * attacker.level / 5 + 2) * moveMetadata.power * attack) /
             (Math.max(1, defense) * 50) + 2) * stab * randomFactor * multiplier);
         return Math.max(1, damage);
     };
 
     MiniBattleUI.prototype.performMoveAction = function (attacker, defender, moveEntry) {
-        const metadata = moveEntry && this.getOrasMoveMetadata(moveEntry.moveId);
-        if (!metadata || (metadata.category !== "physical" && metadata.category !== "special") ||
-            !Number.isSafeInteger(metadata.power) || metadata.power <= 0 ||
-            !(metadata.accuracy === null || Number.isSafeInteger(metadata.accuracy) && metadata.accuracy >= 0 && metadata.accuracy <= 100) ||
-            typeof defender.takeDamage !== "function") {
+        if (!this.isUsableBattleMove(moveEntry) || !attacker || !defender ||
+            attacker.currentHp <= 0 || defender.currentHp <= 0) {
             return { success: false, reason: "MOVE_UNAVAILABLE" };
         }
+        const metadata = this.getOrasMoveMetadata(moveEntry.moveId);
+        const stat = metadata.category === "status" ? STAT_LOWERING_MOVES.get(moveEntry.moveId) : null;
         const isSpecial = metadata.category === "special";
         const attack = attacker.stats && (isSpecial ? attacker.stats.specialAttack : attacker.stats.attack);
         const defense = defender.stats && (isSpecial ? defender.stats.specialDefense : defender.stats.defense);
-        if (!Number.isFinite(attack) || attack < 0 || !Number.isFinite(defense) || defense < 0 ||
-            !Number.isFinite(attacker.level) || attacker.level < 1 ||
+        if ((!stat && (!Number.isFinite(attack) || attack < 0 || !Number.isFinite(defense) || defense < 0 ||
+            !Number.isFinite(attacker.level) || attacker.level < 1 || typeof defender.takeDamage !== "function")) ||
             typeof attacker.consumeMovePp !== "function" || !attacker.consumeMovePp(moveEntry.moveId)) {
             return { success: false, reason: "BATTLE_STATS_UNAVAILABLE" };
         }
         // Gen VI checks type immunity before accuracy, after the move has spent PP.
-        const effectiveness = getTypeEffectiveness(metadata.type, defender.types);
+        const effectiveness = stat ? undefined : getTypeEffectiveness(metadata.type, defender.types);
         if (effectiveness === 0) {
             return { success: true, missed: false, damage: 0, moveId: moveEntry.moveId, effectiveness };
         }
         if (metadata.accuracy !== null && Math.random() * 100 >= metadata.accuracy) {
             return { success: true, missed: true, damage: 0, moveId: moveEntry.moveId };
+        }
+        if (stat) {
+            // Capture refund may rehydrate the same participant under a new object reference.
+            const key = defender.instanceId || defender;
+            const stages = this._statStages.get(key) || {};
+            const previousStage = stages[stat] ?? 0;
+            const stage = Math.max(MIN_STAT_STAGE, previousStage - 1);
+            this._statStages.set(key, { ...stages, [stat]: stage });
+            return { success: true, missed: false, damage: 0, moveId: moveEntry.moveId,
+                effect: { stat, stage, changed: stage !== previousStage } };
         }
         const damage = this.getBattleDamage(attacker, defender, metadata, effectiveness);
         if (damage === null || typeof defender.takeDamage !== "function") {
@@ -299,19 +426,16 @@
                 message += ` Không thể xác nhận phần thưởng: ${reward.message || "lỗi Economy API"}.`;
             }
 
-            const expResult = this.awardWinExperience(battleId);
-            if (expResult && expResult.expGained > 0) {
-                message += ` ${expResult.pokemon.name} nhận ${expResult.expGained} EXP.`;
-                if (expResult.levelsGained > 0) {
-                    message += ` Lên cấp ${expResult.newLevel}!`;
+            for (const expResult of this.awardWinExperience(battleId)) {
+                if (expResult.expGained > 0) {
+                    message += ` ${expResult.pokemon.name} nhận ${expResult.expGained} EXP.`;
+                    if (expResult.levelsGained > 0) message += ` Lên cấp ${expResult.newLevel}!`;
                 }
-            } else if (expResult && expResult.atLevelCap) {
-                message += ` ${expResult.pokemon.name} đã đạt cấp tối đa ${expResult.newLevel}, không nhận thêm EXP.`;
-            }
-            if (expResult && Array.isArray(expResult.movesToLearn) && expResult.movesToLearn.length > 0) {
-                const learnedMessages = await this.resolveMoveLearningChoices(expResult.pokemon, expResult.movesToLearn, battleId);
-                if (learnedMessages.length > 0) message += " " + learnedMessages.join(" ");
-                if (battleId !== this._activeBattleId || this._battleResolved) return;
+                if (expResult.movesToLearn.length > 0) {
+                    const learnedMessages = await this.resolveMoveLearningChoices(expResult.pokemon, expResult.movesToLearn, battleId);
+                    if (battleId !== this._activeBattleId || this._battleResolved) return;
+                    if (learnedMessages.length > 0) message += " " + learnedMessages.join(" ");
+                }
             }
 
             const characterResult = this.awardCharacterExperience(battleId);
@@ -407,6 +531,7 @@
                     }, { once: true });
                 });
             });
+            if (battleId !== this._activeBattleId || this._battleResolved) return messages;
             if (replacement === null) {
                 messages.push(`${pokemon.name} bỏ qua ${move.name}.`);
             } else {
@@ -415,7 +540,6 @@
                 const learned = pokemon.learnMove(moveId, replacement);
                 if (learned.success) messages.push(`${pokemon.name} quên ${oldData ? oldData.name : oldMove.moveId} và học ${move.name}!`);
             }
-            this.isProcessing = false;
         }
         if (this.partyService && typeof this.partyService.notifyChange === "function") this.partyService.notifyChange();
         return messages;
@@ -423,38 +547,25 @@
 
     MiniBattleUI.prototype.awardWinExperience = function (battleId) {
         if (!this.game || this.game.lastBattleResult !== "WIN" ||
-            battleId !== this._activeBattleId || this._expAwardedBattleId === battleId) return null;
+            battleId !== this._activeBattleId || this._battleResolved || this._expAwardedBattleId === battleId) return [];
 
         this._expAwardedBattleId = battleId;
-        const party = this.partyService && typeof this.partyService.getParty === "function"
-            ? this.partyService.getParty()
-            : null;
-        const participant = this._participantPokemon;
-        const activePokemon = this.partyService && typeof this.partyService.getActivePokemon === "function"
-            ? this.partyService.getActivePokemon()
-            : (Array.isArray(party) ? party[0] : null);
-        if (!Array.isArray(party) || !participant || !party.includes(participant) || activePokemon !== participant ||
-            typeof participant.gainExp !== "function") return null;
-
-        // Basic battle EXP: award twenty EXP per level of the defeated wild Pokémon.
+        const party = this.partyService?.getParty?.() || [];
+        const participants = this._battleParticipants || [this._participantPokemon?.instanceId];
+        const eligible = Array.from(participants, (id) => id && party.find((pokemon) => pokemon?.instanceId === id))
+            .filter((pokemon) => pokemon && pokemon.currentHp > 0 && !pokemon.isFainted?.() &&
+                pokemon.level < (pokemon.constructor?.MAX_LEVEL ?? 100) && typeof pokemon.gainExp === "function");
         const wildLevel = this.wildPokemon && this.wildPokemon.level;
-        if (!Number.isFinite(wildLevel) || wildLevel <= 0) return null;
-        const amount = Math.floor(wildLevel * 20);
-        const previousExp = participant.exp;
-        const result = participant.gainExp(amount);
-
-        if (result.expGained > 0 || participant.exp !== previousExp) {
-            if (typeof this.partyService.notifyChange === "function") this.partyService.notifyChange();
-        }
-
-        return {
-            pokemon: participant,
-            expGained: result.expGained,
-            newLevel: result.newLevel,
-            levelsGained: result.levelsGained,
-            movesToLearn: result.movesToLearn || [],
-            atLevelCap: participant.level >= 100
-        };
+        if (!Number.isFinite(wildLevel) || wildLevel <= 0 || !eligible.length) return [];
+        const total = Math.floor(wildLevel * 20);
+        const share = Math.floor(total / eligible.length);
+        const remainder = total % eligible.length;
+        const awards = eligible.map((pokemon, index) => {
+            const result = pokemon.gainExp(share + (index < remainder ? 1 : 0));
+            return { ...result, pokemon, movesToLearn: result.movesToLearn || [] };
+        });
+        if (awards.some((award) => award.expGained > 0)) this.partyService.notifyChange?.();
+        return awards;
     };
 
     MiniBattleUI.prototype.awardCharacterExperience = function (battleId) {
@@ -477,15 +588,15 @@
     };
 
     MiniBattleUI.prototype.useMove = function (moveId) {
-        if (this.isProcessing || !this.wildPokemon || (this.game && this.game.state !== "BATTLE")) return;
+        if (!this.canTakeBattleTurn()) return;
 
         const playerPokemon = this._participantPokemon;
         if (!playerPokemon || typeof playerPokemon.takeDamage !== "function") {
-            this.finishWithResult("LOSE", "❌ Bạn không còn Pokémon có thể chiến đấu.");
+            this.handlePlayerFaint(null, "❌ Bạn không còn Pokémon đang ra sân.");
             return;
         }
         if ((typeof playerPokemon.isFainted === "function" && playerPokemon.isFainted()) || playerPokemon.currentHp <= 0) {
-            this.finishWithResult("LOSE", `❌ ${playerPokemon.name} không thể tiếp tục chiến đấu.`);
+            this.handlePlayerFaint(playerPokemon, `❌ ${playerPokemon.name} không thể tiếp tục chiến đấu.`);
             return;
         }
         if ((typeof this.wildPokemon.isFainted === "function" && this.wildPokemon.isFainted()) || this.wildPokemon.currentHp <= 0) {
@@ -513,7 +624,7 @@
         this.isProcessing = true;
         this.syncActionButtons();
         try {
-            const wildMove = this.selectWildMove(this.wildPokemon);
+            const wildMove = this.selectWildMove(this.wildPokemon, playerPokemon);
             const actions = playerFirst
                 ? [{ attacker: playerPokemon, defender: this.wildPokemon, move: playerMove, isPlayer: true },
                     { attacker: this.wildPokemon, defender: playerPokemon, move: wildMove, isPlayer: false }]
@@ -531,6 +642,8 @@
                 const announcement = `${action.attacker.name} used ${moveName}`;
                 if (result.missed) {
                     actionMessages.push(`${announcement}, but missed.`);
+                } else if (result.effect) {
+                    actionMessages.push(`${announcement}. ${describeStatEffect(action.defender, result.effect)}`);
                 } else if (result.effectiveness === 0) {
                     actionMessages.push(`${announcement}. ${action.defender.name} is immune!`);
                 } else {
@@ -544,7 +657,7 @@
                     if (action.defender === this.wildPokemon) {
                         this.finishWithResult("WIN", `🏆 ${this.wildPokemon.name} đã bị đánh bại! Bạn thắng trận!`);
                     } else {
-                        this.finishWithResult("LOSE", `💫 ${playerPokemon.name} đã hết HP. Bạn thua trận.`);
+                        this.handlePlayerFaint(playerPokemon, `💫 ${playerPokemon.name} đã hết HP.`);
                     }
                     return;
                 }
@@ -562,14 +675,15 @@
         }
     };
 
-    MiniBattleUI.TURN_LOCK_MS = 450;
+    MiniBattleUI.TURN_LOCK_MS = 325;
+    MiniBattleUI.WILD_RESPONSE_DELAY_MS = 400;
 
     /**
      * Handle Throw Poké Ball action
      * @param {string} [selectedBallId="poke_ball"]
      */
     MiniBattleUI.prototype.throwPokeBall = async function (selectedBallId) {
-        if (this.isProcessing || !this.wildPokemon || (this.game && this.game.state !== "BATTLE")) return;
+        if (!this.canTakeBattleTurn()) return;
 
         const ballId = selectedBallId || "poke_ball";
         const target = this.wildPokemon;
@@ -640,11 +754,22 @@
         this.isProcessing = retryable;
         if (result.status === "refunded" && typeof this.partyService.getLeadPokemon === "function") {
             // A refund reconciliation may have replaced the Party with a newer revision.
+            const previous = this._participantPokemon;
             this._participantPokemon = this.partyService.getLeadPokemon();
+            if (previous && previous.instanceId !== this._participantPokemon?.instanceId) {
+                this._statStages?.delete(previous.instanceId || previous);
+            }
             if (!this._participantPokemon) {
-                this.endBattle("RUN", battleId);
+                if (this.getBattleReserves().length) {
+                    this._switchMode = "forced";
+                    this.render();
+                    this.logMessage("Poké Ball đã được hoàn lại. Chọn Pokémon để tiếp tục.");
+                } else {
+                    this.endBattle("RUN", battleId);
+                }
                 return;
             }
+            this.recordBattleParticipant(this._participantPokemon);
             this.render();
         }
         this.syncActionButtons();
@@ -756,7 +881,9 @@
         if (typeof document === "undefined") return;
         const rootEl = this.containerEl || document;
         if (!rootEl || typeof rootEl.querySelector !== "function") return;
-        const disabled = Boolean(this.isProcessing);
+        const disabled = !this.canTakeBattleTurn();
+        const switchBtn = rootEl.querySelector("#rpg-btn-switch");
+        if (switchBtn) switchBtn.disabled = disabled || !this.getBattleReserves().length;
         const ballCount = this.inventoryService ? this.inventoryService.getItemQuantity("poke_ball") : 0;
         const isPartyFull = this.partyService ? this.partyService.isPartyFull() : false;
 
@@ -795,7 +922,7 @@
      * Consumes turn and triggers wild counter-attack upon success
      */
     MiniBattleUI.prototype.useBattleItem = async function (itemId) {
-        if (this.isProcessing || !this.wildPokemon || (this.game && this.game.state !== "BATTLE")) return;
+        if (!this.canTakeBattleTurn()) return;
 
         const playerPokemon = this._participantPokemon;
         if (!playerPokemon) {
@@ -823,12 +950,18 @@
             return;
         }
 
+        const battleId = this._activeBattleId;
+        const isCurrentTarget = () => this._activeBattleId === battleId && !this._battleResolved &&
+            this.wildPokemon && this._participantPokemon === playerPokemon;
         // Target context for healing active lead pokemon during battle
         const targetContext = {
             canHealPokemon: () => {
-                return Boolean(playerPokemon && playerPokemon.currentHp > 0 && playerPokemon.currentHp < playerPokemon.maxHp);
+                return Boolean(isCurrentTarget() && playerPokemon.currentHp > 0 && playerPokemon.currentHp < playerPokemon.maxHp);
             },
             healPokemon: async (amount) => {
+                if (!isCurrentTarget() || playerPokemon.currentHp <= 0) {
+                    return { success: false, message: "Pokémon đang ra sân đã thay đổi." };
+                }
                 const prevHp = playerPokemon.currentHp;
                 const newHp = Math.min(playerPokemon.maxHp, playerPokemon.currentHp + amount);
                 playerPokemon.currentHp = newHp;
@@ -849,7 +982,6 @@
         this.syncActionButtons();
         this.logMessage("⏳ Đang sử dụng vật phẩm...");
 
-        const battleId = this._activeBattleId;
         let result;
         try {
             result = await this.inventoryService.useItem(itemId, targetContext);
@@ -857,10 +989,7 @@
             result = { success: false, message: error && error.message ? error.message : "Lỗi khi dùng vật phẩm." };
         }
 
-        if (!this.wildPokemon || this._activeBattleId !== battleId || this._battleResolved) {
-            this.isProcessing = false;
-            return;
-        }
+        if (!isCurrentTarget()) return;
 
         if (!result || !result.success) {
             this.isProcessing = false;
@@ -873,19 +1002,22 @@
         this.isBagOpen = false;
         this.render();
         this.logMessage(`✨ ${result.message || "Đã dùng vật phẩm thành công."}`);
+        this.scheduleWildResponse(battleId, playerPokemon);
+    };
 
+    MiniBattleUI.prototype.scheduleWildResponse = function (battleId, playerPokemon) {
         if (this._turnTimer) {
             clearTimeout(this._turnTimer);
             this._turnTimer = null;
         }
 
-        // Wild Pokémon counter-attacks (using item consumes a turn)
-        this._turnTimer = setTimeout(() => {
+        const timer = setTimeout(() => {
+            if (this._turnTimer !== timer || !this.wildPokemon || this._activeBattleId !== battleId ||
+                this._battleResolved || this.pendingResult || this._participantPokemon !== playerPokemon) return;
             this._turnTimer = null;
-            if (!this.wildPokemon || this._activeBattleId !== battleId || this._battleResolved) return;
 
             try {
-                const wildMove = this.selectWildMove(this.wildPokemon);
+                const wildMove = this.selectWildMove(this.wildPokemon, playerPokemon);
                 const wildResult = wildMove
                     ? this.performMoveAction(this.wildPokemon, playerPokemon, wildMove)
                     : this.performFallbackStrike(this.wildPokemon, playerPokemon);
@@ -901,11 +1033,13 @@
                     : wildResult.effectiveness > 0 && wildResult.effectiveness < 1 ? " Đòn đánh kém hiệu quả." : "";
                 if (playerPokemon.currentHp <= 0) {
                     const resultMessage = `💥 ${this.wildPokemon.name} tấn công gây ${wildResult.damage} sát thương!${feedback} ${playerPokemon.name} đã hết HP.`;
-                    this.finishWithResult("LOSE", resultMessage);
+                    this.handlePlayerFaint(playerPokemon, resultMessage);
                 } else {
                     const announcement = `${this.wildPokemon.name} dùng ${moveData ? moveData.name : "fallback strike"}`;
                     if (wildResult.missed) {
                         this.logMessage(`💨 ${announcement} nhưng trượt.`);
+                    } else if (wildResult.effect) {
+                        this.logMessage(`${announcement}. ${describeStatEffect(playerPokemon, wildResult.effect)}`);
                     } else if (wildResult.effectiveness === 0) {
                         this.logMessage(`${announcement}. ${playerPokemon.name} miễn nhiễm!`);
                     } else {
@@ -914,18 +1048,19 @@
                     this.scheduleTurnUnlock(battleId, MiniBattleUI.TURN_LOCK_MS);
                 }
             } catch (error) {
-                console.error("[MiniBattleUI] Lỗi khi phản công sau khi dùng vật phẩm:", error);
+                console.error("[MiniBattleUI] Lỗi khi xử lý lượt phản công:", error);
                 this.isProcessing = false;
                 this.syncActionButtons();
             }
-        }, 600);
+        }, MiniBattleUI.WILD_RESPONSE_DELAY_MS);
+        this._turnTimer = timer;
     };
 
     /**
      * Toggle or set Battle Bag open state
      */
     MiniBattleUI.prototype.toggleBattleBag = function (forceState) {
-        if (this.isProcessing || !this.wildPokemon || (this.game && this.game.state !== "BATTLE")) return;
+        if (!this.canTakeBattleTurn()) return;
         this.isBagOpen = typeof forceState === "boolean" ? forceState : !this.isBagOpen;
         this.render();
     };
@@ -934,7 +1069,7 @@
      * Handle Run action
      */
     MiniBattleUI.prototype.runAway = function () {
-        if (this.isProcessing || !this.wildPokemon || (this.game && this.game.state !== "BATTLE")) return;
+        if (!this.canTakeBattleTurn()) return;
         this.isProcessing = true;
         this.syncActionButtons();
         this.logMessage("💨 Bạn đã chạy thoát an toàn!");
@@ -957,6 +1092,9 @@
         }
         const concludedWildPokemon = this.wildPokemon;
         this._battleResolved = true;
+        this._switchMode = null;
+        this._battleParticipants?.clear();
+        this._statStages?.clear();
         this.removeKeyboard();
         if (this._throwTimer) {
             clearTimeout(this._throwTimer);
@@ -1084,6 +1222,16 @@
         const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
             "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
         })[character]);
+        const reserves = this.getBattleReserves();
+        const battleId = this._activeBattleId;
+        const switchPanelHtml = this._switchMode ? `
+                    <div>Chọn Pokémon ra sân</div>
+                    ${reserves.map((pokemon) => `
+                        <button type="button" class="rpg-battle-btn" data-battle-switch="${escapeHtml(pokemon.instanceId)}">
+                            ${escapeHtml(pokemon.name)} · HP ${escapeHtml(pokemon.currentHp)}/${escapeHtml(pokemon.maxHp)}
+                        </button>`).join("")}
+                    ${this._switchMode === "voluntary" ? '<button type="button" id="rpg-btn-cancel-switch" class="rpg-battle-btn">Quay lại</button>' : ""}
+                ` : "";
         const moveButtonsHtml = lead && Array.isArray(lead.moves)
             ? lead.moves.slice(0, 4).map((moveEntry) => {
                 const move = moveEntry && this.getMoveData(moveEntry.moveId);
@@ -1093,8 +1241,8 @@
                 const maxPp = metadata && Number.isSafeInteger(metadata.pp) ? metadata.pp : "?";
                 let unavailableReason = "";
                 if (!move || !metadata) unavailableReason = "Move data unavailable";
-                else if (category === "status") unavailableReason = "Status moves unavailable";
-                else if (!Number.isSafeInteger(metadata.power) || metadata.power <= 0) unavailableReason = "Variable power unsupported";
+                else if (category === "status" && !STAT_LOWERING_MOVES.has(moveEntry.moveId)) unavailableReason = "Status moves unavailable";
+                else if (category !== "status" && (!Number.isSafeInteger(metadata.power) || metadata.power <= 0)) unavailableReason = "Variable power unsupported";
                 else if (!Number.isSafeInteger(moveEntry.currentPp) || moveEntry.currentPp <= 0) unavailableReason = "No PP";
                 const disabled = this.isProcessing || !this.isUsableBattleMove(moveEntry);
                 return `<button type="button" class="rpg-battle-btn rpg-move-action" data-move-id="${escapeHtml(moveEntry && moveEntry.moveId || "")}" ${disabled ? "disabled" : ""}>
@@ -1432,7 +1580,11 @@
                 </div>
 
                 <div id="rpg-battle-actions" class="rpg-battle-actions">
+                    ${this._switchMode ? switchPanelHtml : `
                     ${moveButtonsHtml}
+                    <button type="button" id="rpg-btn-switch" class="rpg-battle-btn" ${!this.canTakeBattleTurn() || !reserves.length ? "disabled" : ""}>
+                        Đổi Pokémon
+                    </button>
                     <button type="button" id="rpg-btn-toggle-bag" class="rpg-battle-btn" ${this.isProcessing ? "disabled" : ""}>
                         🎒 Túi đồ ${totalBattleItemCount > 0 ? `(${totalBattleItemCount})` : ""}
                     </button>
@@ -1442,11 +1594,28 @@
                     <button type="button" id="rpg-btn-run" class="rpg-battle-btn" ${this.isProcessing ? "disabled" : ""}>
                         🏃 Bỏ chạy
                     </button>
+                    `}
                 </div>
             </div>
         `;
 
         const rootEl = this.containerEl || document;
+        rootEl.querySelectorAll("#rpg-btn-switch, #rpg-btn-cancel-switch, [data-battle-switch]").forEach((button) => {
+            button.addEventListener("keydown", (event) => {
+                if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+            });
+        });
+        rootEl.querySelector("#rpg-btn-switch")?.addEventListener("click", () => {
+            if (battleId === this._activeBattleId) this.openBattleSwitch();
+        });
+        rootEl.querySelector("#rpg-btn-cancel-switch")?.addEventListener("click", () => {
+            if (battleId !== this._activeBattleId || this._switchMode !== "voluntary") return;
+            this._switchMode = null;
+            this.render();
+        });
+        rootEl.querySelectorAll("[data-battle-switch]").forEach((button) => {
+            button.addEventListener("click", () => this.chooseBattlePokemon(button.getAttribute("data-battle-switch"), battleId));
+        });
         const moveBtns = rootEl.querySelectorAll(".rpg-move-action");
         moveBtns.forEach((button) => {
             button.addEventListener("click", (e) => {

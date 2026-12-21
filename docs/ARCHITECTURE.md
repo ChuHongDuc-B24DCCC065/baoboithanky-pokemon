@@ -315,6 +315,30 @@ Chiêu hợp lệ tiêu một PP, sau đó kiểm tra miễn nhiễm trước đ
 
 **Checkpoint Battle lát 2 — chờ review.** Ba script Node trong mục này và `git diff --check` đều trả exit code `0`. Fixture mới kiểm tra 324 lượt tra cặp hệ, các mốc Gen VI, hệ kép, thứ tự PP/miễn nhiễm/accuracy, HP và thông báo ở hai đường xử lý. Thứ tự nạp script và biến toàn cục được kiểm tra trong Node VM. Xác minh trên trình duyệt thật chưa nằm trong đợt chạy này. Khi rollback, gỡ module tương khắc cùng thẻ nạp và hoàn nguyên các thay đổi lát 2 trong Mini Battle, fixture và tài liệu. Giữ phần fixture lát 1 và các thay đổi đã có từ PE-001B/C.
 
+**Checkpoint Battle lát 3A — đã nghiệm thu.** Growl giảm Attack và Tail Whip giảm Defense của đối thủ một bậc, tối đa đến `−6`. Chiêu hợp lệ đã thực hiện tiêu một PP kể cả khi trượt hoặc chạm sàn. Hiệu ứng áp dụng ngay theo thứ tự Speed, giữ đến hết trận và không gây sát thương trực tiếp. Hai chiêu dùng accuracy trong catalog ORAS và có thể giảm chỉ số của Pokémon hệ Ghost.
+
+Bậc chỉ số chỉ tồn tại trong Mini Battle, theo `instanceId`. Cùng Pokémon sau đối soát hoàn bóng giữ bậc đang có. Pokémon khác bắt đầu ở bậc 0. Sát thương vật lý và fallback dùng Attack/Defense hiệu lực theo hệ số `2 / (2 − bậc)`. Sát thương Special, công thức STAB và tương khắc hệ giữ quy tắc hiện có. Wild chọn được Growl và Tail Whip trong lượt thường lẫn lượt phản công sau dùng vật phẩm. Chuyển Pokémon và các trạng thái kéo dài như độc hoặc ngủ thuộc phạm vi riêng.
+
+Ba script Node ở trên và `git diff --check` đều trả exit code `0`. Fixture kiểm tra thứ tự, PP, trượt, sàn bậc, fallback, KO trước lượt, phản công, reset trận và đổi đối tượng Pokémon sau hoàn bóng. Kiểm tra giao diện trên trình duyệt thật chưa thực hiện ở mốc này.
+
+**Checkpoint Battle lát 3B — đã nghiệm thu.** Mini Battle cho chọn Pokémon dự bị còn HP. Đổi chủ động tiêu lượt và wild phản công đúng một lần lên Pokémon mới. Khi Pokémon người chơi faint, ghi thời điểm faint và hủy hành động chưa thực hiện. Nếu còn Pokémon khỏe, người chơi chọn Pokémon thay rồi bắt đầu lượt mới. Khi cả đội không còn Pokémon có thể chiến đấu, kết quả là LOSE. Pokémon rời sân mất bậc chỉ số của lát 3A.
+
+Đổi Pokémon trong trận cập nhật active ID trong bộ nhớ Party. Các đường lưu cuối trận và Capture tiếp tục lưu active ID cùng HP, PP và trạng thái faint. Khi hoàn bóng, Party hiện hành từ server có thể thay thế thay đổi trong trận chưa lưu. Luồng này ưu tiên snapshot đã tải.
+
+Khi thắng, quỹ EXP Pokémon là `floor(cấp wild × 20)`, chia cho các ID từng ra sân, còn trong Party, còn HP và dưới cấp tối đa. Mỗi ID nhận một suất. Phần dư chia theo thứ tự ra sân lần đầu. Học chiêu được xử lý lần lượt trước khi đồng bộ cuối trận. Đã bổ sung fixture lượt và Party client. Người dùng xác nhận đã tự kiểm thử và nghiệm thu lát 3B.
+
+**Checkpoint Battle lát 4 — đã nghiệm thu.** Wild chấm điểm các chiêu còn PP và đã được Battle hỗ trợ. Với chiêu gây sát thương, lấy công thức hiện có với hệ số biến thiên trung bình `0,925`, giới hạn điểm sát thương theo HP còn lại của mục tiêu rồi nhân xác suất trúng. STAB, tương khắc hệ, miễn nhiễm và bậc chỉ số đều tham gia ước tính. Điểm dùng để chọn chiêu. Khi thi triển, Battle vẫn rút RNG accuracy và damage theo các luật hiện có.
+
+Growl được tính điểm nếu đối thủ còn chiêu vật lý có thể gây sát thương lên wild. Tail Whip được tính điểm nếu wild còn chiêu vật lý có thể gây sát thương lên đối thủ. Mức điểm cơ sở là `12% × HP`, dùng HP nhỏ hơn của hai bên cho Growl và HP đối thủ cho Tail Whip, rồi nhân xác suất trúng và giảm dần theo bậc đã hạ. Đạt sàn bậc thì chiêu có điểm 0. Wild chọn ngẫu nhiên giữa các chiêu đồng điểm cao nhất, kể cả khi tất cả cùng bằng 0. Nếu không có chiêu hợp lệ, wild giữ đòn fallback.
+
+Luồng lượt thường đánh giá Pokémon đang ra sân. Luồng phản công sau dùng vật phẩm hoặc đổi chủ động đánh giá Pokémon hiện đang nhận đòn. Đã bổ sung fixture chọn chiêu theo hệ, accuracy, HP, PP và bậc.
+
+Giảm thời gian khóa thao tác sau lượt từ `450 ms` xuống `325 ms`. Wild bắt đầu phản công sau dùng vật phẩm hoặc đổi chủ động sau `400 ms` thay vì `600 ms`, rồi áp dụng khóa sau lượt như bình thường. Thay bắt buộc sau faint vẫn mở lượt mới ngay sau khi chọn Pokémon. Thời gian chạy thoát và luồng xác nhận Capture giữ cấu hình hiện có.
+
+Server cộng thêm `max(0, 11 − cấp wild)` vàng vào quỹ thắng trận hiện tại và dùng tỷ lệ rơi đồ `min(65, 25 + floor((cấp wild − 1) / 2))%`. Thắng wild cấp 1 nhận `20–25` vàng, tỷ lệ rơi `25%`. Cấp 5 nhận `56–81` vàng, tỷ lệ rơi `27%`. Kho vật phẩm, tỷ lệ hiếm sau khi đã rơi, EXP và quy tắc chỉ cấp thưởng khi thắng giữ cấu hình hiện tại. Retry dùng chứng từ Economy đã ghi, kể cả chứng từ từ trước đợt cân bằng.
+
+Đã cập nhật fixture thời gian và biên vàng/rơi đồ. Người dùng xác nhận đã tự kiểm thử và nghiệm thu lát 4 cùng lát 3B. Các fixture cập nhật ở hai lát này chưa được chạy lại trong phiên triển khai.
+
 ### 7.4 Capture
 
 **Mốc PE-001B.** Đoạn mô tả sau là trạng thái client trước PE-001C.
