@@ -4,6 +4,7 @@ const { disconnectAllSocketsForUser } = require("../socket/activeSockets");
 const ItemCatalog = require("../../public/js/engine/ui/itemCatalog");
 const itemCatalogService = require("./itemCatalogService");
 const pokemonCatalogService = require("./pokemonCatalogService");
+const { normalizeRewardCode, validateCodeReward } = require("./economyService");
 
 /**
  * Chuẩn hóa và làm sạch dữ liệu hồ sơ người chơi (Sanitization)
@@ -510,7 +511,66 @@ async function getOverviewDashboard() {
     };
 }
 
+function rewardCodeAdminError(message, code = "INVALID_REWARD_CODE_CONFIG", statusCode = 400) {
+    return Object.assign(new Error(message), { code, statusCode });
+}
+
+async function listRewardCodes(after, db = firebaseConfig.getFirestore()) {
+    let query = db.collection("rewardCodes").orderBy("__name__");
+    if (after !== undefined) query = query.startAfter(normalizeRewardCode(after));
+    const { docs } = await query.limit(51).get();
+    const codes = docs.slice(0, 50).map((doc) => ({ code: doc.id, ...doc.data() }));
+    return { codes, nextCursor: docs.length > 50 ? codes[49].code : null };
+}
+
+async function createRewardCode(payload, db = firebaseConfig.getFirestore()) {
+    const fields = ["code", "gold", "items", "expiresAt", "maxRedemptions"];
+    if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+        Object.keys(payload).some((key) => !fields.includes(key))) {
+        throw rewardCodeAdminError("Reward code configuration is invalid.");
+    }
+    const code = normalizeRewardCode(payload.code);
+    const { gold = 0, items = {}, expiresAt = null, maxRedemptions = null } = payload;
+    validateCodeReward(gold, items);
+    const expiryMs = typeof expiresAt === "string" ? Date.parse(expiresAt) : NaN;
+    if (expiresAt !== null && (!Number.isFinite(expiryMs) ||
+        new Date(expiryMs).toISOString() !== expiresAt || expiryMs <= Date.now())) {
+        throw rewardCodeAdminError("Expiry must be a future UTC ISO timestamp with milliseconds.");
+    }
+    if (maxRedemptions !== null && (!Number.isSafeInteger(maxRedemptions) || maxRedemptions < 1)) {
+        throw rewardCodeAdminError("Maximum redemptions must be a positive integer.");
+    }
+    const entry = { gold, items, expiresAt, maxRedemptions, active: true, redeemedCount: 0 };
+    try {
+        await db.collection("rewardCodes").doc(code).create(entry);
+    } catch (error) {
+        if (error.code === 6) throw rewardCodeAdminError("Reward code already exists.", "REWARD_CODE_EXISTS", 409);
+        throw error;
+    }
+    return { code, ...entry };
+}
+
+async function setRewardCodeStatus(value, payload, db = firebaseConfig.getFirestore()) {
+    const code = normalizeRewardCode(value);
+    if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+        Object.keys(payload).length !== 1 || !Object.hasOwn(payload, "active") ||
+        typeof payload.active !== "boolean") {
+        throw rewardCodeAdminError("Only a boolean active field is accepted.");
+    }
+    const { active } = payload;
+    try {
+        await db.collection("rewardCodes").doc(code).update({ active });
+    } catch (error) {
+        if (error.code === 5) throw rewardCodeAdminError("Reward code was not found.", "REWARD_CODE_NOT_FOUND", 404);
+        throw error;
+    }
+    return { code, active };
+}
+
 module.exports = {
+    listRewardCodes,
+    createRewardCode,
+    setRewardCodeStatus,
     sanitizePlayer,
     getAdminProfile,
     getPokemonCatalog,

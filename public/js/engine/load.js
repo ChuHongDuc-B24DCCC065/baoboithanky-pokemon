@@ -9,9 +9,10 @@ Game.prototype.loadItemCatalog = function () {
 
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timeoutId = controller ? setTimeout(function () { controller.abort(); }, 10000) : null;
+    const uid = this.savedData && this.savedData.userId;
     return fetch("/api/economy/item-catalog", {
         method: "GET",
-        headers: { "Accept": "application/json" },
+        headers: Object.assign({ "Accept": "application/json" }, uid ? { "X-Expected-Uid": uid } : {}),
         credentials: "same-origin",
         signal: controller ? controller.signal : undefined
     }).then(function (response) {
@@ -31,7 +32,9 @@ Game.prototype.loadItemCatalog = function () {
                     type: "ITEM_CATALOG_LOAD_ERROR",
                     status: response.status,
                     technicalDetail: "Invalid or unavailable /api/economy/item-catalog response",
-                    userMessage: "Không thể tải catalog vật phẩm mới nhất. Game chưa được mở để tránh dùng giá vật phẩm cũ. Vui lòng thử tải lại."
+                    userMessage: payload && payload.code === "EXPECTED_UID_MISMATCH"
+                        ? "Tài khoản đã thay đổi. Vui lòng tải lại trang để đồng bộ đúng người chơi."
+                        : "Không thể tải catalog vật phẩm mới nhất. Game chưa được mở để tránh dùng giá vật phẩm cũ. Vui lòng thử tải lại."
                 };
             }
             return true;
@@ -362,6 +365,7 @@ Game.prototype.migrateLegacyInventory = function () {
         const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
         const timeoutId = controller ? setTimeout(function () { controller.abort(); }, 10000) : null;
         const requestOptions = Object.assign({}, options || {}, {
+            headers: Object.assign({}, options && options.headers, { "X-Expected-Uid": uid }),
             credentials: "same-origin",
             signal: controller ? controller.signal : undefined
         });
@@ -381,7 +385,9 @@ Game.prototype.migrateLegacyInventory = function () {
                     if (!response.ok || !payload || payload.success !== true || !payload.data) {
                         const serverMessage = payload && payload.message;
                         throw migrationError(
-                            "Không thể đồng bộ Inventory với máy chủ. Dữ liệu legacy vẫn được giữ nguyên; vui lòng thử tải lại.",
+                            payload && payload.code === "EXPECTED_UID_MISMATCH"
+                                ? "Tài khoản đã thay đổi. Vui lòng tải lại trang để đồng bộ đúng người chơi."
+                                : "Không thể đồng bộ Inventory với máy chủ. Dữ liệu legacy vẫn được giữ nguyên; vui lòng thử tải lại.",
                             "HTTP " + response.status + " from " + url + (serverMessage ? ": " + serverMessage : ""),
                             response.status
                         );
@@ -512,6 +518,7 @@ Game.prototype.migrateLegacyParty = function () {
         const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
         const timeoutId = controller ? setTimeout(function () { controller.abort(); }, 10000) : null;
         return fetch(url, Object.assign({}, options || {}, {
+            headers: Object.assign({}, options && options.headers, { "X-Expected-Uid": uid }),
             credentials: "same-origin",
             signal: controller ? controller.signal : undefined
         })).then(function (response) {
@@ -523,7 +530,9 @@ Game.prototype.migrateLegacyParty = function () {
                 }
                 if (!response.ok || !payload || payload.success !== true || !payload.data) {
                     throw partyError(
-                        "Không thể đồng bộ Party với máy chủ. Dữ liệu Party cũ vẫn được giữ nguyên; vui lòng thử tải lại.",
+                        payload && payload.code === "EXPECTED_UID_MISMATCH"
+                            ? "Tài khoản đã thay đổi. Vui lòng tải lại trang để đồng bộ đúng người chơi."
+                            : "Không thể đồng bộ Party với máy chủ. Dữ liệu Party cũ vẫn được giữ nguyên; vui lòng thử tải lại.",
                         "HTTP " + response.status + " from " + url + (payload && payload.code ? ": " + payload.code : ""),
                         response.status
                     );

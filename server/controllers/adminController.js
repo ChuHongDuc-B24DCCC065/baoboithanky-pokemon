@@ -258,7 +258,36 @@ const updateItemCatalogEntry = async (req, res) => {
     }
 };
 
+async function sendRewardCodeResult(res, status, operation) {
+    try {
+        return res.status(status).json({ success: true, data: await operation() });
+    } catch (error) {
+        const statusCode = error.statusCode || 500;
+        if (statusCode >= 500) console.error("[Admin Reward Codes Error]:", error.message);
+        return res.status(statusCode).json({
+            success: false,
+            message: statusCode < 500 ? error.message : "Không thể xử lý mã thưởng.",
+            code: statusCode < 500 ? error.code : "INTERNAL_ERROR"
+        });
+    }
+}
+
+function listRewardCodes(req, res) {
+    return sendRewardCodeResult(res, 200, () => adminService.listRewardCodes(req.query.after));
+}
+
+function createRewardCode(req, res) {
+    return sendRewardCodeResult(res, 201, () => adminService.createRewardCode(req.body));
+}
+
+function setRewardCodeStatus(req, res) {
+    return sendRewardCodeResult(res, 200, () => adminService.setRewardCodeStatus(req.params.code, req.body));
+}
+
 module.exports = {
+    listRewardCodes,
+    createRewardCode,
+    setRewardCodeStatus,
     getMe,
     getOverview,
     getPlayers,

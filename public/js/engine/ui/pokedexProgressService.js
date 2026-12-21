@@ -34,8 +34,8 @@
     };
 
     PokedexProgressService.prototype.loadFromStorage = function () {
-        if (typeof localStorage === "undefined") return;
         try {
+            if (typeof localStorage === "undefined") return;
             const raw = localStorage.getItem(this.storageKey);
             if (raw) {
                 const parsed = JSON.parse(raw);
@@ -49,8 +49,8 @@
     };
 
     PokedexProgressService.prototype.saveToStorage = function () {
-        if (typeof localStorage === "undefined") return;
         try {
+            if (typeof localStorage === "undefined") return;
             localStorage.setItem(this.storageKey, JSON.stringify(this._progressMap));
         } catch (err) {
             console.warn("[PokedexProgressService] Failed to save progress to storage:", err);
@@ -58,8 +58,8 @@
     };
 
     PokedexProgressService.prototype.loadPendingFromStorage = function () {
-        if (typeof localStorage === "undefined") return;
         try {
+            if (typeof localStorage === "undefined") return;
             const raw = localStorage.getItem(this.pendingStorageKey);
             const parsed = raw ? JSON.parse(raw) : null;
             if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) this._pendingMap = parsed;
@@ -69,8 +69,8 @@
     };
 
     PokedexProgressService.prototype.savePendingToStorage = function () {
-        if (typeof localStorage === "undefined") return;
         try {
+            if (typeof localStorage === "undefined") return;
             if (Object.keys(this._pendingMap).length) {
                 localStorage.setItem(this.pendingStorageKey, JSON.stringify(this._pendingMap));
             } else {
@@ -124,17 +124,22 @@
         return merged;
     };
 
-    PokedexProgressService.prototype._fetchJson = async function (url, options) {
+    PokedexProgressService.prototype._fetchJson = async function (url, options, expectedUid) {
         if (typeof fetch !== "function") throw new Error("Fetch is unavailable.");
+        const requestUid = expectedUid === undefined ? this.userId : expectedUid;
+        const headers = { ...(options && options.headers) };
+        // Background sync may also contain pending entries from capture recovery.
+        if (requestUid && requestUid !== "guest") headers["X-Expected-Uid"] = requestUid;
         const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
         const timeoutId = controller ? setTimeout(function () { controller.abort(); }, 10000) : null;
         try {
             const response = await fetch(url, Object.assign({}, options || {}, {
+                headers,
                 credentials: "same-origin",
                 signal: controller ? controller.signal : undefined
             }));
             const body = await response.json().catch(function () { return null; });
-            if (response.status === 401 && typeof window !== "undefined") window.location.href = "/login";
+            if (response.status === 401 && expectedUid === undefined && typeof window !== "undefined") window.location.href = "/login";
             if (!response.ok || !body || body.success !== true) {
                 const error = new Error(body && body.message || "Pokédex request failed.");
                 error.status = response.status;
@@ -147,20 +152,19 @@
         }
     };
 
-    PokedexProgressService.prototype._postEntries = async function (entries) {
-        const response = await this._fetchJson("/api/auth/csrf-token");
+    PokedexProgressService.prototype._postEntries = async function (entries, expectedUid) {
+        const response = await this._fetchJson("/api/auth/csrf-token", undefined, expectedUid);
         const token = response.data && response.data.csrfToken || response.csrfToken;
         if (typeof token !== "string" || !token) throw new Error("CSRF token is unavailable.");
         return this._fetchJson("/api/pokedex/merge", {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
             body: JSON.stringify({ entries })
-        });
+        }, expectedUid);
     };
 
     PokedexProgressService.prototype._markPending = function (entries) {
-        const normalized = this._getValidEntries(entries);
-        Object.keys(normalized).forEach((id) => { this._pendingMap[id] = normalized[id]; });
+        this._pendingMap = this._mergeEntries(this._pendingMap, entries);
         this.savePendingToStorage();
     };
 
@@ -277,6 +281,39 @@
         this._progressMap[id] = { seen: true, caught: true };
         this.saveToStorage();
         this._sendEntriesInBackground({ [id]: this._progressMap[id] });
+    };
+
+    PokedexProgressService.prototype.confirmCaughtFromReceipt = async function (receipt, expectedUid) {
+        if (!expectedUid || expectedUid === "guest" || expectedUid !== this.userId) {
+            return { success: false, code: "EXPECTED_UID_MISMATCH", status: 409, message: "Phiên đăng nhập không khớp với chủ lượt bắt." };
+        }
+        const id = this._normalizeId(receipt && receipt.speciesId);
+        if (!receipt || typeof receipt.captureId !== "string" || !receipt.captureId ||
+            typeof receipt.instanceId !== "string" || !receipt.instanceId ||
+            !Number.isSafeInteger(receipt.committedRevision) || receipt.committedRevision < 1 || !this._isValidId(id)) {
+            return { success: false, code: "INVALID_CAPTURE_RECEIPT", message: "Không thể xác nhận Pokémon đã bắt trong Pokédex." };
+        }
+
+        const entries = { [id]: { seen: true, caught: true } };
+        try {
+            // Local Caught can come from an earlier unconfirmed write. Require server confirmation.
+            const response = await this._postEntries(entries, expectedUid);
+            if (expectedUid !== this.userId) {
+                return { success: false, code: "EXPECTED_UID_MISMATCH", status: 409, message: "Phiên đăng nhập không khớp với chủ lượt bắt." };
+            }
+            const stored = this._getValidEntries(response.data && response.data.entries);
+            if (!stored[id] || !stored[id].caught) {
+                this._markPending(entries);
+                return { success: false, code: "POKEDEX_UNCONFIRMED", message: "Máy chủ chưa xác nhận cập nhật Pokédex." };
+            }
+            this._progressMap = this._mergeEntries(this._progressMap, stored);
+            this._clearSyncedPending(stored);
+            this.saveToStorage();
+            return { success: true };
+        } catch (error) {
+            if (expectedUid === this.userId) this._markPending(entries);
+            return { success: false, code: error.code || null, status: error.status, message: error.message };
+        }
     };
 
     /**

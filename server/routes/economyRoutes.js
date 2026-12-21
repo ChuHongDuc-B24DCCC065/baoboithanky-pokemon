@@ -15,5 +15,6 @@ router.post("/buy-item", requireAuth, csrfProtection, economyController.buyShopI
 router.post("/sell-item", requireAuth, csrfProtection, economyController.sellShopItem);
 router.post("/battle-reward", requireAuth, csrfProtection, economyController.awardBattleReward);
 router.post("/capture-ball", requireAuth, csrfProtection, economyController.resolveCaptureBall);
+router.post("/redeem-code", requireAuth, csrfProtection, economyController.redeemRewardCode);
 
 module.exports = router;

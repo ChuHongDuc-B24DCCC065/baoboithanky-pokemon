@@ -14,7 +14,13 @@ const adminRoutes = require("./server/routes/adminRoutes");
 const economyRoutes = require("./server/routes/economyRoutes");
 const pokemonPartyRoutes = require("./server/routes/pokemonPartyRoutes");
 const pokedexRoutes = require("./server/routes/pokedexRoutes");
-const { requireAuth, requireGuest } = require("./server/middleware/authMiddleware");
+const {
+    EXPECTED_UID_PATHS,
+    identifySession,
+    requireExpectedUid,
+    requireAuth,
+    requireGuest
+} = require("./server/middleware/authMiddleware");
 const { ensureCsrfCookie, extractCookie } = require("./server/middleware/csrfMiddleware");
 const { registerSocket, unregisterSocket } = require("./server/socket/activeSockets");
 const { verifySessionCookie } = require("./server/services/firebaseAuthService");
@@ -140,42 +146,7 @@ const startServer = async () => {
 
         // 2. Nhận diện sớm Firebase Session Cookie cho các HTTP request
         // Giúp ensureCsrfCookie nhận biết chính xác trạng thái đã đăng nhập (scope = UID)
-        app.use(async (req, res, next) => {
-            const sessionCookie = extractCookie(req, "poke.sid");
-            if (!sessionCookie) {
-                req.user = null;
-                return next();
-            }
-
-            try {
-                const decoded = await verifySessionCookie(sessionCookie, true);
-                req.user = {
-                    uid: decoded.uid,
-                    id: decoded.uid
-                };
-            } catch (err) {
-                const isInfra = err && (
-                    err.code === "ECONNREFUSED" ||
-                    err.code === "ETIMEDOUT" ||
-                    err.code === "ENOTFOUND" ||
-                    err.code === "auth/internal-error"
-                );
-
-                if (isInfra) {
-                    req.user = undefined;
-                    req.authFailure = { type: "INFRASTRUCTURE_ERROR", code: err.code };
-                } else {
-                    res.clearCookie("poke.sid", {
-                        path: "/",
-                        httpOnly: true,
-                        secure: process.env.NODE_ENV === "production",
-                        sameSite: "lax"
-                    });
-                    req.user = null;
-                }
-            }
-            return next();
-        });
+        app.use(identifySession);
 
         // 3. Cấu hình Socket.IO Handshake Authentication Middleware (Thuần Firebase Session Cookie)
         io.use(async (socket, next) => {
@@ -217,6 +188,7 @@ const startServer = async () => {
         });
 
         // 4. Tự động cấp phát hoặc làm mới CSRF Cookie cho các yêu cầu
+        app.use(EXPECTED_UID_PATHS, requireExpectedUid);
         app.use(ensureCsrfCookie);
 
         // 5. Gắn Auth API routes

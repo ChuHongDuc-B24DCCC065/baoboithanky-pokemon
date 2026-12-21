@@ -375,7 +375,7 @@ Game.prototype.loadSpeciesCatalog = function () {
     const timeoutId = controller ? setTimeout(function () { controller.abort(); }, 10000) : null;
     return fetch("/api/economy/pokemon-catalog", {
         method: "GET",
-        headers: { "Accept": "application/json" },
+        headers: { "Accept": "application/json", "X-Expected-Uid": this.savedData.userId },
         credentials: "same-origin",
         signal: controller ? controller.signal : undefined
     })
@@ -385,6 +385,9 @@ Game.prototype.loadSpeciesCatalog = function () {
                 if (res.status === 401) {
                     window.location.href = "/login";
                     throw { type: "POKEMON_CATALOG_LOAD_ERROR", status: 401, userMessage: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tải dữ liệu Pokémon mới nhất." };
+                }
+                if (payload?.code === "EXPECTED_UID_MISMATCH") {
+                    throw { type: "POKEMON_CATALOG_LOAD_ERROR", status: 409, userMessage: "Tài khoản đã thay đổi. Hãy tải lại game để tiếp tục." };
                 }
                 const moveCatalogFailure = payload && typeof payload.code === "string" && payload.code.indexOf("POKEMON_MOVE_CATALOG_") === 0;
                 if (moveCatalogFailure) {
@@ -659,7 +662,7 @@ Game.prototype.setupInteractionListener = function () {
     document.addEventListener("keydown", function (e) {
         if (e.keyCode === 32 || e.keyCode === 13) {
             const target = e.target;
-            if (target && (target.id === "btn-logout" || (target.closest && target.closest("#btn-logout"))))
+            if (target?.closest?.("#btn-logout, [data-capture-recovery-action]"))
                 return;
 
             e.preventDefault();
@@ -711,12 +714,26 @@ Game.prototype.$release = function () {
             });
         }
         this.pokemonPartyService = (typeof PokePokemonPartyService !== "undefined")
-            ? new PokePokemonPartyService(this, this.pokedexProgressService, userId, this.speciesCatalog, this.partySnapshot)
+            ? new PokePokemonPartyService(this, this.pokedexProgressService, userId, this.speciesCatalog, this.partySnapshot, {
+                deferLegacyMoves: typeof PokeCaptureRecoveryService !== "undefined" && userId !== "guest"
+            })
             : null;
+        if (typeof PokeCaptureRecoveryService !== "undefined" && this.pokemonPartyService && userId !== "guest") {
+            this.captureRecovery = new PokeCaptureRecoveryService({
+                userId,
+                partyService: this.pokemonPartyService,
+                inventoryService: this.inventoryService,
+                progressService: this.pokedexProgressService,
+                isCurrentSession: () => this.savedData?.userId === userId
+            });
+        }
         this.pokemonUI = new PokePokemonUI(this, this.modalManager);
         this.pokedexUI = new PokePokedexUI(this, this.modalManager, this.pokedexProgressService);
         this.starterSelectionUI = (typeof PokeStarterSelectionUI !== "undefined") ? new PokeStarterSelectionUI(this, this.modalManager, this.pokemonPartyService, this.pokedexProgressService) : null;
-        this.miniBattleUI = (typeof PokeMiniBattleUI !== "undefined") ? new PokeMiniBattleUI(this, this.pokemonPartyService, this.pokedexProgressService, this.inventoryService) : null;
+        this.miniBattleUI = (typeof PokeMiniBattleUI !== "undefined") ? new PokeMiniBattleUI(
+            this, this.pokemonPartyService, this.pokedexProgressService, this.inventoryService, this.captureRecovery
+        ) : null;
+        if (this.captureRecovery) this.setupCaptureRecoveryNotice();
         this.encounterCooldown = 5;
         if (!Array.isArray(this.speciesCatalog)) this.speciesCatalog = [];
         if (!this.speciesCatalogPromise) {
@@ -725,6 +742,74 @@ Game.prototype.$release = function () {
     }
 
     setInterval(() => this.update(), 1000 / 30);
+};
+
+Game.prototype.hasBlockingCapture = function () {
+    try {
+        return Boolean(this.captureRecovery?.hasBlockingPending());
+    } catch (_) {
+        // If storage is unavailable, the coordinator refuses new Capture writes.
+        return false;
+    }
+};
+
+Game.prototype.setupCaptureRecoveryNotice = function () {
+    const panel = document.createElement("div");
+    const status = document.createElement("span");
+    const retry = document.createElement("button");
+    panel.hidden = true;
+    panel.setAttribute("role", "status");
+    retry.type = "button";
+    retry.setAttribute("data-capture-recovery-action", "");
+    retry.textContent = "Thử lại";
+    panel.append(status, retry);
+    (document.getElementById("trainer-hud") || document.body).appendChild(panel);
+    this.captureRecoveryNotice = { panel, status, retry };
+
+    const resume = async (allowConsume) => {
+        if (this.state === "BATTLE" || this.captureRecovery.inFlight) return;
+        retry.disabled = true;
+        try {
+            const result = await this.captureRecovery.resume({ allowConsume });
+            this.updateCaptureRecoveryNotice(result);
+        } finally {
+            retry.disabled = false;
+        }
+    };
+    retry.addEventListener("click", () => resume(true));
+    const pendingPrefix = "poke_proto_" + encodeURIComponent(this.captureRecovery.userId) + "_capture_";
+    window.addEventListener("storage", (event) => {
+        if ((event.key === null || event.key.startsWith(pendingPrefix)) &&
+            this.state !== "BATTLE" && !this.captureRecovery.inFlight) {
+            this.pokemonPartyService.setCapturePending(this.hasBlockingCapture());
+            this.updateCaptureRecoveryNotice();
+        }
+    });
+    this.pokemonPartyService.setCapturePending(this.hasBlockingCapture());
+    this.updateCaptureRecoveryNotice();
+    if (!panel.hidden) resume(false);
+};
+
+Game.prototype.updateCaptureRecoveryNotice = function (result) {
+    if (!this.captureRecoveryNotice || this.captureRecovery.userId !== this.savedData?.userId) return;
+    const { panel, status, retry } = this.captureRecoveryNotice;
+    let hasPending = false;
+    try {
+        hasPending = this.captureRecovery.listPending().length > 0;
+    } catch (_) {
+        // Capture checks storage again before a new throw. Ordinary gameplay remains available.
+    }
+    const endMessages = {
+        acquired: "Đã đồng bộ Pokémon vừa bắt.",
+        missed: "Lượt ném đã kết thúc. Pokémon thoát khỏi bóng.",
+        refunded: "Poké Ball đã được hoàn lại."
+    };
+    panel.hidden = this.state === "BATTLE" || (!hasPending && !endMessages[result?.status]);
+    retry.hidden = !hasPending;
+    retry.textContent = result?.status === "awaiting_confirmation" ? "Tiếp tục lượt đã lưu" : "Thử lại";
+    status.textContent = result?.message || (hasPending
+        ? "Lượt bắt Pokémon còn chờ đồng bộ. "
+        : endMessages[result?.status] || "");
 };
 
 // ===========================================================================

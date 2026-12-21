@@ -197,7 +197,8 @@ Tất cả path dưới đây lấy từ routers mount trong app.js. Các mutati
 | POST | /api/economy/battle-reward | Auth + CSRF | Battle reward |
 | POST | /api/economy/capture-ball | Auth + CSRF | Consume/refund ball theo captureId/action |
 | GET | /api/party/ | Auth | Party snapshot |
-| POST | /api/party/mutation | Auth + CSRF | Party update |
+| GET | /api/party/capture/:captureId | Auth | Trạng thái lượt bắt và receipt theo UID session |
+| POST | /api/party/mutation | Auth + CSRF | Party update hoặc nhận Pokémon theo captureId |
 | POST | /api/party/migration | Auth + CSRF | Legacy Party migration |
 | GET | /api/admin/me, /overview, /pokemon, /items, /players, /players/:uid | Admin | Admin identity, dashboard, catalogs, players |
 | PATCH | /api/admin/pokemon/:speciesId, /items/:itemId, /players/:uid/status | Admin + Origin + CSRF | Admin update |
@@ -304,9 +305,37 @@ Guide dialogue mở starter UI → client tạo instance → Party client POST m
 
 Overworld interaction kiểm tra tile kế bên → tìm record/config/species → tạo wild PokemonInstance → MiniBattleUI startBattle → markSeen local. Không có bước random step/grass encounter trong path này.
 
+**Fixture hành vi lượt.** `node server/tests/test_battle_turn.js` chạy MiniBattleUI và Pokémon instance thật trong Node với catalog ORAS thử nghiệm, RNG cố định và timer giả. Fixture kiểm tra Speed và đồng tốc, accuracy, tiêu PP, damage physical/special và STAB, chọn chiêu wild và fallback, knockout, khóa lượt và callback cũ. Kết quả được đối chiếu qua HP, PP, thứ tự và trạng thái, độc lập với câu chữ giao diện.
+
+Hai lệnh hồi quy là `node server/tests/test_mini_battle_economy.js` và `node server/tests/test_pokemon_party_client_integration.js`. Chúng kiểm tra reward, lưu Party, Capture recovery và receipt. Ba script chạy cục bộ bằng Node. Kiểm chứng hai tab thật và dữ liệu Firestore thuộc mốc PE-001D.
+
+**Battle lát 2 — tương khắc ORAS.** Mini Battle dùng bảng 18 hệ Gen VI cho các chiêu Physical và Special có sát thương. Với hệ kép, nhân hệ số của từng hệ phòng thủ phân biệt. Một hệ miễn nhiễm đưa tích về 0. Hệ phòng thủ thiếu hoặc ngoài bảng có hệ số trung tính.
+
+Chiêu hợp lệ tiêu một PP, sau đó kiểm tra miễn nhiễm trước độ chính xác. Miễn nhiễm giữ nguyên HP, bỏ qua RNG độ chính xác và biến thiên sát thương. Với hệ số dương, nhân tương khắc vào công thức trước khi làm tròn, giữ STAB `1,5×` một lần và sàn `1 HP`. Cả lượt thường và wild phản công sau khi dùng vật phẩm đều hiển thị kết quả tương khắc. Đòn fallback của wild giữ công thức riêng. Công thức Capture vẫn tính trên tỷ lệ HP hiện tại. Ability, hiệu ứng sân và chiêu có ngoại lệ theo hệ nằm ngoài lát 2.
+
+**Checkpoint Battle lát 2 — chờ review.** Ba script Node trong mục này và `git diff --check` đều trả exit code `0`. Fixture mới kiểm tra 324 lượt tra cặp hệ, các mốc Gen VI, hệ kép, thứ tự PP/miễn nhiễm/accuracy, HP và thông báo ở hai đường xử lý. Thứ tự nạp script và biến toàn cục được kiểm tra trong Node VM. Xác minh trên trình duyệt thật chưa nằm trong đợt chạy này. Khi rollback, gỡ module tương khắc cùng thẻ nạp và hoàn nguyên các thay đổi lát 2 trong Mini Battle, fixture và tài liệu. Giữ phần fixture lát 1 và các thay đổi đã có từ PE-001B/C.
+
 ### 7.4 Capture
 
-Client kiểm tra HP/Party capacity/ball quantity → Economy API consume → client tính random roll → nếu thành công Party API add instance → markCaught local sau server success. Party failure có nhánh refund. Capture probability/result chưa được server-authoritative.
+**Mốc PE-001B.** Đoạn mô tả sau là trạng thái client trước PE-001C.
+
+Client hiện tại kiểm tra HP, chỗ trống trong Party và số bóng, gọi Economy consume, tự roll, rồi dùng Party mutation thông thường để thêm Pokémon. Luồng này vẫn hoạt động theo contract cũ và chưa được nối với cơ chế đối soát PE-001B.
+
+PE-001B thêm nhánh Capture cho `POST /api/party/mutation`. Request gửi `captureId`, `expectedRevision`, `pokemon`, `activePokemonId` và `starterChosen`. Body chứa cả `captureId` và `operationId` bị từ chối. Server suy ra Party operation ID `capture:<captureId>` và dùng UID từ session cho cả Party operation lẫn Economy attempt. Fingerprint dựa trên payload Capture với các khóa đối tượng được sắp xếp và thứ tự mảng được giữ nguyên. Retry cùng payload lấy lại receipt mà không đọc lại catalog hoặc tăng revision.
+
+Transaction Party yêu cầu attempt đang `consumed` và danh sách Pokémon giữ nguyên các cặp instance/species hiện có theo thứ tự, rồi nối đúng một instance mới. Attempt đã hoàn bị từ chối với `CAPTURE_ALREADY_REFUNDED`. Transaction refund đọc Party operation tương ứng và từ chối với `CAPTURE_ALREADY_ACQUIRED` nếu receipt đã commit. Hai transaction dùng lại `captureAttempts` và `pokemonParty/operations` với các trường Firestore hiện có.
+
+Capture POST trả `data: { receipt, alreadyProcessed }`. `GET /api/party/capture/:captureId` trả `data: { captureId, status, receipt }`, với `status` là `acquired`, `consumed` hoặc `refunded`. `consumed` chỉ cho biết đã trừ bóng và chưa thấy Party operation tại lần đọc. Một mutation vẫn có thể đang xử lý. Receipt có `captureId`, `instanceId`, `speciesId` và `committedRevision`, trích từ operation đã commit. Dùng `GET /api/party` để lấy Party hiện hành, kể cả khi Pokémon trong receipt đã được release. Xác suất bắt và phục hồi phía trình duyệt nằm ngoài PE-001B.
+
+PE-001C-0 hỗ trợ header tùy chọn `X-Expected-Uid` trên `/api/auth/me`, `/api/auth/csrf-token` và các nhóm API Economy, Party, Pokédex. Sau khi xác minh session cookie, server đối chiếu header với UID đã xác thực trước khi làm mới CSRF cookie và trước khi route có thể truy cập dữ liệu gameplay. Header sai định dạng hoặc lặp trả `400 INVALID_EXPECTED_UID`. UID khác nhau trả `409 EXPECTED_UID_MISMATCH`. Phiên thiếu hoặc không hợp lệ trả `401 UNAUTHORIZED`. Lỗi hạ tầng xác thực đã nhận diện trả `503 AUTH_UNAVAILABLE`. Request có header nhận `Cache-Control: no-store`. Request thiếu header vẫn dùng contract hiện tại.
+
+Client recovery dùng UID bất biến của bản ghi pending cho cả lượt đọc CSRF, receipt, snapshot và các mutation, kể cả retry sau đổi phiên. Header là điều kiện đối chiếu. Server lấy UID từ session, đồng thời giữ kiểm tra auth và CSRF của các route. Bootstrap Economy/Party và migration cũng gắn UID nhận được từ `/api/auth/me`. Nếu UID lệch, client giữ pending của tài khoản ban đầu và dừng áp dụng kết quả vào giao diện của tài khoản đang mở.
+
+**Client PE-001C.** Nhánh bắt Pokémon bây giờ dùng Capture API. Starter và mutation Party thông thường tiếp tục dùng contract riêng của chúng. Client lưu lượt ném theo UID và capture ID trong `localStorage`. Kết quả roll và payload Party được cố định trước khi consume. Client dùng Web Locks theo UID để tránh hai tab xử lý đồng thời cùng hàng đợi. Trình duyệt thiếu storage hoặc Web Locks sẽ báo lỗi khi bắt đầu Capture. Những hành động thông thường vẫn dùng luồng hiện tại.
+
+Sau timeout hoặc reload, client tra trạng thái theo ID đã lưu. GET 404 không xác nhận thất bại. Nếu chưa rõ kết quả consume, người chơi có thể yêu cầu tiếp tục đúng lượt, kể cả khi cache báo hết bóng. Khi Party trả revision conflict xác định, client tra receipt trước khi lưu ý định refund rồi yêu cầu hoàn bóng bằng cùng ID. Một receipt `acquired` chuyển lượt sang đồng bộ Party hiện hành và Pokédex. Client không gửi lại roster hoặc yêu cầu refund sau khi đã xác nhận receipt. Nếu chỉ còn Pokédex chưa xác nhận, người chơi có thể tiếp tục chơi và thử merge lại từ lượt đã lưu.
+
+Trong cùng battle, client kết thúc Capture sau khi đồng bộ snapshot hiện hành, bỏ qua lần ghi Party cuối trận dành cho các kết quả khác. Sau reload, HUD phục hồi bằng ID đã lưu và không dựng lại trận cũ. Test client mô phỏng reload, đổi UID, mất phản hồi và tranh khóa. Xác minh hai tab thật trên Firebase Emulator thuộc PE-001D.
 
 ### 7.5 EXP và level-up
 
@@ -371,6 +400,18 @@ sequenceDiagram
 | Data catalog | 151 base + 13 Mega; 445 moves; ORAS | learnsets.gen1.json misleading filename |
 
 Project tests nằm trong server/tests; test tồn tại không đồng nghĩa pass. Không chạy test/build/emulator/server trong lần cập nhật.
+
+### 9.1 API mã thưởng
+
+Admin tạo mã với `POST /api/admin/reward-codes`. Body gồm `code` và ít nhất một phần thưởng trong `gold` hoặc `items`. `items` ánh xạ ID vật phẩm sang số lượng nguyên dương. Có thể thêm `maxRedemptions` là số nguyên dương và `expiresAt` là thời điểm UTC ISO có mili giây, như `2030-01-01T00:00:00.000Z`. Bỏ qua hai trường này hoặc gửi `null` để dùng mã không giới hạn tương ứng. Mã được chuẩn hóa thành chữ hoa, bỏ khoảng trắng hai đầu và có 3–40 ký tự ASCII gồm chữ cái, chữ số hoặc dấu gạch ngang. Ký tự đầu là chữ cái hoặc chữ số.
+
+`GET /api/admin/reward-codes` trả tối đa 50 mã, với `nextCursor` để gửi vào query `after` ở trang kế tiếp. `PATCH /api/admin/reward-codes/:code/status` nhận duy nhất trường boolean `active`. Gửi `false` để tắt hoặc `true` để bật lại. Thao tác chỉ cập nhật `active`. Hạn dùng, tổng lượt nhận, số lượt đã dùng, phần thưởng và chứng từ nhận thưởng tiếp tục có hiệu lực. Để thay phần thưởng, admin tạo mã mới. Các thao tác ghi của admin dùng kiểm tra quyền, origin và CSRF hiện có.
+
+Người chơi gửi `{ "code": "CHAO-MUNG" }` vào `POST /api/economy/redeem-code` bằng phiên đăng nhập và CSRF hợp lệ. Transaction đọc `rewardCodes/{code}`, Economy của UID từ phiên và operation `reward-code:{code}`. Khi đủ điều kiện, transaction cộng vàng và vật phẩm, tăng lượt đã nhận và ghi chứng từ trong cùng lần commit. Response chứa snapshot Economy, `reward` và `alreadyProcessed`. Khi thử lại cùng mã, response trả chứng từ của lần cấp đầu cùng snapshot Economy hiện hành, kể cả sau khi mã bị tắt. Túi đầy hoặc số dư vượt giới hạn làm transaction dừng trước khi ghi.
+
+**Checkpoint mã thưởng — đã nghiệm thu.** Phạm vi gồm quản lý mã trong trang Admin và đổi mã trong Túi đồ. Người dùng đã xác nhận trên giao diện rằng mã hoạt động sau khi bấm **Bật lại** và số lượt đã nhận được giữ nguyên.
+
+Kiểm thử HTTP trên Firebase Auth và Firestore Emulator project `demo-poke-engine` đã PASS cho các ca phân quyền, CSRF, nhận một lần theo UID, tranh lượt cuối, tắt và bật lại mã, giữ nguyên hạn dùng, giới hạn và chứng từ, cùng ca túi đầy. Hai script hồi quy Economy và Capture Expected UID đã PASS ở mốc API ban đầu.
 
 ## 10. Tài liệu liên quan
 

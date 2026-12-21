@@ -150,6 +150,13 @@
                 <button type="button" class="rpg-modal-close-btn" title="Đóng (ESC)">✕</button>
             </div>
             <div class="rpg-modal-body">
+                <form id="rpg-reward-code-form">
+                    <label for="rpg-reward-code">Mã thưởng</label>
+                    <input id="rpg-reward-code" name="code" type="text" maxlength="40"
+                        required autocomplete="off" autocapitalize="characters" spellcheck="false">
+                    <button type="submit" class="rpg-btn-primary">Nhận thưởng</button>
+                    <p id="rpg-reward-code-status" role="status"></p>
+                </form>
                 <!-- Categories Tabs -->
                 <div class="rpg-tabs">
                     <button type="button" class="rpg-tab-btn ${this.selectedCategory === Catalog.CATEGORIES.RECOVERY ? "active" : ""}" data-cat="${Catalog.CATEGORIES.RECOVERY}">
@@ -197,6 +204,15 @@
             });
         }
 
+        const rewardForm = container.querySelector("#rpg-reward-code-form");
+        rewardForm.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+        });
+        rewardForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            this.submitRewardCode(rewardForm);
+        });
+
         // Bind Tab Clicks
         const tabBtns = container.querySelectorAll(".rpg-tab-btn");
         tabBtns.forEach(btn => {
@@ -217,6 +233,47 @@
         this.renderItemDetail(container);
 
         return container;
+    };
+
+    InventoryUI.prototype.submitRewardCode = async function (form) {
+        const input = form.elements.code;
+        const button = form.querySelector("button");
+        const status = form.querySelector("[role='status']");
+        if (button.disabled) return;
+        button.disabled = true;
+        input.readOnly = true;
+        status.textContent = "Đang xác nhận mã thưởng…";
+        try {
+            const result = await this.inventoryService.redeemRewardCode(input.value);
+            if (!result.success) {
+                const messages = {
+                    REWARD_CODE_NOT_FOUND: "Không tìm thấy mã thưởng.",
+                    REWARD_CODE_DISABLED: "Mã thưởng đã được tắt.",
+                    REWARD_CODE_EXPIRED: "Mã thưởng đã hết hạn.",
+                    REWARD_CODE_EXHAUSTED: "Mã thưởng đã hết lượt nhận.",
+                    INVENTORY_LIMIT_EXCEEDED: "Túi đồ vượt giới hạn khi nhận thưởng. Hãy dọn túi rồi thử lại.",
+                    BALANCE_LIMIT_EXCEEDED: "Số dư vàng sẽ vượt giới hạn nếu nhận thưởng.",
+                    EXPECTED_UID_MISMATCH: "Tài khoản đã thay đổi. Hãy tải lại game trước khi thử lại."
+                };
+                status.textContent = result.status === 401 || result.status === 403
+                    ? "Hãy tải lại hoặc đăng nhập lại rồi nhập cùng mã."
+                    : messages[result.code] || (result.status >= 500 || (!result.code && result.status === undefined && result.retriedAfterAmbiguousFailure)
+                        ? "Chưa xác nhận được kết quả. Hãy thử lại cùng mã." : result.message);
+                return;
+            }
+            const reward = result.snapshot.reward;
+            const parts = reward.gold > 0 ? [`${reward.gold.toLocaleString("vi-VN")} vàng`] : [];
+            for (const [id, quantity] of Object.entries(reward.items)) {
+                parts.push(`${quantity} × ${Catalog.getItem(id)?.name || id}`);
+            }
+            status.textContent = (result.alreadyProcessed ? "Mã này đã được ghi nhận. " : "Đã nhận ") + parts.join(", ") + ".";
+            input.value = "";
+        } catch (error) {
+            status.textContent = "Chưa xác nhận được kết quả. Hãy thử lại cùng mã.";
+        } finally {
+            input.readOnly = false;
+            button.disabled = false;
+        }
     };
 
     InventoryUI.prototype.refreshUI = function () {

@@ -7,6 +7,15 @@
     "use strict";
 
     const MAX_PARTY_SIZE = 6;
+    const CAPTURE_ID = /^[A-Za-z0-9_-]{8,100}$/;
+
+    function captureError(code, message, status, snapshot) {
+        const error = new Error(message);
+        error.code = code;
+        error.status = status;
+        error.snapshot = snapshot;
+        return error;
+    }
 
     /**
      * @param {Object} game - Game instance reference
@@ -30,6 +39,7 @@
         this._serverSnapshot = null;
         this._pendingMutation = null;
         this._mutationQueue = Promise.resolve();
+        this._capturePending = Boolean(options && options.deferLegacyMoves);
         this._fetch = options && options.fetch ? options.fetch : (typeof fetch === "function" ? fetch.bind(global) : null);
         this._listeners = [];
         this._passiveRecoveryTimer = null;
@@ -50,7 +60,13 @@
         if (partySnapshot) this.applySnapshot(partySnapshot, false);
         this._lastPersistedRecoveryState = this.getRecoveryStateSnapshot();
         this.startPassiveRecovery();
-        if (this._legacyMovesNeedSync && this.isReady) {
+        this._syncLegacyMovesIfReady();
+    };
+
+    PokemonPartyService.MAX_PARTY_SIZE = MAX_PARTY_SIZE;
+
+    PokemonPartyService.prototype._syncLegacyMovesIfReady = function () {
+        if (this._legacyMovesNeedSync && this.isReady && !this._capturePending) {
             // Persist move initialization for old Firestore snapshots once they're restored locally.
             this._serverSnapshot.pokemon = this._legacySnapshotPokemon.map((data) => data && { ...data });
             this.syncCurrentParty().then((result) => {
@@ -68,7 +84,11 @@
         }
     };
 
-    PokemonPartyService.MAX_PARTY_SIZE = MAX_PARTY_SIZE;
+    PokemonPartyService.prototype.setCapturePending = function (pending) {
+        const wasPending = this._capturePending;
+        this._capturePending = Boolean(pending);
+        if (wasPending && !this._capturePending) this._syncLegacyMovesIfReady();
+    };
 
     PokemonPartyService.prototype.applySpeciesMetadata = function () {
         let changed = false;
@@ -158,10 +178,113 @@
         const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
         const timeoutId = controller ? setTimeout(() => controller.abort(), 10000) : null;
         try {
-            return await this._fetch(url, { ...(options || {}), credentials: "same-origin", signal: controller ? controller.signal : undefined });
+            const headers = { ...(options && options.headers) };
+            if (this.userId && this.userId !== "guest") headers["X-Expected-Uid"] = this.userId;
+            return await this._fetch(url, { ...(options || {}), headers, credentials: "same-origin", signal: controller ? controller.signal : undefined });
         } finally {
             if (timeoutId) clearTimeout(timeoutId);
         }
+    };
+
+    PokemonPartyService.prototype._captureRequest = async function (url, options) {
+        if (typeof this.userId !== "string" || !this.userId || this.userId === "guest") {
+            throw captureError("UNAUTHORIZED", "Vui lòng đăng nhập lại để tiếp tục lượt bắt.", 401);
+        }
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 10000) : null;
+        try {
+            const response = await this._fetch(url, {
+                ...options,
+                headers: { ...(options && options.headers), "X-Expected-Uid": this.userId },
+                credentials: "same-origin",
+                cache: "no-store",
+                signal: controller ? controller.signal : undefined
+            });
+            const body = await response.json().catch(() => null);
+            if (!response.ok || !body || body.success !== true || !body.data) {
+                throw captureError(body && body.code || "PARTY_SYNC_FAILED",
+                    body && body.message || "Chưa thể xác nhận kết quả Party.", response.status, body && body.data);
+            }
+            return body.data;
+        } finally {
+            if (timeoutId) clearTimeout(timeoutId);
+        }
+    };
+
+    PokemonPartyService.prototype._enqueuePartyTask = function (execute) {
+        const queued = this._mutationQueue.then(execute, execute);
+        this._mutationQueue = queued.catch(() => {});
+        return queued;
+    };
+
+    PokemonPartyService.prototype.prepareCapturePayload = function (captureId, instance) {
+        return this._enqueuePartyTask(() => {
+            if (!this.isReady || !this.isSynchronized || this._pendingMutation) {
+                throw captureError("PARTY_NOT_READY", "Hãy đồng bộ Party trước khi ném Poké Ball.");
+            }
+            if (typeof captureId !== "string" || !CAPTURE_ID.test(captureId) || !instance ||
+                !instance.speciesId || !instance.instanceId) {
+                throw captureError("INVALID_CAPTURE_ID", "Không xác định được lượt bắt Pokémon.");
+            }
+            if (this.isPartyFull()) throw captureError("PARTY_FULL", "Party đã đầy.");
+            if (this.party.some((member) => member.instanceId === instance.instanceId)) {
+                throw captureError("DUPLICATE_INSTANCE_ID", "Pokémon này đã có trong Party.");
+            }
+
+            const wasEmpty = this.party.length === 0;
+            const currentLead = this.party.find((member) => member.instanceId === this.activePokemonId);
+            const activePokemonId = currentLead && currentLead.currentHp > 0
+                ? currentLead.instanceId
+                : (wasEmpty && instance.currentHp > 0 ? instance.instanceId : null);
+            // Keep a detached copy of battle HP/PP and the revision the backend will compare.
+            return JSON.parse(JSON.stringify({
+                captureId,
+                expectedRevision: this.revision,
+                ...this._serializeCandidate({
+                    pokemon: [...this.party, instance],
+                    activePokemonId,
+                    starterChosen: this.starterChosen || wasEmpty
+                })
+            }));
+        });
+    };
+
+    PokemonPartyService.prototype.getCaptureStatus = function (captureId) {
+        if (typeof captureId !== "string" || !CAPTURE_ID.test(captureId)) {
+            return Promise.reject(captureError("INVALID_CAPTURE_ID", "Không xác định được lượt bắt Pokémon."));
+        }
+        return this._captureRequest("/api/party/capture/" + encodeURIComponent(captureId));
+    };
+
+    PokemonPartyService.prototype.postCapture = function (payload) {
+        const body = JSON.stringify(payload);
+        return this._enqueuePartyTask(async () => {
+            const csrf = await this._captureRequest("/api/auth/csrf-token");
+            if (typeof csrf.csrfToken !== "string" || !csrf.csrfToken) {
+                throw captureError("CSRF_TOKEN_INVALID", "Không lấy được CSRF token cho Party.");
+            }
+            return this._captureRequest("/api/party/mutation", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf.csrfToken },
+                body
+            });
+        });
+    };
+
+    PokemonPartyService.prototype.refreshCaptureParty = function (minRevision = 0) {
+        return this._enqueuePartyTask(async () => {
+            const snapshot = await this._captureRequest("/api/party/");
+            if (!Number.isSafeInteger(snapshot.revision) || snapshot.revision < Math.max(this.revision, minRevision) ||
+                !this.applySnapshot(snapshot, true)) {
+                throw captureError("PARTY_SYNC_FAILED", "Chưa nhận được Party mới nhất từ máy chủ.");
+            }
+            // Recompute legacy sync from the fresh Party, never from the bootstrap roster.
+            this._legacyMovesNeedSync = snapshot.pokemon.some((member) =>
+                member && !Object.prototype.hasOwnProperty.call(member, "moves"));
+            this._legacySnapshotPokemon = this._legacyMovesNeedSync ? snapshot.pokemon : null;
+            this._lastPersistedRecoveryState = this.getRecoveryStateSnapshot();
+            return snapshot;
+        });
     };
 
     PokemonPartyService.prototype._sendPendingMutation = async function () {
@@ -233,6 +356,7 @@
 
     PokemonPartyService.prototype._enqueueMutation = function (buildPayload, onSuccess) {
         const execute = async () => {
+            if (this._capturePending) return { success: false, reason: "CAPTURE_PENDING", message: "Đang xác minh kết quả bắt Pokémon." };
             if (!this.isReady) return { success: false, reason: "PARTY_NOT_READY", message: "Party chưa được đồng bộ từ máy chủ." };
             if (this._pendingMutation) {
                 const retryResult = await this._sendPendingMutation();
@@ -261,9 +385,7 @@
             if (result.success && typeof onSuccess === "function") onSuccess(result.snapshot);
             return result;
         };
-        const queued = this._mutationQueue.then(execute, execute);
-        this._mutationQueue = queued.catch(() => {});
-        return queued;
+        return this._enqueuePartyTask(execute);
     };
 
     PokemonPartyService.prototype._serializeCandidate = function (candidate) {
@@ -303,7 +425,7 @@
 
     PokemonPartyService.prototype.processPassiveRecovery = function (now) {
         const timestamp = Number.isFinite(now) ? now : Date.now();
-        if (this.game && this.game.state === "BATTLE") {
+        if (this._capturePending || (this.game && this.game.state === "BATTLE")) {
             this._lastPassiveRecoveryAt = timestamp;
             return false;
         }

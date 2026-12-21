@@ -2,6 +2,97 @@ const { getFirestore } = require("../config/firebase");
 const { verifySessionCookie } = require("../services/firebaseAuthService");
 const { extractCookie, validateRequestOrigin } = require("./csrfMiddleware");
 
+const EXPECTED_UID_PATHS = [
+    "/api/auth/me",
+    "/api/auth/csrf-token",
+    "/api/economy",
+    "/api/party",
+    "/api/pokedex"
+];
+
+// Nhận diện sớm Firebase Session Cookie cho các HTTP request.
+// Giúp ensureCsrfCookie nhận biết chính xác trạng thái đã đăng nhập (scope = UID).
+const identifySession = async (req, res, next) => {
+    const sessionCookie = extractCookie(req, "poke.sid");
+    if (!sessionCookie) {
+        req.user = null;
+        return next();
+    }
+
+    try {
+        const decoded = await verifySessionCookie(sessionCookie, true);
+        req.user = {
+            uid: decoded.uid,
+            id: decoded.uid
+        };
+    } catch (err) {
+        const isInfra = err && (
+            err.code === "ECONNREFUSED" ||
+            err.code === "ETIMEDOUT" ||
+            err.code === "ENOTFOUND" ||
+            err.code === "auth/internal-error"
+        );
+
+        if (isInfra) {
+            req.user = undefined;
+            req.authFailure = { type: "INFRASTRUCTURE_ERROR", code: err.code };
+        } else {
+            res.clearCookie("poke.sid", {
+                path: "/",
+                httpOnly: true,
+                secure: process.env.NODE_ENV === "production",
+                sameSite: "lax"
+            });
+            req.user = null;
+        }
+    }
+    return next();
+};
+
+// Apply after identifySession and before CSRF provisioning or route-level profile reads.
+const requireExpectedUid = (req, res, next) => {
+    const expectedUid = req.headers["x-expected-uid"];
+    if (expectedUid === undefined) return next();
+
+    res.setHeader("Cache-Control", "no-store");
+    // Node joins repeated values of custom headers with a comma.
+    if (typeof expectedUid !== "string" || !expectedUid || expectedUid.length > 128 ||
+        /[\s,\x00-\x1f\x7f]/.test(expectedUid)) {
+        return res.status(400).json({
+            success: false,
+            code: "INVALID_EXPECTED_UID",
+            message: "UID mong đợi không hợp lệ."
+        });
+    }
+
+    if (req.authFailure && req.authFailure.type === "INFRASTRUCTURE_ERROR") {
+        return res.status(503).json({
+            success: false,
+            code: "AUTH_UNAVAILABLE",
+            message: "Chưa thể xác thực phiên đăng nhập. Vui lòng thử lại."
+        });
+    }
+
+    const verifiedUid = req.user && req.user.uid;
+    if (typeof verifiedUid !== "string" || !verifiedUid) {
+        return res.status(401).json({
+            success: false,
+            code: "UNAUTHORIZED",
+            message: "Bạn cần đăng nhập để tiếp tục."
+        });
+    }
+
+    if (expectedUid !== verifiedUid) {
+        return res.status(409).json({
+            success: false,
+            code: "EXPECTED_UID_MISMATCH",
+            message: "Phiên đăng nhập không khớp với tài khoản của yêu cầu."
+        });
+    }
+
+    return next();
+};
+
 /**
  * Phân biệt request từ API hay từ trình duyệt điều hướng trang
  * @param {import("express").Request} req
@@ -164,6 +255,9 @@ const validateOrigin = (req, res, next) => {
 };
 
 module.exports = {
+    EXPECTED_UID_PATHS,
+    identifySession,
+    requireExpectedUid,
     requireAuth,
     requireGuest,
     validateOrigin,

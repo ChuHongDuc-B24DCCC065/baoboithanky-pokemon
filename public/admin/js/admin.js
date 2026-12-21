@@ -25,6 +25,7 @@
         players: "Quản Lý Người Chơi (Players)",
         pokemon: "Pokémon Management",
         items: "Item Management",
+        "reward-codes": "Mã thưởng",
         maps: "Quản Lý Bản Đồ (Sắp Ra Mắt)",
         settings: "Cài Đặt Hệ Thống (Sắp Ra Mắt)"
     };
@@ -969,6 +970,8 @@
             fetchPokemonCatalog();
         } else if (targetTab === "items" && !catalogState.itemsLoaded) {
             fetchItemCatalog();
+        } else if (targetTab === "reward-codes") {
+            document.getElementById("reward-code-refresh").click();
         }
     }
 
@@ -1351,6 +1354,183 @@
         if (btnRecheck) btnRecheck.addEventListener("click", checkAdminAuth);
     }
 
+    function initRewardCodes() {
+        const endpoint = "/api/admin/reward-codes";
+        const form = document.getElementById("reward-code-create");
+        const formStatus = document.getElementById("reward-code-form-status");
+        const itemRows = document.getElementById("reward-code-items");
+        const addItem = document.getElementById("reward-code-add-item");
+        const catalogStatus = document.getElementById("reward-catalog-status");
+        const listStatus = document.getElementById("reward-code-list-status");
+        const table = document.getElementById("reward-code-body");
+        const refresh = document.getElementById("reward-code-refresh");
+        const more = document.getElementById("reward-code-more");
+        let nextCursor = null;
+        let listRequest = 0;
+        let items = null;
+        let writingCode = false;
+
+        async function write(path, method, payload) {
+            const csrf = getCsrfToken();
+            if (!csrf) throw new Error("Phiên quản trị cần được làm mới. Hãy tải lại trang.");
+            const response = await fetch(path, {
+                method,
+                credentials: "include",
+                headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok || result?.success !== true) {
+                const messages = {
+                    REWARD_CODE_EXISTS: "Mã này đã tồn tại.",
+                    INVALID_REWARD_CODE: "Mã phải dài 3–40 ký tự và chỉ dùng chữ cái, số hoặc dấu gạch ngang.",
+                    INVALID_CODE_REWARD: "Hãy nhập phần thưởng hợp lệ. Mỗi vật phẩm tối đa 999 và tổng tối đa 5.000.",
+                    INVALID_REWARD_CODE_CONFIG: "Kiểm tra hạn dùng và tổng lượt nhận. Hạn dùng phải ở tương lai.",
+                    REWARD_CODE_NOT_FOUND: "Không tìm thấy mã thưởng."
+                };
+                throw new Error(messages[result?.code] || result?.message || "Chưa xác nhận được thao tác. Hãy tải lại danh sách để kiểm tra.");
+            }
+            return result.data;
+        }
+
+        function renderCode(entry) {
+            const row = document.createElement("tr");
+            const rewards = entry.gold ? [`${entry.gold.toLocaleString("vi-VN")} vàng`] : [];
+            for (const [id, quantity] of Object.entries(entry.items)) {
+                rewards.push(`${quantity} × ${items?.find((item) => item.id === id)?.name || id}`);
+            }
+            appendTextCell(row, entry.code);
+            appendTextCell(row, rewards.join(", "));
+            appendTextCell(row, `${entry.redeemedCount} / ${entry.maxRedemptions ?? "Không giới hạn"}`);
+            appendTextCell(row, entry.expiresAt ? new Date(entry.expiresAt).toLocaleString("vi-VN") : "Không giới hạn");
+            const state = !entry.active ? "Đã tắt"
+                : entry.expiresAt && Date.parse(entry.expiresAt) <= Date.now() ? "Hết hạn"
+                : entry.maxRedemptions !== null && entry.redeemedCount >= entry.maxRedemptions ? "Hết lượt" : "Đang mở";
+            appendTextCell(row, state);
+            const action = document.createElement("td");
+            const toggle = document.createElement("button");
+            const active = !entry.active;
+            toggle.type = "button";
+            toggle.className = "btn btn-secondary btn-sm";
+            toggle.textContent = active ? "Bật lại" : "Tắt mã";
+            toggle.addEventListener("click", async () => {
+                if (!confirm(`${active ? "Bật lại" : "Tắt"} mã ${entry.code}?`)) return;
+                toggle.disabled = true;
+                try {
+                    const updated = await write(`${endpoint}/${encodeURIComponent(entry.code)}/status`, "PATCH", { active });
+                    row.replaceWith(renderCode({ ...entry, active: updated.active }));
+                    listStatus.textContent = `Đã ${updated.active ? "bật lại" : "tắt"} mã ${entry.code}.`;
+                } catch (error) {
+                    listStatus.textContent = error.message;
+                } finally {
+                    toggle.disabled = false;
+                }
+            });
+            action.append(toggle);
+            row.append(action);
+            return row;
+        }
+
+        async function loadList(append = false) {
+            if (append && (refresh.disabled || !nextCursor)) return;
+            const request = ++listRequest;
+            refresh.disabled = more.disabled = true;
+            listStatus.textContent = "Đang tải mã thưởng…";
+            try {
+                const url = append ? `${endpoint}?after=${encodeURIComponent(nextCursor)}` : endpoint;
+                const data = await loadAdminCatalog(url);
+                if (request !== listRequest) return;
+                const rows = data.codes.map(renderCode);
+                if (append) table.append(...rows);
+                else table.replaceChildren(...rows);
+                nextCursor = data.nextCursor;
+                more.hidden = !nextCursor;
+                listStatus.textContent = table.rows.length ? "" : "Chưa có mã thưởng.";
+            } catch (error) {
+                if (request === listRequest) listStatus.textContent = "Không thể tải danh sách mã thưởng. Hãy thử lại.";
+            } finally {
+                if (request === listRequest) refresh.disabled = more.disabled = false;
+            }
+        }
+
+        addItem.addEventListener("click", async () => {
+            if (addItem.disabled || writingCode) return;
+            addItem.disabled = true;
+            try {
+                if (!items) {
+                    catalogStatus.textContent = "Đang tải vật phẩm…";
+                    ({ items } = await loadAdminCatalog("/api/admin/items"));
+                }
+                if (!items.length) {
+                    catalogStatus.textContent = "Danh mục chưa có vật phẩm.";
+                    return;
+                }
+                catalogStatus.textContent = "";
+                if (writingCode) return;
+                const row = document.createElement("div");
+                row.className = "reward-code-item";
+                row.innerHTML = '<label>Vật phẩm <select required></select></label>' +
+                    '<label>Số lượng <input type="number" min="1" max="999" step="1" value="1" required></label>' +
+                    '<button type="button" class="btn btn-secondary btn-sm">Bỏ vật phẩm</button>';
+                const select = row.querySelector("select");
+                select.append(new Option("Chọn vật phẩm", ""));
+                for (const item of items) select.append(new Option(item.name || item.id, item.id));
+                row.querySelector("button").addEventListener("click", () => row.remove());
+                itemRows.append(row);
+                select.focus();
+            } catch (error) {
+                catalogStatus.textContent = "Không thể tải vật phẩm. Hãy bấm Thêm vật phẩm để thử lại.";
+            } finally {
+                addItem.disabled = false;
+            }
+        });
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (writingCode || addItem.disabled) return;
+            const code = form.elements.code.value.trim();
+            const gold = form.elements.gold.valueAsNumber;
+            const limit = form.elements.maxRedemptions.value;
+            const deadline = form.elements.expiresAt.value;
+            const rewardItems = Object.create(null);
+            formStatus.textContent = "";
+            try {
+                for (const row of itemRows.children) {
+                    const id = row.querySelector("select").value;
+                    if (Object.hasOwn(rewardItems, id)) throw new Error("Mỗi vật phẩm chỉ dùng một dòng. Hãy gộp số lượng.");
+                    rewardItems[id] = row.querySelector("input").valueAsNumber;
+                }
+                if (!Number.isSafeInteger(gold) || gold < 0 || (limit && !Number.isSafeInteger(Number(limit)))) {
+                    throw new Error("Vàng và tổng lượt nhận phải nằm trong giới hạn số nguyên.");
+                }
+                if (gold === 0 && !Object.keys(rewardItems).length) throw new Error("Thêm vàng hoặc ít nhất một vật phẩm.");
+                writingCode = true;
+                const controls = [...form.elements];
+                controls.forEach((control) => { control.disabled = true; });
+                try {
+                    formStatus.textContent = "Đang tạo mã thưởng…";
+                    const entry = await write(endpoint, "POST", {
+                        code, gold, items: rewardItems,
+                        expiresAt: deadline ? new Date(deadline).toISOString() : null,
+                        maxRedemptions: limit ? Number(limit) : null
+                    });
+                    form.reset();
+                    itemRows.replaceChildren();
+                    formStatus.textContent = `Đã tạo mã ${entry.code}.`;
+                    await loadList();
+                } finally {
+                    controls.forEach((control) => { control.disabled = false; });
+                    writingCode = false;
+                }
+            } catch (error) {
+                formStatus.textContent = error.message;
+            }
+        });
+
+        refresh.addEventListener("click", () => loadList());
+        more.addEventListener("click", () => loadList(true));
+    }
+
     // Khởi chạy khi DOM sẵn sàng
     document.addEventListener("DOMContentLoaded", function () {
         initTabNavigation();
@@ -1360,6 +1540,7 @@
         initPlayersModule();
         initItemEditor();
         initPokemonEditor();
+        initRewardCodes();
         const refreshPokemon = document.getElementById("btn-refresh-pokemon-catalog");
         if (refreshPokemon) refreshPokemon.addEventListener("click", fetchPokemonCatalog);
         const refreshItems = document.getElementById("btn-refresh-item-catalog");

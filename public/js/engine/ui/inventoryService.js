@@ -179,22 +179,66 @@
             : result;
     };
 
-    InventoryService.prototype.consumeCaptureBall = async function (captureId) {
+    InventoryService.prototype.redeemRewardCode = async function (value) {
+        const code = typeof value === "string" ? value.trim() : "";
+        if (!/^[A-Za-z0-9][A-Za-z0-9-]{2,39}$/.test(code)) {
+            return { success: false, message: "Nhập mã từ 3–40 ký tự, gồm chữ cái, số và dấu gạch ngang." };
+        }
+        if (this._isBusy) return { success: false, message: "Túi đồ đang xử lý một thao tác. Vui lòng thử lại." };
+        if (!this.userId || this.userId === "guest") return { success: false, message: "Hãy đăng nhập để nhận thưởng." };
+        this._isBusy = true;
+        try {
+            // The server uses the authenticated UID and code as the idempotency key.
+            return await this._requestMutation("redeem-code", { code: code.toUpperCase() }, null, this.userId);
+        } finally {
+            this._isBusy = false;
+        }
+    };
+
+    InventoryService.prototype.consumeCaptureBall = async function (captureId, expectedUid, options = {}) {
         if (typeof captureId !== "string" || !captureId) {
             return { success: false, message: "Không xác định được lượt ném Poké Ball." };
         }
-        if (this.getItemQuantity("poke_ball") <= 0) {
+        if (expectedUid !== undefined && expectedUid !== this.userId) return captureUidMismatch();
+        if (!(expectedUid && options.allowEmpty === true) && this.getItemQuantity("poke_ball") <= 0) {
             return { success: false, message: "Túi đồ của bạn đã hết Poké Ball." };
         }
-        return this._requestMutation("capture-ball", { captureId, action: "consume" }, "capture-consume:" + captureId);
+        return this._requestMutation("capture-ball", { captureId, action: "consume" }, "capture-consume:" + captureId, expectedUid);
     };
 
-    InventoryService.prototype.refundCaptureBall = async function (captureId) {
+    InventoryService.prototype.refundCaptureBall = async function (captureId, expectedUid) {
         if (typeof captureId !== "string" || !captureId) {
             return { success: false, message: "Không xác định được lượt ném cần hoàn Poké Ball." };
         }
-        return this._requestMutation("capture-ball", { captureId, action: "refund" }, "capture-refund:" + captureId);
+        return this._requestMutation("capture-ball", { captureId, action: "refund" }, "capture-refund:" + captureId, expectedUid);
     };
+
+    InventoryService.prototype.refreshCaptureEconomy = async function (expectedUid) {
+        if (typeof expectedUid !== "string" || !expectedUid || expectedUid !== this.userId) {
+            return captureUidMismatch();
+        }
+        try {
+            const response = await this._fetchWithTimeout("/api/economy", { headers: { "X-Expected-Uid": expectedUid } });
+            const result = await response.json().catch(() => null);
+            if (expectedUid !== this.userId) return captureUidMismatch();
+            if (!response.ok || !result || result.success !== true || !result.data || !this.loadFromSnapshot(result.data)) {
+                return {
+                    success: false,
+                    code: (result && result.code) || "INVALID_ECONOMY_RESPONSE",
+                    status: response.status,
+                    message: (result && result.message) || "Không thể xác nhận snapshot Economy."
+                };
+            }
+            this.notifyChange();
+            return { success: true, snapshot: result.data };
+        } catch (error) {
+            return { success: false, code: null, message: "Không thể kết nối Inventory với Economy server." };
+        }
+    };
+
+    function captureUidMismatch() {
+        return { success: false, code: "EXPECTED_UID_MISMATCH", status: 409, message: "Phiên đăng nhập không khớp với tài khoản của lượt ném." };
+    }
 
     InventoryService.prototype._newOperationId = function () {
         if (global.crypto && typeof global.crypto.randomUUID === "function") return global.crypto.randomUUID();
@@ -245,27 +289,34 @@
         }
     };
 
-    InventoryService.prototype._requestMutation = async function (path, payload, operationKey) {
+    InventoryService.prototype._requestMutation = async function (path, payload, operationKey, expectedUid) {
+        if (expectedUid !== undefined && (typeof expectedUid !== "string" || !expectedUid || expectedUid !== this.userId)) {
+            return captureUidMismatch();
+        }
         if (!this.isReady || !this.userId || !this._fetch) {
             return { success: false, message: "Không thể kết nối Inventory với Economy server." };
         }
         const key = operationKey;
-        const operationId = this._getPendingOperationId(key) || this._newOperationId();
-        const body = { ...payload, operationId };
+        const operationId = key === null ? null : (this._getPendingOperationId(key) || this._newOperationId());
+        const body = operationId === null ? payload : { ...payload, operationId };
+        const uidHeaders = expectedUid ? { "X-Expected-Uid": expectedUid } : {};
         let csrfToken = null;
+        let retriedAfterAmbiguousFailure = false;
         try {
-            const csrfResponse = await this._fetchWithTimeout("/api/auth/csrf-token");
-            const csrfPayload = await csrfResponse.json();
+            const csrfResponse = await this._fetchWithTimeout("/api/auth/csrf-token", expectedUid ? { headers: uidHeaders } : undefined);
+            const csrfBody = csrfResponse.json();
+            const csrfPayload = await (expectedUid ? csrfBody.catch(() => null) : csrfBody);
             csrfToken = csrfPayload && csrfPayload.data && csrfPayload.data.csrfToken;
             if (!csrfResponse.ok || !csrfToken) {
                 const csrfError = new Error("Không lấy được CSRF token.");
                 csrfError.status = csrfResponse.status;
+                if (expectedUid) csrfError.code = csrfPayload && csrfPayload.code;
                 throw csrfError;
             }
             const requestOptions = {
                 method: "POST",
                 credentials: "same-origin",
-                headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+                headers: { ...uidHeaders, "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
                 body: JSON.stringify(body)
             };
             const post = async () => {
@@ -295,10 +346,12 @@
             } catch (firstError) {
                 // Retry only ambiguous transport/server failures, using the same idempotency key.
                 if (!csrfToken || (firstError.status && firstError.status < 500)) throw firstError;
+                retriedAfterAmbiguousFailure = true;
                 result = await post();
             }
+            if (expectedUid && expectedUid !== this.userId) return captureUidMismatch();
             if (result && result.businessFailure === true) {
-                this._clearPendingOperationId(key);
+                if (operationId !== null) this._clearPendingOperationId(key);
                 return {
                     success: false,
                     businessError: true,
@@ -307,25 +360,37 @@
                 };
             }
             if (!this.loadFromSnapshot(result)) throw new Error("Snapshot Economy trả về không hợp lệ.");
-            this._clearPendingOperationId(key);
+            if (operationId !== null) this._clearPendingOperationId(key);
             this.notifyChange();
             return { success: true, snapshot: result, battleReward: result.battleReward || null, alreadyProcessed: result.alreadyProcessed === true };
         } catch (error) {
+            if (expectedUid && expectedUid !== this.userId) return captureUidMismatch();
             // Keep the same operation ID so a user retry after a lost response is idempotent.
-            this._setPendingOperationId(key, operationId);
+            if (operationId !== null) this._setPendingOperationId(key, operationId);
             if (!error.status || error.status >= 500 || error.code === "INVALID_ECONOMY_RESPONSE") {
                 console.error("[InventoryService] Economy mutation failed:", error);
             }
             try {
-                const refreshResponse = await this._fetchWithTimeout("/api/economy");
-                const refreshResult = await refreshResponse.json();
-                if (refreshResponse.ok && refreshResult && refreshResult.success && refreshResult.data && this.loadFromSnapshot(refreshResult.data)) {
-                    this.notifyChange();
+                if (expectedUid) {
+                    if (![401, 403].includes(error.status) && error.code !== "EXPECTED_UID_MISMATCH") {
+                        await this.refreshCaptureEconomy(expectedUid);
+                    }
+                } else {
+                    const refreshResponse = await this._fetchWithTimeout("/api/economy");
+                    const refreshResult = await refreshResponse.json();
+                    if (refreshResponse.ok && refreshResult && refreshResult.success && refreshResult.data && this.loadFromSnapshot(refreshResult.data)) {
+                        this.notifyChange();
+                    }
                 }
             } catch (refreshError) {
                 // Preserve the last server-confirmed in-memory state if reconciliation also fails.
             }
-            return { success: false, code: error.code || null, message: error.message || "Không thể cập nhật Inventory với máy chủ." };
+            return {
+                success: false,
+                code: error.code || null,
+                ...(expectedUid ? { status: error.status, retriedAfterAmbiguousFailure } : {}),
+                message: error.message || "Không thể cập nhật Inventory với máy chủ."
+            };
         }
     };
 

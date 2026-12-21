@@ -16,6 +16,7 @@ const firebase = require("../config/firebase");
 const partyService = require("../services/pokemonPartyService");
 const partyController = require("../controllers/pokemonPartyController");
 const partyRoutes = require("../routes/pokemonPartyRoutes");
+const economyService = require("../services/economyService");
 const { requireAuth } = require("../middleware/authMiddleware");
 const { csrfProtection } = require("../middleware/csrfMiddleware");
 const PokemonInstance = require("../../public/js/engine/pokemon/pokemonInstance");
@@ -25,6 +26,8 @@ function mockResponse() {
     return {
         statusCode: 200,
         payload: null,
+        headers: {},
+        set(name, value) { this.headers[name] = value; return this; },
         status(code) { this.statusCode = code; return this; },
         json(payload) { this.payload = payload; return this; }
     };
@@ -103,10 +106,14 @@ async function run() {
 
         // Router guards auth and CSRF in the expected order.
         const getLayer = partyRoutes.stack.find((layer) => layer.route && layer.route.path === "/");
+        const captureLayer = partyRoutes.stack.find((layer) => layer.route && layer.route.path === "/capture/:captureId");
         const mutationLayer = partyRoutes.stack.find((layer) => layer.route && layer.route.path === "/mutation");
         const migrationLayer = partyRoutes.stack.find((layer) => layer.route && layer.route.path === "/migration");
         assert(getLayer && getLayer.route.methods.get);
         assert.strictEqual(getLayer.route.stack[0].handle, requireAuth);
+        assert(captureLayer && captureLayer.route.methods.get);
+        assert.strictEqual(captureLayer.route.stack[0].handle, requireAuth);
+        assert.strictEqual(captureLayer.route.stack[1].handle, partyController.getCaptureStatus);
         assert(mutationLayer && mutationLayer.route.methods.post);
         assert.strictEqual(mutationLayer.route.stack[0].handle, requireAuth);
         assert.strictEqual(mutationLayer.route.stack[1].handle, csrfProtection);
@@ -336,7 +343,94 @@ async function run() {
 
         const migrationEconomy = await economyRef.get();
         assert.deepStrictEqual(migrationEconomy.data(), economyBefore, "Party migration must not alter Economy document");
-        console.log("Party API Emulator tests: PASS (auth/CSRF, UID isolation, schema, validation, revision, idempotency, migration import/retry/skip, Economy isolation)");
+
+        await economyRef.set({
+            ...economyService.createInitialEconomyData(),
+            items: { poke_ball: 1 },
+            migration: { status: "completed", result: "imported" }
+        });
+        const captureId = `capture_${suffix}`;
+        const { pokemon, activePokemonId, starterChosen } = makePartyPayload(species, 3);
+        const capture = { captureId, expectedRevision: 8, pokemon, activePokemonId, starterChosen };
+        const refund = { captureId, operationId: `refund_${suffix}`, action: "refund" };
+        await assert.rejects(partyService.mutateParty(uid, capture, db), (error) => error.code === "CAPTURE_NOT_CONSUMED");
+        await assert.rejects(partyService.mutateParty(uid, {
+            ...capture, operationId: `capture:${captureId}`
+        }, db), (error) => error.code === "INVALID_PARTY_PAYLOAD");
+        await assert.rejects(partyService.mutateParty(uid, makePartyPayload(species, 3, {
+            expectedRevision: 8, operationId: `capture:${captureId}`
+        }), db), (error) => error.code === "INVALID_OPERATION_ID");
+
+        await economyService.resolveCaptureBall(uid, { ...refund, action: "consume" }, db);
+        assert.deepStrictEqual(await partyService.getCaptureStatus(uid, captureId, db), {
+            captureId, status: "consumed", receipt: null
+        });
+        await assert.rejects(partyService.mutateParty(attackerUid, capture, db),
+            (error) => error.code === "CAPTURE_NOT_CONSUMED");
+        await assert.rejects(partyService.mutateParty(uid, { ...capture, pokemon: [pokemon[0], pokemon[2]] }, db),
+            (error) => error.code === "INVALID_CAPTURE_PARTY");
+        await assert.rejects(partyService.mutateParty(uid, { ...capture, pokemon: [pokemon[0], pokemon[2], pokemon[1]] }, db),
+            (error) => error.code === "INVALID_CAPTURE_PARTY");
+
+        const captureResponse = mockResponse();
+        await partyController.mutate({ user: { uid }, body: capture }, captureResponse);
+        const receipt = {
+            captureId,
+            instanceId: pokemon[2].instanceId,
+            speciesId: pokemon[2].speciesId,
+            committedRevision: 9
+        };
+        assert.strictEqual(captureResponse.statusCode, 200);
+        assert.deepStrictEqual(captureResponse.payload, { success: true, data: { receipt, alreadyProcessed: false } });
+        await assert.rejects(economyService.resolveCaptureBall(uid, refund, db),
+            (error) => error.statusCode === 409 && error.code === "CAPTURE_ALREADY_ACQUIRED");
+        assert.strictEqual((await economyRef.get()).data().items.poke_ball || 0, 0);
+        assert.strictEqual((await partyRef.get()).data().revision, 9);
+        const captureOperation = await partyRef.collection("operations").doc(`capture:${captureId}`).get();
+        assert.deepStrictEqual(Object.keys(captureOperation.data()).sort(),
+            ["createdAt", "operationId", "payloadHash", "resultSnapshot", "revision"]);
+
+        const lookup = mockResponse();
+        await partyController.getCaptureStatus({ user: { uid }, params: { captureId } }, lookup);
+        assert.strictEqual(lookup.statusCode, 200);
+        assert.strictEqual(lookup.headers["Cache-Control"], "no-store");
+        assert.deepStrictEqual(lookup.payload.data, { captureId, status: "acquired", receipt });
+        const unauthenticatedCapture = mockResponse();
+        await partyController.getCaptureStatus({ params: { captureId } }, unauthenticatedCapture);
+        assert.strictEqual(unauthenticatedCapture.statusCode, 401);
+        const otherPlayer = mockResponse();
+        await partyController.getCaptureStatus({
+            user: { uid: attackerUid }, params: { captureId, uid }, query: { uid }
+        }, otherPlayer);
+        assert.strictEqual(otherPlayer.statusCode, 404);
+        assert.strictEqual(otherPlayer.payload.code, "CAPTURE_NOT_FOUND");
+        assert.strictEqual(otherPlayer.payload.data, undefined);
+        const malformedCapture = mockResponse();
+        await partyController.getCaptureStatus({ user: { uid }, params: { captureId: "invalid/id" } }, malformedCapture);
+        assert.strictEqual(malformedCapture.statusCode, 400);
+
+        // Release the new Pokémon. Capture replay must return the original receipt without restoring the old Party.
+        const release = makePartyPayload(species, 2, { expectedRevision: 9 });
+        const released = await partyService.mutateParty(uid, release, db);
+        assert.strictEqual(released.revision, 10);
+        const getEffectiveSpecies = pokemonCatalogService.getEffectiveSpecies;
+        pokemonCatalogService.getEffectiveSpecies = async () => {
+            throw new Error("Capture replay and receipt must not depend on the current catalog");
+        };
+        try {
+            const reorderedRequest = Object.fromEntries(Object.entries(capture).reverse());
+            reorderedRequest.pokemon = pokemon.map((member) => Object.fromEntries(Object.entries(member).reverse()));
+            assert.deepStrictEqual(await partyService.mutateParty(uid, reorderedRequest, db), { receipt, alreadyProcessed: true });
+            assert.deepStrictEqual(await partyService.getCaptureStatus(uid, captureId, db), { captureId, status: "acquired", receipt });
+            await assert.rejects(partyService.mutateParty(uid, { ...capture, starterChosen: false }, db),
+                (error) => error.code === "OPERATION_ID_REUSED");
+        } finally {
+            pokemonCatalogService.getEffectiveSpecies = getEffectiveSpecies;
+        }
+        const latest = await partyService.getPartySnapshot(uid, db);
+        assert.strictEqual(latest.revision, 10);
+        assert(!latest.pokemon.some((member) => member.instanceId === receipt.instanceId));
+        console.log("Party API Emulator tests: PASS (auth/CSRF, UID isolation, schema, validation, revision, idempotency, migration import/retry/skip, Economy isolation, Capture receipts)");
     } finally {
         for (const userRef of userRefs) {
             try { await db.recursiveDelete(userRef); } catch (_) { /* Emulator cleanup only. */ }

@@ -56,7 +56,8 @@ const {
 } = require("../services/registrationSagaService");
 
 const {
-    isApiRequest
+    isApiRequest,
+    requireExpectedUid
 } = require("../middleware/authMiddleware");
 
 let totalTests = 0;
@@ -305,6 +306,55 @@ runTest("2.9. csrfProtection middleware chặn đứng request thiếu token và
     };
     csrfProtection(req3, mockRes, () => { nextCalled = true; });
     assert.strictEqual(nextCalled, true, "Double-submit khớp phải gọi next()");
+});
+
+function inspectExpectedUid(req) {
+    const outcome = { next: false, headers: {} };
+    const res = {
+        setHeader(name, value) { outcome.headers[name.toLowerCase()] = value; },
+        status(code) { outcome.status = code; return this; },
+        json(body) { outcome.body = body; return this; }
+    };
+    requireExpectedUid(req, res, () => { outcome.next = true; });
+    return outcome;
+}
+
+runTest("2.10. Expected UID guard preserves legacy requests and accepts a matching session", () => {
+    const legacy = inspectExpectedUid({ headers: {}, user: null });
+    assert.deepStrictEqual(legacy, { next: true, headers: {} });
+
+    const matching = inspectExpectedUid({ headers: { "x-expected-uid": "player-A" }, user: { uid: "player-A" } });
+    assert.deepStrictEqual(matching, { next: true, headers: { "cache-control": "no-store" } });
+});
+
+runTest("2.11. Expected UID guard rejects malformed or repeated header values", () => {
+    const invalid = [
+        { headers: { "x-expected-uid": "" } },
+        { headers: { "x-expected-uid": "player-A, player-A" } },
+        { headers: { "x-expected-uid": ["player-A", "player-A"] } }
+    ];
+    for (const req of invalid) {
+        const result = inspectExpectedUid({ ...req, user: { uid: "player-A" } });
+        assert.strictEqual(result.next, false);
+        assert.strictEqual(result.status, 400);
+        assert.strictEqual(result.body.code, "INVALID_EXPECTED_UID");
+    }
+});
+
+runTest("2.12. Expected UID guard distinguishes mismatch, unauthenticated and unavailable sessions", () => {
+    const headers = { "x-expected-uid": "player-A" };
+    for (const [session, status, code] of [
+        [{ user: { uid: "private-player-B" } }, 409, "EXPECTED_UID_MISMATCH"],
+        [{ user: null }, 401, "UNAUTHORIZED"],
+        [{ authFailure: { type: "INFRASTRUCTURE_ERROR", code: "ETIMEDOUT" } }, 503, "AUTH_UNAVAILABLE"]
+    ]) {
+        const result = inspectExpectedUid({ headers, ...session });
+        assert.strictEqual(result.next, false);
+        assert.strictEqual(result.status, status);
+        assert.strictEqual(result.body.code, code);
+        assert(!JSON.stringify(result.body).includes("private-player-B"));
+        assert.deepStrictEqual(result.headers, { "cache-control": "no-store" });
+    }
 });
 
 // =============================================================================

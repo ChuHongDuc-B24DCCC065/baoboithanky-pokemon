@@ -43,6 +43,74 @@ function completedSnapshot(pokemon) {
     };
 }
 
+async function verifyCaptureAdapter(first) {
+    const uid = "capture_adapter_user";
+    const captureId = "capture_adapter_attempt";
+    const wild = new PokemonInstance(speciesCatalog[2], 4);
+    wild.instanceId = "capture_adapter_wild";
+    const receipt = {
+        captureId,
+        instanceId: wild.instanceId,
+        speciesId: wild.speciesId,
+        committedRevision: 12
+    };
+    const initial = { ...completedSnapshot([first.toJSON()]), revision: 11 };
+    let snapshot = { ...initial, revision: 10 };
+    let blockIdentity = false;
+    let requests = [];
+    const fetch = async (url, options = {}) => {
+        assert.strictEqual(options.headers["X-Expected-Uid"], uid, url);
+        requests.push({ url, body: options.body });
+        if (blockIdentity) {
+            return makeResponse({ success: false, code: "EXPECTED_UID_MISMATCH" }, { ok: false, status: 409 });
+        }
+        if (url === "/api/auth/csrf-token") return makeResponse({ success: true, data: { csrfToken: "capture-csrf" } });
+        if (url === "/api/party/mutation") {
+            assert.strictEqual(options.headers["X-CSRF-Token"], "capture-csrf");
+            return makeResponse({ success: true, data: { receipt, alreadyProcessed: false } });
+        }
+        if (url === `/api/party/capture/${captureId}`) {
+            return makeResponse({ success: true, data: { captureId, status: "acquired", receipt } });
+        }
+        assert(/^\/api\/party\/?$/.test(url), "Unexpected Capture adapter request: " + url);
+        return makeResponse({ success: true, data: snapshot });
+    };
+    const adapter = new PokemonPartyService({ state: "NORMAL" }, null, uid, speciesCatalog, initial, { fetch });
+    try {
+        adapter.setCapturePending(true);
+        const payload = await adapter.prepareCapturePayload(captureId, wild);
+        assert.deepStrictEqual(Object.keys(payload).sort(),
+            ["activePokemonId", "captureId", "expectedRevision", "pokemon", "starterChosen"]);
+        assert.strictEqual(payload.expectedRevision, 11);
+        assert.deepStrictEqual(payload.pokemon.map((member) => member.instanceId), [first.instanceId, wild.instanceId]);
+        assert.strictEqual((await adapter.releasePokemon(first.instanceId)).success, false);
+        assert.strictEqual(requests.length, 0, "Recovery guard blocks ordinary mutations before HTTP");
+
+        const result = await adapter.postCapture(payload);
+        assert.deepStrictEqual(result.receipt, receipt);
+        assert.deepStrictEqual(JSON.parse(requests.find((entry) => entry.url === "/api/party/mutation").body), payload);
+        assert.strictEqual(adapter.revision, 11, "A receipt is not a live snapshot");
+        assert.deepStrictEqual((await adapter.getCaptureStatus(captureId)).receipt, receipt);
+        await assert.rejects(adapter.refreshCaptureParty(receipt.committedRevision));
+        assert.strictEqual(adapter.revision, 11, "Current Party cannot regress below the receipt or local revision");
+
+        // A newer Party may have released the captured member while retaining the historical receipt.
+        snapshot = { ...initial, revision: 14 };
+        await adapter.refreshCaptureParty(receipt.committedRevision);
+        assert.strictEqual(adapter.revision, 14);
+        assert.deepStrictEqual(adapter.getParty().map((member) => member.instanceId), [first.instanceId]);
+
+        blockIdentity = true;
+        requests = [];
+        await assert.rejects(adapter.postCapture(payload),
+            (error) => error.code === "EXPECTED_UID_MISMATCH" && error.status === 409);
+        assert.deepStrictEqual(requests.map((entry) => entry.url), ["/api/auth/csrf-token"]);
+        assert.strictEqual(adapter.revision, 14, "An account switch must not apply a Party snapshot");
+    } finally {
+        adapter.destroy();
+    }
+}
+
 async function run() {
     const originalStorage = global.localStorage;
     const originalFetch = global.fetch;
@@ -316,6 +384,7 @@ async function run() {
             assert.strictEqual(clientParty.revision, 20, "Revision conflict replaces stale state with server snapshot");
             assert.deepStrictEqual(clientParty.getParty().map((pokemon) => pokemon.instanceId), [first.instanceId, second.instanceId]);
             clientParty.destroy();
+            await verifyCaptureAdapter(first);
         } finally {
             global.setInterval = oldSetInterval;
             global.clearInterval = oldClearInterval;

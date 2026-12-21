@@ -1625,3 +1625,41 @@ body.admin-app {
     gap: 8px;
     font-weight: 600;
 }
+.reward-code-form {
+    margin-bottom: 1.5rem;
+}
+
+.reward-code-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 0.75rem;
+    margin-block: 0.75rem;
+}
+
+.reward-code-fields label,
+.reward-code-item label {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.reward-code-fields input,
+.reward-code-item input,
+.reward-code-item select {
+    width: 100%;
+    min-width: 0;
+    font: inherit;
+    padding: 0.45rem;
+}
+
+.reward-code-item,
+.reward-code-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.5rem;
+    margin-block: 0.5rem;
+}
+
+.reward-code-item label:first-child { flex: 1 1 13rem; }
+.reward-code-item label:nth-child(2) { flex: 0 1 7rem; }
+.reward-code-actions [hidden] { display: none; }

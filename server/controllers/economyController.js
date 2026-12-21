@@ -138,7 +138,12 @@ function resolveCaptureBall(req, res) {
     return runInventoryOperation(req, res, economyService.resolveCaptureBall);
 }
 
+function redeemRewardCode(req, res) {
+    return runInventoryOperation(req, res, economyService.redeemRewardCode);
+}
+
 module.exports = {
+    redeemRewardCode,
     getItemCatalog,
     getPokemonCatalog,
     getSnapshot,

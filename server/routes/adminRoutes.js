@@ -36,4 +36,8 @@ router.patch(
     adminController.updatePlayerStatus
 );
 
+router.get("/reward-codes", adminController.listRewardCodes);
+router.post("/reward-codes", validateOrigin, csrfProtection, adminController.createRewardCode);
+router.patch("/reward-codes/:code/status", validateOrigin, csrfProtection, adminController.setRewardCodeStatus);
+
 module.exports = router;

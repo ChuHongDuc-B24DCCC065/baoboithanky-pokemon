@@ -15,6 +15,9 @@ const firebase = require("../config/firebase");
 const economyService = require("../services/economyService");
 const economyController = require("../controllers/economyController");
 const economyRoutes = require("../routes/economyRoutes");
+const partyService = require("../services/pokemonPartyService");
+const pokemonCatalogService = require("../services/pokemonCatalogService");
+const PokemonInstance = require("../../public/js/engine/pokemon/pokemonInstance");
 const { requireAuth } = require("../middleware/authMiddleware");
 const { csrfProtection } = require("../middleware/csrfMiddleware");
 const ItemCatalog = require("../../public/js/engine/ui/itemCatalog");
@@ -85,6 +88,7 @@ async function run() {
     const concurrentRef = economyService.getEconomyDocumentRef(db, concurrentUid);
     const mutationRef = economyService.getEconomyDocumentRef(db, mutationUid);
     const battleRef = economyService.getEconomyDocumentRef(db, battleUid);
+    const capturePartyRef = partyService.getPartyDocumentRef(db, battleUid);
     const testUids = [uid, attackerUid, migrationUid, existingDataUid, allTypesUid, concurrentUid, mutationUid, battleUid];
 
     const emptyEquipment = { armor: null, shoes: null, accessory: null, held_item: null };
@@ -250,14 +254,17 @@ async function run() {
             "Total quantity 5000 is the allowed boundary"
         );
 
-        // All 13 catalog item types are allowed when each remains within the total cap.
+        // Migration accepts up to the distinct-item cap when the total quantity is within bounds.
         await allTypesRef.set(pendingEconomy());
-        const allCatalogItems = Object.fromEntries(Object.keys(ItemCatalog.ITEMS).map((itemId) => [itemId, 1]));
-        const allTypesPayload = { items: allCatalogItems, equipment: { ...emptyEquipment } };
-        assert.strictEqual(Object.keys(allCatalogItems).length, 13);
+        const maxMigrationItemTypes = economyService.MAX_MIGRATION_ITEM_TYPES;
+        const maxTypeItems = Object.fromEntries(
+            Object.keys(ItemCatalog.ITEMS).slice(0, maxMigrationItemTypes).map((itemId) => [itemId, 1])
+        );
+        const allTypesPayload = { items: maxTypeItems, equipment: { ...emptyEquipment } };
+        assert.strictEqual(Object.keys(maxTypeItems).length, maxMigrationItemTypes);
         const allTypesResult = await economyService.migrateLegacyInventory(allTypesUid, allTypesPayload, db);
         assert.strictEqual(allTypesResult.migration.result, "imported");
-        assert.deepStrictEqual((await allTypesRef.get()).data().items, allCatalogItems);
+        assert.deepStrictEqual((await allTypesRef.get()).data().items, maxTypeItems);
 
         // Concurrent first requests still import exactly once through the document transaction.
         await concurrentRef.set(pendingEconomy());
@@ -533,8 +540,84 @@ async function run() {
         }, db);
         assert.strictEqual(failedCapture.items.poke_ball, 1, "A failed capture attempt keeps the consumed ball spent");
 
-        console.log("Economy Emulator tests: PASS (migration, authoritative inventory operations, idempotency, validation, auth/CSRF, schema, profile)");
+        await capturePartyRef.set({
+            ...partyService.createInitialPartyData(),
+            migration: { status: "completed", result: "imported" }
+        });
+        const [captureSpecies] = await pokemonCatalogService.getEffectiveSpecies(db);
+        const caught = new PokemonInstance(captureSpecies, 5).toJSON();
+        const capturePartyPayload = {
+            expectedRevision: 0,
+            pokemon: [caught],
+            activePokemonId: caught.instanceId,
+            starterChosen: true
+        };
+        const refundedFirstId = `capture_${suffix}_refund_first`;
+        const refundFirst = { operationId: `refund_first_${suffix}`, captureId: refundedFirstId, action: "refund" };
+        await economyService.resolveCaptureBall(battleUid, { ...refundFirst, action: "consume" }, db);
+        await economyService.resolveCaptureBall(battleUid, refundFirst, db);
+        await assert.rejects(partyService.mutateParty(battleUid, {
+            ...capturePartyPayload, captureId: refundedFirstId
+        }, db), (error) => error.statusCode === 409 && error.code === "CAPTURE_ALREADY_REFUNDED");
+        assert.strictEqual((await capturePartyRef.get()).data().revision, 0);
+        assert.deepStrictEqual(await partyService.getCaptureStatus(battleUid, refundedFirstId, db), {
+            captureId: refundedFirstId, status: "refunded", receipt: null
+        });
+
+        const raceId = `capture_${suffix}_race`;
+        const refundRace = { operationId: `refund_race_${suffix}`, captureId: raceId, action: "refund" };
+        await economyService.resolveCaptureBall(battleUid, { ...refundRace, action: "consume" }, db);
+        const [acquisition, refundResult] = await Promise.allSettled([
+            partyService.mutateParty(battleUid, { ...capturePartyPayload, captureId: raceId }, db),
+            economyService.resolveCaptureBall(battleUid, refundRace, db)
+        ]);
+        const acquired = acquisition.status === "fulfilled";
+        assert.strictEqual(refundResult.status, acquired ? "rejected" : "fulfilled");
+        assert.strictEqual(acquired ? refundResult.reason.code : acquisition.reason.code,
+            acquired ? "CAPTURE_ALREADY_ACQUIRED" : "CAPTURE_ALREADY_REFUNDED");
+        const finalParty = (await capturePartyRef.get()).data();
+        assert.strictEqual(finalParty.revision, acquired ? 1 : 0);
+        assert.deepStrictEqual(finalParty.pokemon.map((member) => member.instanceId), acquired ? [caught.instanceId] : []);
+        assert.strictEqual((await battleRef.get()).data().items.poke_ball || 0, acquired ? 0 : 1);
+        const finalCapture = await partyService.getCaptureStatus(battleUid, raceId, db);
+        assert.strictEqual(finalCapture.status, acquired ? "acquired" : "refunded");
+        assert.deepStrictEqual(finalCapture.receipt, acquired ? acquisition.value.receipt : null);
+
+        const operationId = `capture:${raceId}`;
+        const [attemptSnapshot, operationSnapshot] = await Promise.all([
+            battleRef.collection("captureAttempts").doc(raceId).get(),
+            capturePartyRef.collection("operations").doc(operationId).get()
+        ]);
+        assert(attemptSnapshot.exists, "The race must leave a capture attempt document");
+        const attemptStatus = attemptSnapshot.data().status;
+        assert.strictEqual(attemptStatus, acquired ? "consumed" : "refunded");
+        assert.strictEqual(operationSnapshot.exists, acquired);
+
+        if (acquired) {
+            const operation = operationSnapshot.data();
+            const storedPokemon = operation.resultSnapshot.pokemon.at(-1);
+            assert.strictEqual(operation.operationId, operationId);
+            assert.strictEqual(operation.revision, finalParty.revision);
+            assert.strictEqual(operation.resultSnapshot.revision, finalParty.revision);
+            assert.deepStrictEqual(storedPokemon, finalParty.pokemon[0]);
+            assert.deepStrictEqual(acquisition.value.receipt, {
+                captureId: attemptSnapshot.id,
+                instanceId: storedPokemon.instanceId,
+                speciesId: storedPokemon.speciesId,
+                committedRevision: operation.revision
+            });
+        }
+        console.log("[Capture race Firestore]", {
+            attemptStatus,
+            operationExists: operationSnapshot.exists,
+            operationRevision: operationSnapshot.exists ? operationSnapshot.data().revision : null,
+            partyRevision: finalParty.revision,
+            partyInstanceIds: finalParty.pokemon.map((member) => member.instanceId)
+        });
+
+        console.log("Economy Emulator tests: PASS (migration, authoritative inventory operations, idempotency, validation, auth/CSRF, schema, profile, Capture transaction race)");
     } finally {
+        await db.recursiveDelete(capturePartyRef).catch(() => {});
         for (const testUid of testUids) {
             const economyDoc = economyService.getEconomyDocumentRef(db, testUid);
             const operationDocs = await economyDoc.collection("operations").get().catch(() => ({ docs: [] }));

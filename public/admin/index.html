@@ -107,6 +107,11 @@
                         </button>
                     </li>
                     <li class="nav-item">
+                        <button type="button" class="nav-link" data-tab="reward-codes">
+                            <span class="nav-text">Mã thưởng</span>
+                        </button>
+                    </li>
+                    <li class="nav-item">
                         <button type="button" class="nav-link" data-tab="maps">
                             <span class="nav-icon" aria-hidden="true">🗺️</span>
                             <span class="nav-text">Bản Đồ</span>
@@ -514,6 +519,41 @@
                         </table>
                     </div>
                     <button type="button" id="btn-refresh-item-catalog" class="btn btn-secondary btn-sm">🔄 Tải lại</button>
+                </section>
+
+                <section id="panel-reward-codes" class="content-panel">
+                    <div class="module-header-box"><h2>Mã thưởng</h2></div>
+                    <form id="reward-code-create" class="reward-code-form">
+                        <h3>Tạo mã thưởng</h3>
+                        <div class="reward-code-fields">
+                            <label>Mã thưởng
+                                <input name="code" type="text" required minlength="3" maxlength="40"
+                                    placeholder="CHAO-MUNG" autocomplete="off" spellcheck="false">
+                            </label>
+                            <label>Vàng <input name="gold" type="number" min="0" step="1" value="0" required></label>
+                            <label>Hạn dùng (giờ máy) <input name="expiresAt" type="datetime-local"></label>
+                            <label>Tổng lượt nhận <input name="maxRedemptions" type="number" min="1" step="1"></label>
+                        </div>
+                        <div id="reward-code-items"></div>
+                        <p id="reward-catalog-status" role="status"></p>
+                        <div class="reward-code-actions">
+                            <button id="reward-code-add-item" type="button" class="btn btn-secondary btn-sm">Thêm vật phẩm</button>
+                            <button type="submit" class="btn btn-primary">Tạo mã</button>
+                        </div>
+                        <p id="reward-code-form-status" role="status"></p>
+                    </form>
+                    <h3>Danh sách mã</h3>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead><tr><th>Mã</th><th>Phần thưởng</th><th>Đã nhận</th><th>Hạn dùng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                            <tbody id="reward-code-body"></tbody>
+                        </table>
+                    </div>
+                    <p id="reward-code-list-status" role="status"></p>
+                    <div class="reward-code-actions">
+                        <button id="reward-code-refresh" type="button" class="btn btn-secondary btn-sm">Tải lại</button>
+                        <button id="reward-code-more" type="button" class="btn btn-secondary btn-sm" hidden>Xem thêm mã</button>
+                    </div>
                 </section>
 
                 <!-- TAB 5: BẢN ĐỒ (COMING SOON) -->

@@ -8,6 +8,7 @@ const PARTY_SCHEMA_VERSION = 1;
 const MAX_PARTY_SIZE = 6;
 const MAX_LEVEL = 100;
 const PARTY_FIELDS = ["operationId", "expectedRevision", "pokemon", "activePokemonId", "starterChosen"];
+const CAPTURE_FIELDS = ["captureId", "expectedRevision", "pokemon", "activePokemonId", "starterChosen"];
 const MIGRATION_FIELDS = ["pokemon", "activePokemonId", "starterChosen"];
 const POKEMON_FIELDS_WITHOUT_MOVES = [
     "instanceId", "speciesId", "nationalDex", "name", "level", "exp", "types", "baseStats",
@@ -30,6 +31,17 @@ function getPartyDocumentRef(db, uid) {
         throw createPartyError("Authenticated user UID is required.", "INVALID_UID", 400);
     }
     return db.collection("users").doc(uid).collection("gameState").doc("pokemonParty");
+}
+
+function getCaptureOperationRef(db, uid, captureId) {
+    if (typeof captureId !== "string" || !/^[A-Za-z0-9_-]{8,100}$/.test(captureId)) {
+        throw createPartyError("Capture ID is invalid.", "INVALID_CAPTURE_ID", 400);
+    }
+    return getPartyDocumentRef(db, uid).collection("operations").doc(`capture:${captureId}`);
+}
+
+function getCaptureAttemptRef(partyRef, captureId) {
+    return partyRef.parent.doc("economy").collection("captureAttempts").doc(captureId);
 }
 
 function createInitialPartyData() {
@@ -316,17 +328,81 @@ async function getPartySnapshot(uid, db = getFirestore()) {
     });
 }
 
+function getCaptureReceipt(captureId, operation) {
+    const snapshot = operation.resultSnapshot;
+    // Capture commits append exactly one instance while preserving the existing roster order.
+    const pokemon = Array.isArray(snapshot && snapshot.pokemon) && snapshot.pokemon.at(-1);
+    if (!pokemon || typeof pokemon.instanceId !== "string" || !pokemon.instanceId ||
+        typeof pokemon.speciesId !== "string" || !pokemon.speciesId ||
+        !Number.isSafeInteger(operation.revision) || operation.revision < 1 ||
+        operation.revision !== snapshot.revision) {
+        throw createPartyError("Stored capture result is invalid.", "PARTY_OPERATION_INVALID", 500);
+    }
+    return {
+        captureId,
+        instanceId: pokemon.instanceId,
+        speciesId: pokemon.speciesId,
+        committedRevision: operation.revision
+    };
+}
+
+async function getCaptureStatus(uid, captureId, db = getFirestore()) {
+    const operationRef = getCaptureOperationRef(db, uid, captureId);
+    const attemptRef = getCaptureAttemptRef(getPartyDocumentRef(db, uid), captureId);
+    return db.runTransaction(async (transaction) => {
+        const operation = await transaction.get(operationRef);
+        if (operation.exists) {
+            return { captureId, status: "acquired", receipt: getCaptureReceipt(captureId, operation.data()) };
+        }
+        const attempt = await transaction.get(attemptRef);
+        if (!attempt.exists) {
+            throw createPartyError("Capture attempt was not found.", "CAPTURE_NOT_FOUND", 404);
+        }
+        const { status } = attempt.data();
+        if (status !== "consumed" && status !== "refunded") {
+            throw createPartyError("Stored capture attempt is invalid.", "CAPTURE_ATTEMPT_INVALID", 500);
+        }
+        return { captureId, status, receipt: null };
+    });
+}
+
 async function mutateParty(uid, payload, db = getFirestore()) {
-    const species = await pokemonCatalogService.getEffectiveSpecies(db);
-    const { operationId, normalized, payloadHash } = normalizeMutationPayload(payload, species);
+    const isCapture = isPlainObject(payload) && Object.prototype.hasOwnProperty.call(payload, "captureId");
+    if (isCapture && (Object.keys(payload).length !== CAPTURE_FIELDS.length ||
+        !CAPTURE_FIELDS.every((key) => Object.prototype.hasOwnProperty.call(payload, key)))) {
+        throw createPartyError("Capture mutation contains missing or unsupported fields.", "INVALID_PARTY_PAYLOAD", 400);
+    }
+
+    const normalMutation = isCapture
+        ? null
+        : normalizeMutationPayload(payload, await pokemonCatalogService.getEffectiveSpecies(db));
     const partyRef = getPartyDocumentRef(db, uid);
-    const operationRef = partyRef.collection("operations").doc(operationId);
+    const captureId = isCapture ? payload.captureId : null;
+    const operationRef = isCapture
+        ? getCaptureOperationRef(db, uid, captureId)
+        : partyRef.collection("operations").doc(normalMutation.operationId);
+    const attemptRef = isCapture ? getCaptureAttemptRef(partyRef, captureId) : null;
+    // Fingerprint the Capture request before applying mutable catalog metadata. Array order matters.
+    const payloadHash = isCapture
+        ? crypto.createHash("sha256").update(JSON.stringify(payload, (_, value) => {
+            if (!isPlainObject(value)) return value;
+            return Object.fromEntries(Object.keys(value).sort().map((key) => [key, value[key]]));
+        })).digest("hex")
+        : normalMutation.payloadHash;
 
     return db.runTransaction(async (transaction) => {
-        const [operationSnapshot, partySnapshot] = await Promise.all([
-            transaction.get(operationRef),
-            transaction.get(partyRef)
-        ]);
+        const [operationSnapshot, normalPartySnapshot] = isCapture
+            ? [await transaction.get(operationRef), null]
+            : await Promise.all([transaction.get(operationRef), transaction.get(partyRef)]);
+        if (isCapture && operationSnapshot.exists) {
+            const operation = operationSnapshot.data();
+            if (operation.payloadHash !== payloadHash) {
+                throw createPartyError("Capture ID was already used with a different payload.", "OPERATION_ID_REUSED", 409);
+            }
+            return { receipt: getCaptureReceipt(captureId, operation), alreadyProcessed: true };
+        }
+
+        const partySnapshot = isCapture ? await transaction.get(partyRef) : normalPartySnapshot;
         const currentData = partySnapshot.exists ? partySnapshot.data() : createInitialPartyData();
         const current = toPublicSnapshot(currentData);
 
@@ -343,8 +419,36 @@ async function mutateParty(uid, payload, db = getFirestore()) {
         if (current.migration.status !== "completed") {
             throw createPartyError("Party migration must finish before Party can be changed.", "PARTY_MIGRATION_PENDING", 409, { snapshot: current });
         }
+
+        if (isCapture) {
+            // Refund reads the operation record in its own transaction before changing this attempt.
+            const attempt = await transaction.get(attemptRef);
+            const status = attempt.exists ? attempt.data().status : null;
+            if (status === "refunded") {
+                throw createPartyError("This capture attempt was already refunded.", "CAPTURE_ALREADY_REFUNDED", 409);
+            }
+            if (status !== "consumed") {
+                throw createPartyError("This capture attempt has no consumed Poké Ball.", "CAPTURE_NOT_CONSUMED", 409);
+            }
+        }
+
+        const { normalized } = isCapture
+            ? normalizeMutationPayload({
+                operationId: captureId,
+                expectedRevision: payload.expectedRevision,
+                pokemon: payload.pokemon,
+                activePokemonId: payload.activePokemonId,
+                starterChosen: payload.starterChosen
+            }, await pokemonCatalogService.getEffectiveSpecies(db))
+            : normalMutation;
         if (normalized.expectedRevision !== current.revision) {
             throw createPartyError("Party changed on another session. Reload the latest Party snapshot.", "REVISION_CONFLICT", 409, { snapshot: current });
+        }
+        if (isCapture && (normalized.pokemon.length !== current.pokemon.length + 1 ||
+            current.pokemon.some((member, index) => !member ||
+                member.instanceId !== normalized.pokemon[index].instanceId ||
+                member.speciesId !== normalized.pokemon[index].speciesId))) {
+            throw createPartyError("Capture must append exactly one Pokémon to the current Party.", "INVALID_CAPTURE_PARTY", 409);
         }
 
         const nextRevision = current.revision + 1;
@@ -360,13 +464,17 @@ async function mutateParty(uid, payload, db = getFirestore()) {
         if (!partySnapshot.exists) transaction.create(partyRef, nextData);
         else transaction.update(partyRef, nextData);
         const resultSnapshot = toPublicSnapshot({ ...nextData, updatedAt: null });
-        transaction.create(operationRef, {
-            operationId,
+        const operation = {
+            operationId: isCapture ? operationRef.id : normalMutation.operationId,
             payloadHash,
             revision: nextRevision,
             resultSnapshot,
             createdAt: FieldValue.serverTimestamp()
-        });
+        };
+        transaction.create(operationRef, operation);
+        if (isCapture) {
+            return { receipt: getCaptureReceipt(captureId, operation), alreadyProcessed: false };
+        }
         return {
             ...resultSnapshot,
             alreadyProcessed: false
@@ -425,9 +533,11 @@ module.exports = {
     PARTY_SCHEMA_VERSION,
     MAX_PARTY_SIZE,
     getPartyDocumentRef,
+    getCaptureOperationRef,
     createInitialPartyData,
     normalizeMutationPayload,
     getPartySnapshot,
+    getCaptureStatus,
     mutateParty,
     normalizeMigrationPayload,
     migrateParty

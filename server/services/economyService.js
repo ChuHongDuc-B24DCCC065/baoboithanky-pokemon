@@ -2,6 +2,7 @@ const { FieldValue, getFirestore } = require("../config/firebase");
 const crypto = require("crypto");
 const ItemCatalog = require("../../public/js/engine/ui/itemCatalog");
 const itemCatalogService = require("./itemCatalogService");
+const { getCaptureOperationRef } = require("./pokemonPartyService");
 
 const ECONOMY_SCHEMA_VERSION = 1;
 const EQUIPMENT_SLOTS = ["armor", "shoes", "accessory", "held_item"];
@@ -657,7 +658,11 @@ async function resolveCaptureBall(uid, payload, db = getFirestore()) {
 
     const economyRef = getEconomyDocumentRef(db, uid);
     const captureRef = economyRef.collection("captureAttempts").doc(payload.captureId);
+    const operationRef = payload.action === "refund" ? getCaptureOperationRef(db, uid, payload.captureId) : null;
     return db.runTransaction(async (transaction) => {
+        if (operationRef && (await transaction.get(operationRef)).exists) {
+            throw createEconomyError("A Pokémon was already acquired for this attempt.", "CAPTURE_ALREADY_ACQUIRED", 409);
+        }
         const [captureSnapshot, economySnapshot] = await Promise.all([
             transaction.get(captureRef),
             transaction.get(economyRef)
@@ -706,7 +711,91 @@ async function resolveCaptureBall(uid, payload, db = getFirestore()) {
     });
 }
 
+function normalizeRewardCode(value) {
+    const code = typeof value === "string" ? value.trim() : "";
+    if (!/^[A-Za-z0-9][A-Za-z0-9-]{2,39}$/.test(code)) {
+        throw createEconomyError("Reward code format is invalid.", "INVALID_REWARD_CODE", 400);
+    }
+    return code.toUpperCase();
+}
+
+function validateCodeReward(gold, items) {
+    const invalid = () => createEconomyError("Gold or reward items are invalid.", "INVALID_CODE_REWARD", 400);
+    if (!Number.isSafeInteger(gold) || gold < 0 || !items || typeof items !== "object" || Array.isArray(items)) {
+        throw invalid();
+    }
+    let total = 0;
+    for (const [itemId, quantity] of Object.entries(items)) {
+        if (!Object.hasOwn(ItemCatalog.ITEMS, itemId) || !Number.isSafeInteger(quantity) ||
+            quantity < 1 || quantity > MAX_ECONOMY_ITEM_QUANTITY) throw invalid();
+        total += quantity;
+    }
+    if (total > MAX_MIGRATION_TOTAL_QUANTITY || (gold === 0 && total === 0)) throw invalid();
+}
+
+async function redeemRewardCode(uid, payload, db = getFirestore()) {
+    if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+        Object.keys(payload).length !== 1 || !Object.hasOwn(payload, "code")) {
+        throw createEconomyError("Only the reward code is accepted.", "INVALID_REWARD_CODE", 400);
+    }
+    const code = normalizeRewardCode(payload.code);
+    const economyRef = getEconomyDocumentRef(db, uid);
+    const codeRef = db.collection("rewardCodes").doc(code);
+    // Ordinary operation IDs cannot contain a colon.
+    const operationRef = economyRef.collection("operations").doc("reward-code:" + code);
+
+    return db.runTransaction(async (transaction) => {
+        const [economy, operation, campaign] = await Promise.all([
+            transaction.get(economyRef), transaction.get(operationRef), transaction.get(codeRef)
+        ]);
+        if (!economy.exists) {
+            throw createEconomyError("Economy data is not initialized.", "ECONOMY_NOT_INITIALIZED", 409);
+        }
+        const current = validateMutationState(economy.data());
+        if (operation.exists) {
+            return { ...current, reward: operation.data().reward, alreadyProcessed: true };
+        }
+        if (!campaign.exists) {
+            throw createEconomyError("Reward code was not found.", "REWARD_CODE_NOT_FOUND", 404);
+        }
+        const { active, expiresAt, maxRedemptions, redeemedCount, gold, items: rewardItems } = campaign.data();
+        if (active !== true) {
+            throw createEconomyError("Reward code is disabled.", "REWARD_CODE_DISABLED", 409);
+        }
+        if (expiresAt !== null && Date.parse(expiresAt) <= Date.now()) {
+            throw createEconomyError("Reward code has expired.", "REWARD_CODE_EXPIRED", 409);
+        }
+        if (!Number.isSafeInteger(redeemedCount) || redeemedCount < 0 || redeemedCount === Number.MAX_SAFE_INTEGER ||
+            (maxRedemptions !== null && redeemedCount >= maxRedemptions)) {
+            throw createEconomyError("Reward code has no uses left.", "REWARD_CODE_EXHAUSTED", 409);
+        }
+        validateCodeReward(gold, rewardItems);
+        const balance = current.balance + gold;
+        if (!Number.isSafeInteger(balance)) {
+            throw createEconomyError("Economy balance limit exceeded.", "BALANCE_LIMIT_EXCEEDED", 409);
+        }
+        const items = { ...current.items };
+        for (const [itemId, quantity] of Object.entries(rewardItems)) {
+            items[itemId] = (items[itemId] || 0) + quantity;
+        }
+        const quantities = Object.values(items);
+        if (quantities.some((quantity) => quantity > MAX_ECONOMY_ITEM_QUANTITY) ||
+            quantities.reduce((total, quantity) => total + quantity, 0) > MAX_MIGRATION_TOTAL_QUANTITY) {
+            throw createEconomyError("Inventory quantity limit exceeded.", "INVENTORY_LIMIT_EXCEEDED", 409);
+        }
+
+        const reward = { code, gold, items: rewardItems };
+        transaction.update(economyRef, { balance, items, updatedAt: FieldValue.serverTimestamp() });
+        transaction.update(codeRef, { redeemedCount: redeemedCount + 1 });
+        transaction.create(operationRef, { type: "reward-code", reward, createdAt: FieldValue.serverTimestamp() });
+        return { ...current, balance, items, updatedAt: null, reward, alreadyProcessed: false };
+    });
+}
+
 module.exports = {
+    normalizeRewardCode,
+    validateCodeReward,
+    redeemRewardCode,
     ECONOMY_SCHEMA_VERSION,
     EQUIPMENT_SLOTS,
     createInitialEconomyData,
