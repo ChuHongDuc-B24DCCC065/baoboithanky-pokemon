@@ -207,7 +207,6 @@
         const gained = Number.isFinite(amount) && amount > 0 ? Math.floor(amount) : 0;
         const previousLevel = this.level;
         if (gained <= 0 || this.level >= MAX_LEVEL) {
-            if (this.level >= MAX_LEVEL) this.exp = 0;
             return {
                 expGained: 0,
                 previousLevel: previousLevel,
@@ -237,6 +236,13 @@
             exp: this.exp,
             movesToLearn: movesToLearn
         };
+    };
+
+    PokemonInstance.prototype.gainRareCandyLevel = function () {
+        const previousExp = this.exp;
+        const growth = this.gainExp(this.level * 50);
+        this.exp = previousExp;
+        return { ...growth, expGained: 0, exp: previousExp };
     };
 
     PokemonInstance.prototype.hasMove = function (moveId) {

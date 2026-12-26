@@ -389,3 +389,39 @@ body {
     white-space: nowrap;
     user-select: none;
 }
+/* Modern Pixel RPG playfield surround */
+body {
+    background-color: #101c2b;
+    background-image: linear-gradient(90deg, transparent 23px, #203044 24px),
+        linear-gradient(transparent 23px, #203044 24px);
+    background-size: 24px 24px;
+    font-family: "Segoe UI", Arial, sans-serif;
+    text-shadow: none;
+}
+
+#game {
+    background: radial-gradient(ellipse at center, transparent 25%, #101c2b 85%);
+}
+
+#level {
+    box-shadow: 0 0 0 1px #101827, 0 0 0 3px #67d5c4, 0 0 0 7px #18283b,
+        0 0 0 8px #53677b, 0 12px 30px #07101bcc;
+}
+
+#trainer-hud {
+    background: #17283c;
+    border-color: #65cbb9;
+    color: #f1f5f9;
+    text-shadow: none;
+}
+
+#dialogue-box .dialogue-frame {
+    background: #17283c;
+    border-color: #65cbb9;
+    box-shadow: 0 3px 0 #0c1624;
+}
+
+#dialogue-text {
+    color: #f1f5f9;
+    font-family: "Segoe UI", Arial, sans-serif;
+}

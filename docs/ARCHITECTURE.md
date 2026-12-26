@@ -437,8 +437,117 @@ Người chơi gửi `{ "code": "CHAO-MUNG" }` vào `POST /api/economy/redeem-co
 
 Kiểm thử HTTP trên Firebase Auth và Firestore Emulator project `demo-poke-engine` đã PASS cho các ca phân quyền, CSRF, nhận một lần theo UID, tranh lượt cuối, tắt và bật lại mã, giữ nguyên hạn dùng, giới hạn và chứng từ, cùng ca túi đầy. Hai script hồi quy Economy và Capture Expected UID đã PASS ở mốc API ban đầu.
 
+### 9.2 Hồi PP bằng Ether và Elixir
+
+**Checkpoint hồi PP — đã nghiệm thu.** Người dùng xác nhận đã tự kiểm thử Ether và Elixir. Trong Túi đồ ngoài trận, Ether cho chọn một Pokémon và một chiêu. Elixir cho chọn một Pokémon để hồi cho tất cả chiêu đã học. Cả hai hồi tối đa 10 PP mỗi chiêu, giới hạn theo catalog ORAS. Khi mọi chiêu được chọn đã đầy PP, vật phẩm giữ nguyên.
+
+`POST /api/party/restore-pp` dùng session UID, CSRF và kiểm tra UID mong đợi khi client gửi header. Body gồm `operationId`, `expectedRevision`, `itemId`, `instanceId` và `moveId`. Ether yêu cầu ID chiêu, Elixir gửi `moveId: null`. Transaction trừ một vật phẩm, lưu PP và tăng Party revision, đồng thời ghi operation `restore-pp:{operationId}` trong Economy. Retry đúng payload trả chứng từ cũ cùng snapshot Party và Economy hiện hành. API dùng vật phẩm chung từ chối Ether/Elixir để tránh chỉ trừ vật phẩm.
+
+Túi đồ giữ payload đang chờ theo UID trong `sessionStorage` nếu có, rồi hiện nút **Xác nhận lại lượt hồi PP**. Phục hồi dùng lại operation và payload đã lưu. Nếu trình duyệt chặn sessionStorage, payload còn trong bộ nhớ đến khi tải lại trang. Party và Capture chờ xác nhận lượt hồi PP trước khi thay đổi tiếp trong cùng phiên. Giới hạn ngoài trận được áp dụng trong client hiện tại.
+
+Lát này giữ cách phân phối Ether/Elixir hiện có. Có thể cấp hai vật phẩm qua mã thưởng admin để tự kiểm thử. Chưa chạy test trong lượt triển khai.
+
+### 9.3 Lucky Egg
+
+**Checkpoint trang bị Lucky Egg — chờ người dùng kiểm thử.** Mini Battle đọc Lucky Egg đã đeo ở ô `held_item` lúc bắt đầu trận. Khi thắng, cộng `floor(quỹ EXP Pokémon × 5 / 100)` trước khi chia theo luật lát 3B. Ví dụ, quỹ 100 EXP thành 105 EXP và ba Pokémon đủ điều kiện nhận 35 EXP mỗi con. EXP nhân vật, vàng và vật phẩm rơi giữ công thức hiện tại. Đã cập nhật mô tả Lucky Egg và fixture có hoặc thiếu trang bị. Chưa chạy test trong lượt này.
+
+### 9.4 Tiếng Việt trong game
+
+**Checkpoint giao diện tiếng Việt — chờ kiểm tra trên trình duyệt.** Việt hóa tên 445 chiêu, mô tả 164 mục Pokédex, tên hệ, vật phẩm và các thông báo trong trận. Giao diện Túi đồ, Cửa hàng, Trang bị, Nhân vật, Đội hình và các mục thường dùng trong trang quản trị dùng nhãn tiếng Việt. Tên Pokémon, mã chiêu, mã vật phẩm, trạng thái lưu và công thức gameplay giữ nguyên. Dữ liệu do quản trị viên nhập vẫn hiển thị theo nội dung đã lưu.
+
+### 9.5 Ném nhiều loại bóng
+
+**Checkpoint Capture đa loại bóng bước 1 — đã nghiệm thu.** Người dùng đã tự kiểm thử ném, thử lại và hoàn bóng. Trong trận có thể ném Bóng Poké, Bóng cao cấp hoặc Bóng siêu cấp. Nút **Ném bóng** dùng loại duy nhất đang có hoặc mở Túi đồ khi có nhiều loại.
+
+Client lưu `ballId` cùng `captureId` và kết quả roll trước khi gửi yêu cầu trừ bóng. `POST /api/economy/capture-ball` nhận thêm `ballId` tùy chọn. Server lưu loại bóng cùng Capture attempt và chỉ trừ loại đó một lần. Hoàn bóng dùng loại đã lưu. Yêu cầu gửi lại với loại khác bị từ chối. API tra cứu trả `ballId` nếu attempt đã lưu trường này. Bản ghi server và journal cũ thiếu trường được hiểu là Bóng Poké. Luật chặn hoàn sau khi Pokémon đã được nhận vẫn áp dụng.
+
+Đã bổ sung ca kiểm thử nguồn cho hai bóng mới, thử lại, loại không khớp và hoàn bóng. Khi cần tắt tính năng, có thể ẩn lựa chọn bóng mới trước và giữ backend hiểu `ballId` cho các lượt còn chờ.
+
+**Checkpoint Capture đa loại bóng bước 2 — đã nghiệm thu.** Người dùng xác nhận đã tự kiểm thử. Tỷ lệ của lượt ném mới lấy `0,15 + 0,70 × (1 − HP hiện tại / HP tối đa)`, nhân hệ số loài và hệ số bóng, rồi giới hạn từ 1% đến 95%. Hệ số loài mặc định là `1,00×`, riêng Oddish là `0,85×` và Bulbasaur, Charmander, Squirtle, Mew là `0,75×`. Bóng Poké, Bóng cao cấp và Bóng siêu cấp lần lượt dùng `1,00×`, `1,25×` và `1,50×`.
+
+Túi đồ trong trận hiển thị tỷ lệ của từng bóng có thể ném. Giao diện và lượt ném dùng cùng hàm tính. Kết quả quay tiếp tục được lưu trước khi trừ bóng và dùng lại khi phục hồi, kể cả với lượt bắt đã mở trước khi thay đổi công thức. Xác suất xuất hiện của Mew giữ cấu hình riêng. Chưa chạy test trong lượt triển khai.
+
+### 9.6 Hộp Pokémon
+
+**Checkpoint Hộp Pokémon — đã nghiệm thu.** Người dùng xác nhận đã tự kiểm thử. Mở **Đội hình → Hộp Pokémon** ngoài trận. Người chơi gửi và rút từng Pokémon trong một hộp 30 ô. Không gửi được nếu hộp đầy hoặc đội hình sẽ hết Pokémon còn HP. Khi gửi Pokémon dẫn đầu, chọn Pokémon còn HP đầu tiên trong đội hình. Rút Pokémon cần một chỗ trống trong đội hình. Hộp giữ dữ liệu cá thể và không tự hồi HP hoặc PP. Khi đội hình đầy, người chơi cần tự gửi Pokémon để tạo chỗ trước khi bắt thêm.
+
+`GET /api/party/box` trả snapshot đội hình và hộp. `POST /api/party/box/transfer` nhận `operationId`, hai revision, hướng chuyển và `instanceId`. Firestore ghi đội hình, `gameState/pokemonBox` và chứng từ cùng transaction. Thử lại đúng payload trả chứng từ cũ cùng trạng thái hiện hành, còn payload cũ từ tab khác bị từ chối theo revision. Các đường ghi đội hình kiểm tra ID đã lưu trong hộp. Cả hai API dùng UID từ phiên đăng nhập, yêu cầu đổi dùng CSRF.
+
+Trong cùng tab, một lượt chuyển chưa xác nhận giữ lại payload để thử lại và tạm chặn vào trận, Capture và ghi đội hình khác. Khi trình duyệt cho phép sessionStorage, nút **Xác nhận lại** còn dùng được sau tải lại. Đã thêm nguồn kiểm thử API Emulator và kiểm thử client. Chưa chạy các bộ test theo yêu cầu.
+
+### 9.7 Tiến hóa theo cấp
+
+**Checkpoint Charmander → Charmeleon — chờ người dùng kiểm thử.** Từ cấp 16, Charmander trong đội hình có nút **Tiến hóa thành Charmeleon** ở màn thông tin ngoài trận. Người chơi xác nhận khi đã lưu đội hình. Tiến hóa giữ ID cá thể, cấp, EXP, vị trí, Pokémon dẫn đầu, chiêu và PP. Server tính lại chỉ số từ Charmeleon, giữ lượng HP đã mất và giữ trạng thái ngất nếu HP bằng 0.
+
+Chiêu đã học từ Charmander được giữ lại, kể cả Cơn giận rồng ở cấp 16. Khi ghi đội hình về sau, Charmeleon có thể giữ chiêu cũ hoặc học theo danh sách của chính nó. Chiêu chỉ hợp lệ ở dạng trước không được thêm mới qua mutation thông thường.
+
+`POST /api/party/evolve` nhận `instanceId`, `expectedRevision` và `operationId`. Một transaction cập nhật đội hình và chứng từ. Thử lại dùng payload cũ, nhận lại chứng từ cùng đội hình hiện hành. Client ghi nhận cả hai loài trong Pokédex qua luồng đồng bộ sẵn có sau khi server xác nhận. Nếu lượt tiến hóa mất phản hồi, dùng **Xác nhận lại lượt tiến hóa** trong Đội hình.
+
+Đã thêm nguồn kiểm thử Emulator cho ngưỡng cấp, HP, giữ chiêu và PP, gửi/rút qua hộp và thử lại. Chưa chạy bộ test theo yêu cầu.
+
+**Checkpoint ba dòng khởi đầu — đã nghiệm thu.** Người dùng xác nhận đã tự kiểm thử. Bulbasaur → Ivysaur → Venusaur ở cấp 16 và 32, Charmander → Charmeleon → Charizard ở cấp 16 và 36, Squirtle → Wartortle → Blastoise ở cấp 16 và 36. Mỗi bước cần một xác nhận ngoài trận, kể cả khi Pokémon đã đủ cấp cho cả hai bước. Giao diện lấy tên đích từ danh mục. Client gắn xác nhận với loài và revision đang hiển thị để lượt bấm cũ không chuyển tiếp sang bước sau. API và chứng từ tiến hóa giữ định dạng hiện tại.
+
+Chiêu và PP được giữ qua cả hai bước. Đội hình chấp nhận các chiêu đã học từ mọi dạng trước trong cùng dòng. Người chơi học chiêu mới theo danh sách của dạng hiện tại. Tiến hóa giữ cấp, EXP, HP đã mất, trạng thái ngất và dữ liệu cá thể, đồng thời đổi hệ và chỉ số theo loài đích.
+
+Đã bổ sung nguồn kiểm thử ở dưới ngưỡng và đúng ngưỡng cả sáu bước, tên đích trên giao diện, retry bước đầu sau khi đã sang dạng cuối và giữ chiêu qua Hộp Pokémon. Tự kiểm thử bằng Squirtle học `IRON_DEFENSE` ở cấp 34, chờ đến cấp 36 rồi xác nhận hai lần. Sau khi thành Blastoise, gửi và rút khỏi Hộp Pokémon để đối chiếu chiêu và PP. Chưa chạy test theo yêu cầu. Nếu tạm tắt các bước mới, giữ logic nhận diện dạng trước để đội hình đã tiến hóa vẫn lưu được.
+
+### 9.8 Kẹo hiếm ngoài trận
+
+**Checkpoint Kẹo hiếm — đã nghiệm thu.** Người dùng xác nhận đã tự kiểm thử. Mở **Túi đồ → Kẹo hiếm**, chọn Pokémon trong đội hình rồi xác nhận. Một kẹo tăng đúng một cấp và giữ EXP hiện có, kể cả khi lên cấp 100. Pokémon đã ở cấp 100 không thể dùng kẹo. Chiêu mở khóa tại cấp mới tự học khi còn ô. Khi đủ bốn chiêu, người chơi có thể chọn ô thay hoặc bỏ qua. PP của các chiêu giữ lại không đổi. Có thể cấp kẹo bằng mã thưởng chứa `rare_candy`.
+
+`POST /api/party/rare-candy` nhận `operationId`, `expectedRevision`, `itemId: "rare_candy"`, `instanceId` và `moveChoices` (ID chiêu mới ánh xạ đến vị trí thay từ 0 đến 3, hoặc `{}` nếu không chọn thay). API dùng UID phiên đăng nhập và CSRF. Client gửi UID mong đợi và giới hạn thao tác ngoài trận. Server xác minh revision, vật phẩm, Pokémon và lựa chọn chiêu. Cùng một transaction trừ một kẹo, lưu đội hình và ghi chứng từ `rare-candy:{operationId}` trong Economy. Retry đúng payload trả chứng từ cũ cùng snapshot hiện hành. Đường dùng vật phẩm chung từ chối Kẹo hiếm.
+
+Kẹo hiếm dùng chung hàng đợi và vùng lưu yêu cầu đang chờ theo UID trong `sessionStorage` với Ether/Elixir. Khi mất phản hồi, **Xác nhận lượt dùng Kẹo hiếm** gửi lại yêu cầu đã lưu, kể cả khi túi đã hết kẹo. Nếu trình duyệt chặn `sessionStorage`, yêu cầu đang chờ chỉ còn trong bộ nhớ của trang.
+
+Tự kiểm thử với Charmander cấp 15 có EXP khác 0 và ít nhất một chiêu đã mất PP. Xác nhận lên cấp 16, EXP giữ nguyên, giảm một kẹo và có lựa chọn học Cơn giận rồng. Thử cả khi còn ô, khi thay chiêu và khi bỏ qua. Để kiểm tra phục hồi, ngắt phản hồi lúc dùng viên cuối rồi kết nối lại, tải lại cùng tab và xác nhận. Kiểm tra lần nữa khi Pokémon đã đạt cấp 100 và kiểm tra hồi PP bằng Ether/Elixir. Chưa chạy test theo yêu cầu.
+
+Khi cần tạm tắt, ẩn thao tác dùng kẹo mới và giữ API cùng nút xác nhận cho đến khi xử lý xong các lượt đang chờ. Giữ khả năng đọc và ghi EXP đã lưu ở cấp 100 khi hoàn tác phần còn lại.
+
+### 9.9 Kẹo EXP ngoài trận
+
+**Checkpoint Kẹo EXP — đã nghiệm thu.** Người dùng xác nhận đã tự kiểm thử. Cấp vật phẩm `exp_candy` qua mã thưởng admin. Ngoài trận, mở **Túi đồ → Kẹo EXP**, chọn Pokémon trong đội hình và xem cấp, EXP cùng các chiêu sẽ mở khóa. Mỗi viên cộng 200 EXP theo công thức lên cấp hiện tại. EXP dư chuyển sang cấp tiếp theo cho đến cấp 100. Giao diện báo phần vượt cấp 100 sẽ bị bỏ và chặn dùng với Pokémon đã ở cấp 100. Chiêu mở khóa tự học khi còn ô. Nếu đủ bốn chiêu, có thể chọn chiêu để thay hoặc bỏ qua. Tiến hóa vẫn cần xác nhận riêng.
+
+`POST /api/party/exp-candy` nhận `operationId`, `expectedRevision`, `itemId: "exp_candy"`, `instanceId` và `moveChoices` theo cùng định dạng với Kẹo hiếm. Mức EXP đến từ danh mục server. Server kiểm tra số kẹo, revision và lựa chọn chiêu, rồi trừ một viên, lưu đội hình và ghi chứng từ `exp-candy:{operationId}` trong một transaction. Chứng từ chứa mức EXP của viên kẹo, cấp và EXP trước và sau, chiêu đã học và revision đã ghi. Nếu mất phản hồi, **Xác nhận lượt dùng Kẹo EXP** gửi lại đúng payload đang chờ trong cùng tab. API trả chứng từ cũ cùng snapshot hiện hành, kể cả khi đã dùng hết kẹo.
+
+Tự kiểm thử với Charmander cấp 15 có 600/750 EXP. Một viên đưa Charmander lên cấp 16 với 50/800 EXP và mở khóa Cơn giận rồng. Thử thêm trường hợp vẫn cùng cấp, vượt nhiều cấp, đủ bốn chiêu, chạm giới hạn cấp 100 và hai tab gửi yêu cầu từ cùng revision. Khi kiểm tra mất phản hồi sau khi dùng viên cuối, xác nhận lại ở cùng tab và đối chiếu cả cấp, EXP lẫn số kẹo. Thử lại Kẹo hiếm và Ether/Elixir vì các vật phẩm dùng chung đường xác nhận. Chưa chạy test theo yêu cầu.
+
+Khi cần tạm tắt, dừng cấp mã mới và ẩn thao tác dùng mới. Duy trì API xác nhận và mục danh mục trong khi còn lượt đang chờ hoặc kẹo trong túi.
+
+### 9.10 Tiến hóa bằng Đá Sấm ngoài trận
+
+**Checkpoint Pikachu → Raichu — đã nghiệm thu.** Người dùng xác nhận đã tự kiểm thử. Cấp vật phẩm `thunder_stone` qua mã thưởng admin. Mở **Túi đồ → Đá Sấm**, chọn Pikachu trong đội hình rồi bấm **Dùng 1 Đá Sấm** ngoài trận. Không có ngưỡng cấp. Raichu giữ ID cá thể, cấp, EXP, HP đã mất, trạng thái ngất, chiêu và PP. Pokédex dùng luồng đồng bộ hiện có sau khi client xác nhận chứng từ.
+
+`POST /api/party/evolve-with-stone` nhận `operationId`, `expectedRevision`, `instanceId` và `itemId: "thunder_stone"`. API dùng session UID, CSRF và kiểm tra UID mong đợi khi client gửi header. Transaction kiểm tra revision, cá thể, luật tiến hóa và số đá, sau đó ghi đội hình mới, trừ một đá và tạo chứng từ `evolve-with-stone:{operationId}` trong Economy. API tiến hóa theo cấp từ chối Pikachu. API vật phẩm chung từ chối trừ Đá Sấm.
+
+Sau lỗi mạng, **Xác nhận lượt dùng Đá Sấm** gửi lại payload đã lưu theo UID trong cùng tab, kể cả khi số đá về 0. Receipt lịch sử xác nhận lượt dùng, còn hai snapshot trong phản hồi dùng để cập nhật trạng thái đội hình và túi đồ. Khi trình duyệt không cho lưu sessionStorage, lượt đang chờ chỉ còn trong bộ nhớ đến khi tải lại.
+
+Tự kiểm thử bằng Pikachu cấp 13 đã học `ELECTRO_BALL` và đã mất PP. Dùng viên đá cuối, xác nhận Raichu giữ chiêu cùng PP, vẫn giữ dữ liệu sau khi gửi/rút qua Hộp Pokémon, và Pokédex ghi nhận Raichu. Thử mất phản hồi, xác nhận lại cùng tab và tranh chấp giữa hai tab. Đã bổ sung nguồn kiểm thử Emulator và Túi đồ. Chưa chạy test theo yêu cầu.
+
+Nếu cần tạm tắt, dừng cấp mã mới và ẩn thao tác dùng đá mới. Giữ API xác nhận cho lượt đang chờ và quan hệ Pikachu → Raichu trong bộ xác thực để Raichu đã tiến hóa vẫn lưu được các chiêu giữ lại.
+
+### 9.11 Mở rộng bốn loại đá tiến hóa
+
+**Checkpoint Đá Lửa, Đá Nước, Đá Lá và Đá Mặt Trăng — chờ người dùng kiểm thử.** Cấp đá qua mã thưởng admin. Ngoài trận, chọn đá trong Túi đồ để xem Pokémon tương thích và dạng đích trước khi dùng một viên.
+
+| Đá | Các nhánh |
+|---|---|
+| Đá Lửa | Vulpix → Ninetales, Growlithe → Arcanine, Eevee → Flareon |
+| Đá Nước | Poliwhirl → Poliwrath, Shellder → Cloyster, Staryu → Starmie, Eevee → Vaporeon |
+| Đá Lá | Gloom → Vileplume, Weepinbell → Victreebel, Exeggcute → Exeggutor |
+| Đá Mặt Trăng | Nidorina → Nidoqueen, Nidorino → Nidoking, Clefairy → Clefable, Jigglypuff → Wigglytuff |
+
+API giữ nguyên contract `POST /api/party/evolve-with-stone`. Server xác định dạng đích theo loài hiện tại và ID đá. Trừ đá, lưu tiến hóa và ghi chứng từ vẫn dùng một transaction. Gửi lại lượt đã ghi trả chứng từ cùng hai snapshot hiện hành kể cả khi hết đá. Gửi lại cùng mã với loại đá khác bị từ chối. Chiêu và PP đã học, ID cá thể, cấp, EXP và HP đã mất được giữ.
+
+Suite Evolution trên Firebase Emulator demo đã pass cho 14 nhánh, thử lại viên cuối và hai yêu cầu đồng thời chọn hai loại đá cho cùng Eevee. Fixture Túi đồ pass ca lọc Pokémon tương thích và hiển thị dạng đích. Còn kiểm thử trình duyệt với Eevee có `COVET` đã mất PP. Mở hai tab, dùng hai loại đá khác nhau, kiểm tra chỉ một yêu cầu thành công và chỉ viên đá tương ứng bị trừ. Gửi và rút Pokémon qua Hộp Pokémon rồi đối chiếu chiêu và PP. Dùng đội hình mẫu trên Emulator cho các loài chưa có trong cấu hình hoang dã.
+
+Nếu cần tạm tắt, dừng cấp mã mới và ẩn thao tác dùng đá mới. Giữ API xác nhận, danh mục đá và quan hệ dạng trước để các lượt đang chờ và Pokémon đã tiến hóa vẫn lưu được.
+
 ## 10. Tài liệu liên quan
 
 - GAME_OVERVIEW.md: tổng quan gameplay và trải nghiệm.
 - PROJECT_TECHNICAL_AUDIT.md: chi tiết file/function, inventory Git và audit evidence.
 - README.md: dependencies, env configuration và hướng dẫn được khai báo.
+
+## Modern Pixel RPG UI
+
+Giao diện game dùng CSS hiện có trong `style.game.css` và `hud.modern.css`. Khung bản đồ giữ tỷ lệ và cơ chế scale của engine. Trên màn hình rộng, HUD và thanh công cụ sử dụng khoảng trống hai bên. Trên màn hình hẹp, các bảng chuyển về bố cục gọn và cửa sổ tự cuộn. Các màu trạng thái, nút và cửa sổ dùng chung biến CSS.

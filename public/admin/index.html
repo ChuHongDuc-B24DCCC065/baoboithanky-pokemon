@@ -35,7 +35,7 @@
         <div class="state-card">
             <div class="state-icon icon-forbidden" aria-hidden="true">⛔</div>
             <h2>Truy Cập Bị Từ Chối (403 Forbidden)</h2>
-            <p id="forbidden-message">Tài khoản của bạn đã được xác thực nhưng <strong>không có quyền Quản trị viên (Admin)</strong> hoặc đã bị vô hiệu hóa.</p>
+            <p id="forbidden-message">Tài khoản của bạn đã được xác thực nhưng <strong>không có quyền quản trị viên</strong> hoặc đã bị vô hiệu hóa.</p>
             <div class="state-info-box">
                 <p>Nếu bạn là quản trị viên hệ thống, vui lòng chạy lệnh CLI để kích hoạt quyền:</p>
                 <code>node scripts/grant-admin.js --username &lt;tên_tài_khoản&gt;</code>
@@ -68,7 +68,7 @@
                 <div class="brand-pokeball" aria-hidden="true"></div>
                 <div class="brand-text">
                     <span class="brand-title">Poké-Engine</span>
-                    <span class="brand-badge">ADMIN PORTAL</span>
+                    <span class="brand-badge">TRANG QUẢN TRỊ</span>
                 </div>
             </div>
 
@@ -96,14 +96,14 @@
                         <button type="button" class="nav-link" data-tab="pokemon">
                             <span class="nav-icon" aria-hidden="true">⚡</span>
                             <span class="nav-text">Pokémon</span>
-                            <span class="nav-tag tag-ready">Catalog</span>
+                            <span class="nav-tag tag-ready">Danh mục</span>
                         </button>
                     </li>
                     <li class="nav-item">
                         <button type="button" class="nav-link" data-tab="items">
                             <span class="nav-icon" aria-hidden="true">🎒</span>
                             <span class="nav-text">Vật Phẩm</span>
-                            <span class="nav-tag tag-ready">Catalog</span>
+                            <span class="nav-tag tag-ready">Danh mục</span>
                         </button>
                     </li>
                     <li class="nav-item">
@@ -145,7 +145,7 @@
             <!-- HEADER QUẢN TRỊ -->
             <header class="admin-header">
                 <div class="header-breadcrumb">
-                    <span class="breadcrumb-root">Admin</span>
+                    <span class="breadcrumb-root">Quản trị</span>
                     <span class="breadcrumb-separator">/</span>
                     <span id="breadcrumb-current" class="breadcrumb-active">Bảng Điều Khiển</span>
                 </div>
@@ -153,14 +153,14 @@
                 <div class="header-actions">
                     <div class="api-status-pill">
                         <span class="status-dot"></span>
-                        <span class="status-label">Backend API: Online</span>
+                        <span class="status-label">Máy chủ đang hoạt động</span>
                     </div>
 
                     <div class="admin-profile-chip">
                         <div class="profile-avatar" id="header-avatar" aria-hidden="true">🔴</div>
                         <div class="profile-details">
                             <span id="header-username" class="profile-name">Đang tải...</span>
-                            <span class="profile-role">ADMIN</span>
+                            <span class="profile-role">QUẢN TRỊ</span>
                         </div>
                     </div>
                 </div>
@@ -176,7 +176,7 @@
                             <p>Chào mừng bạn đến với Cổng Quản Trị Hệ Thống Poké-Engine. Dữ liệu quản lý người chơi đã được kết nối trực tiếp với Cloud Firestore.</p>
                         </div>
                         <div class="welcome-badge">
-                            <span class="badge-role">ADMINISTRATOR</span>
+                            <span class="badge-role">QUẢN TRỊ VIÊN</span>
                             <span class="badge-version">Engine v1.0</span>
                         </div>
                     </div>
@@ -366,7 +366,7 @@
                                     </li>
                                     <li class="roadmap-item completed">
                                         <span class="item-status">✓</span>
-                                        <span class="item-title">Phase C: Admin Dashboard UI</span>
+                                        <span class="item-title">Giai đoạn C: Giao diện quản trị</span>
                                     </li>
                                     <li class="roadmap-item active">
                                         <span class="item-status">●</span>
@@ -387,7 +387,7 @@
                     <div class="module-header-box">
                         <div>
                             <h2>Quản Lý Người Chơi (Players)</h2>
-                            <p class="module-subtitle">Dữ liệu thực từ Cloud Firestore. Hỗ trợ tìm kiếm theo username, phân trang và khóa/mở khóa tài khoản.</p>
+                            <p class="module-subtitle">Dữ liệu từ Cloud Firestore. Có thể tìm theo tên đăng nhập và khóa hoặc mở khóa tài khoản.</p>
                         </div>
                         <div class="module-stats-badge">
                             <span>Tổng người chơi: </span>
@@ -404,7 +404,7 @@
                                     type="text" 
                                     id="players-search-input" 
                                     class="search-input" 
-                                    placeholder="Tìm kiếm username người chơi..."
+                                    placeholder="Tìm kiếm tên đăng nhập..."
                                     autocomplete="off"
                                     maxlength="20"
                                 >
@@ -487,15 +487,15 @@
                 <section id="panel-pokemon" class="content-panel">
                     <div class="module-header-box">
                         <div>
-                            <h2>Pokémon Management</h2>
-                            <p class="module-subtitle">Metadata Pokémon được lưu dưới dạng override; ID, số Pokédex và asset giữ nguyên.</p>
+                            <h2>Quản lý Pokémon</h2>
+                            <p class="module-subtitle">Metadata Pokémon được lưu dưới dạng ghi đè; ID, số Pokédex và asset giữ nguyên.</p>
                         </div>
                         <div class="module-stats-badge"><span>Tổng Pokémon: </span><strong id="pokemon-catalog-count">—</strong></div>
                     </div>
                     <p id="pokemon-catalog-status" class="module-subtitle" role="status">Chưa tải danh mục Pokémon.</p>
                     <div class="table-container">
                         <table id="pokemon-catalog-table" class="data-table" style="display: none;">
-                            <thead><tr><th>ID</th><th>Tên</th><th>Hệ</th><th>Thế hệ</th><th>Chiều cao</th><th>Cân nặng</th><th>HP</th><th>Attack</th><th>Defense</th><th>Sp. Atk</th><th>Sp. Def</th><th>Speed</th><th>Total</th><th>Thao tác</th></tr></thead>
+                            <thead><tr><th>ID</th><th>Tên</th><th>Hệ</th><th>Thế hệ</th><th>Chiều cao</th><th>Cân nặng</th><th>HP</th><th>Tấn công</th><th>Phòng thủ</th><th>Tấn công đặc biệt</th><th>Phòng thủ đặc biệt</th><th>Tốc độ</th><th>Tổng</th><th>Thao tác</th></tr></thead>
                             <tbody id="pokemon-catalog-body"></tbody>
                         </table>
                     </div>
@@ -506,15 +506,15 @@
                 <section id="panel-items" class="content-panel">
                     <div class="module-header-box">
                         <div>
-                            <h2>Item Management</h2>
-                            <p class="module-subtitle">Catalog gốc giữ ID và gameplay; các trường tên, mô tả và Shop được lưu dưới dạng override.</p>
+                            <h2>Quản lý vật phẩm</h2>
+                            <p class="module-subtitle">Danh mục gốc giữ ID và thông số trò chơi; các trường tên, mô tả và giá cửa hàng được lưu dưới dạng ghi đè.</p>
                         </div>
                         <div class="module-stats-badge"><span>Tổng vật phẩm: </span><strong id="item-catalog-count">—</strong></div>
                     </div>
-                    <p id="item-catalog-status" class="module-subtitle" role="status">Chưa tải Item Catalog.</p>
+                    <p id="item-catalog-status" class="module-subtitle" role="status">Chưa tải danh mục vật phẩm.</p>
                     <div class="table-container">
                         <table id="item-catalog-table" class="data-table" style="display: none;">
-                            <thead><tr><th>ID</th><th>Vật phẩm</th><th>Category</th><th>Mô tả</th><th>Effect</th><th>Giá mua</th><th>Giá bán</th><th>Thao tác</th></tr></thead>
+                            <thead><tr><th>ID</th><th>Vật phẩm</th><th>Loại</th><th>Mô tả</th><th>Hiệu ứng</th><th>Giá mua</th><th>Giá bán</th><th>Thao tác</th></tr></thead>
                             <tbody id="item-catalog-body"></tbody>
                         </table>
                     </div>
@@ -644,7 +644,7 @@
                     <span class="modal-avatar" aria-hidden="true">⚡</span>
                     <div>
                         <h3 id="modal-edit-pokemon-title" class="modal-title">Chỉnh sửa Pokémon</h3>
-                        <p id="pokemon-edit-id" class="modal-subtitle">ID và National Dex không thể thay đổi</p>
+                        <p id="pokemon-edit-id" class="modal-subtitle">ID và Số Pokédex không thể thay đổi</p>
                     </div>
                 </div>
                 <button type="button" id="btn-close-pokemon-edit" class="modal-close-btn" aria-label="Đóng form">✕</button>
@@ -653,19 +653,19 @@
                 <div class="modal-body item-edit-form pokemon-edit-form">
                     <label class="item-edit-field">Tên hiển thị<input id="pokemon-edit-name" type="text" maxlength="80" required></label>
                     <label class="item-edit-field">Types (phân cách bằng dấu phẩy)<input id="pokemon-edit-types" type="text" maxlength="30" required></label>
-                    <label class="item-edit-field">Generation<input id="pokemon-edit-generation" type="number" min="1" max="9" step="1" required></label>
+                    <label class="item-edit-field">Thế hệ<input id="pokemon-edit-generation" type="number" min="1" max="9" step="1" required></label>
                     <label class="item-edit-field">Chiều cao (m)<input id="pokemon-edit-height" type="number" min="0.01" max="1000" step="0.01" required></label>
                     <label class="item-edit-field">Cân nặng (kg)<input id="pokemon-edit-weight" type="number" min="0.01" max="100000" step="0.01" required></label>
                     <label class="item-edit-field">Mô tả Pokédex<textarea id="pokemon-edit-dex-entry" maxlength="1000" rows="3"></textarea></label>
                     <fieldset class="item-edit-shop pokemon-edit-stats">
-                        <legend>Base Stats</legend>
+                        <legend>Chỉ số gốc</legend>
                         <label class="item-edit-field">HP<input id="pokemon-edit-stat-hp" type="number" min="1" max="10000" step="1" required></label>
-                        <label class="item-edit-field">Attack<input id="pokemon-edit-stat-attack" type="number" min="1" max="10000" step="1" required></label>
-                        <label class="item-edit-field">Defense<input id="pokemon-edit-stat-defense" type="number" min="1" max="10000" step="1" required></label>
-                        <label class="item-edit-field">Sp. Atk<input id="pokemon-edit-stat-specialAttack" type="number" min="1" max="10000" step="1" required></label>
-                        <label class="item-edit-field">Sp. Def<input id="pokemon-edit-stat-specialDefense" type="number" min="1" max="10000" step="1" required></label>
-                        <label class="item-edit-field">Speed<input id="pokemon-edit-stat-speed" type="number" min="1" max="10000" step="1" required></label>
-                        <label class="item-edit-field">Total<input id="pokemon-edit-stat-total" type="number" readonly></label>
+                        <label class="item-edit-field">Tấn công<input id="pokemon-edit-stat-attack" type="number" min="1" max="10000" step="1" required></label>
+                        <label class="item-edit-field">Phòng thủ<input id="pokemon-edit-stat-defense" type="number" min="1" max="10000" step="1" required></label>
+                        <label class="item-edit-field">Tấn công đặc biệt<input id="pokemon-edit-stat-specialAttack" type="number" min="1" max="10000" step="1" required></label>
+                        <label class="item-edit-field">Phòng thủ đặc biệt<input id="pokemon-edit-stat-specialDefense" type="number" min="1" max="10000" step="1" required></label>
+                        <label class="item-edit-field">Tốc độ<input id="pokemon-edit-stat-speed" type="number" min="1" max="10000" step="1" required></label>
+                        <label class="item-edit-field">Tổng<input id="pokemon-edit-stat-total" type="number" readonly></label>
                     </fieldset>
                     <p id="pokemon-edit-status" class="module-subtitle" role="status"></p>
                 </div>
@@ -698,7 +698,7 @@
                         <textarea id="item-edit-description" maxlength="500" rows="3" required></textarea>
                     </label>
                     <fieldset class="item-edit-shop">
-                        <legend>Shop</legend>
+                        <legend>Cửa hàng</legend>
                         <label><input id="item-edit-buyable" type="checkbox"> Có thể mua</label>
                         <label class="item-edit-field">Giá mua
                             <input id="item-edit-buy-price" type="number" min="1" step="1">
@@ -745,6 +745,7 @@
     <div id="admin-toast-container" class="toast-container" aria-live="polite"></div>
 
     <!-- Client Script -->
+    <script src="/js/engine/ui/vietnameseLabels.js" defer></script>
     <script src="/admin/js/admin.js" defer></script>
 </body>
 </html>

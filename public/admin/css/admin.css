@@ -1663,3 +1663,111 @@ body.admin-app {
 .reward-code-item label:first-child { flex: 1 1 13rem; }
 .reward-code-item label:nth-child(2) { flex: 0 1 7rem; }
 .reward-code-actions [hidden] { display: none; }
+
+/* Modern Pixel RPG admin theme */
+:root {
+    --bg-base: #101c2b;
+    --bg-surface: #17263a;
+    --bg-card: #22364c;
+    --bg-card-hover: #304961;
+    --border-color: #3b5065;
+    --border-highlight: #70d6c5;
+    --text-primary: #f2f4ef;
+    --text-secondary: #cbd8e2;
+    --text-muted: #a3b6c7;
+    --pokemon-blue: #70d6c5;
+    --radius-md: 5px;
+    --radius-lg: 8px;
+}
+body.admin-app { color: var(--text-primary); }
+.nav-link.active {
+    background: #294b5d;
+    border-color: #70d6c5;
+}
+.admin-header { border-bottom: 2px solid #3b5065; }
+.panel-welcome-banner {
+    background: linear-gradient(115deg, #20364b, #192b40);
+    border: 1px solid var(--border-color);
+    border-top: 3px solid #70d6c5;
+}
+.btn-primary { background: #28584f; border: 1px solid #70d6c5; color: #f2f4ef; }
+.btn-primary:hover { background: #326b60; }
+.reward-code-form {
+    padding: 16px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+.reward-code-fields input, .reward-code-item input, .reward-code-item select,
+.item-edit-field input, .item-edit-field select {
+    background: #101c2b;
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 9px 10px;
+    color-scheme: dark;
+}
+.admin-app :focus-visible {
+    outline: 2px solid #e9ba69;
+    outline-offset: 2px;
+}
+.table-container { min-height: 180px; overflow-x: auto; }
+.table-state-box { min-height: 160px; }
+@media (max-width: 900px) {
+    .admin-sidebar {
+        position: static;
+        max-height: none;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        overflow: visible;
+    }
+    .sidebar-brand { padding: 10px 14px; border-bottom: 0; }
+    .sidebar-nav {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        display: flex;
+        overflow-x: auto;
+        gap: 8px;
+        padding: 6px 12px;
+        border-top: 1px solid var(--border-color);
+    }
+    .nav-section-label, .nav-tag { display: none; }
+    .nav-list { display: flex; flex-shrink: 0; gap: 4px; }
+    .nav-item { margin: 0; }
+    .nav-link { white-space: nowrap; padding: 8px 10px; gap: 6px; }
+    .sidebar-footer {
+        flex-direction: row;
+        align-items: center;
+        padding: 8px;
+        border: 0;
+    }
+    .data-table { min-width: 620px; }
+    .module-header-box { flex-wrap: wrap; }
+}
+@media (max-width: 560px) {
+    .brand-badge, .api-status-pill .status-label { display: none; }
+    .sidebar-footer { gap: 4px; }
+    .footer-link-game, .footer-link-logout { padding: 6px; font-size: 12px; }
+    .search-form, .toolbar-right { width: 100%; }
+    .search-input-wrapper { min-width: 0; }
+    .reward-code-form { padding: 10px; }
+    .admin-modal-card { width: calc(100% - 24px); max-height: 92vh; overflow-y: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .admin-app *, .admin-app *::before, .admin-app *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+#panel-pokemon .table-container:has(table[style*="display: none"]),
+#panel-items .table-container:has(table[style*="display: none"]) { display: none; }
+#pokemon-catalog-status, #item-catalog-status {
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+#panel-reward-codes .table-container { min-height: 0; margin-top: 8px; }
+#reward-code-list-status { margin-top: 8px; color: var(--text-secondary); }

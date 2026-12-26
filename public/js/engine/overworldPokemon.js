@@ -77,15 +77,15 @@
         return randomInt(range.min, range.max);
     }
 
-    function chooseSpecies(mapConfig) {
-        const totalWeight = mapConfig.species.reduce(function (total, entry) { return total + entry.weight; }, 0);
+    function chooseSpecies(species) {
+        const totalWeight = species.reduce(function (total, entry) { return total + entry.weight; }, 0);
         if (!Number.isFinite(totalWeight) || totalWeight <= 0) return null;
         let roll = Math.random() * totalWeight;
-        for (let i = 0; i < mapConfig.species.length; i++) {
-            roll -= mapConfig.species[i].weight;
-            if (roll < 0) return mapConfig.species[i];
+        for (let i = 0; i < species.length; i++) {
+            roll -= species[i].weight;
+            if (roll < 0) return species[i];
         }
-        return mapConfig.species[mapConfig.species.length - 1] || null;
+        return species[species.length - 1] || null;
     }
 
     function getPlacementContext(game, prepared) {
@@ -217,7 +217,11 @@
                 fail("species entry #" + i + " có speciesId không hợp lệ/không tồn tại trong species.json; đã bỏ qua.");
                 continue;
             }
-            if (!Number.isFinite(entry.weight) || entry.weight <= 0 ||
+            const refreshChance = entry.refreshChancePercent;
+            const validSpawnChance = refreshChance === undefined
+                ? Number.isFinite(entry.weight) && entry.weight > 0
+                : Number.isFinite(refreshChance) && refreshChance >= 0 && refreshChance <= 100;
+            if (!validSpawnChance ||
                 !validLevelRange(entry.levelRange) || !validLevelRange(entry.highLevelRange) ||
                 !Number.isFinite(entry.highLevelChancePercent) || entry.highLevelChancePercent < 0 ||
                 entry.highLevelChancePercent > 100) {
@@ -249,7 +253,7 @@
             const type = position && context ? (prepared.mapTiles[position.y] && game.tileTypes &&
                 game.tileTypes[prepared.mapTiles[position.y][position.x]]) : null;
             const key = position && keyOf(position.x, position.y);
-            if (!spawn || typeof spawn.id !== "string" || !speciesConfig ||
+            if (!spawn || typeof spawn.id !== "string" || !speciesConfig || speciesConfig.refreshChancePercent !== undefined ||
                 !position || !Number.isInteger(position.x) || !Number.isInteger(position.y) ||
                 !type || type.block || type.teleport || !key || context.reserved.has(key) || usedTiles.has(key)) {
                 console.warn("[Overworld Pokémon] Map '" + prepared.mapId + "': initial spawn #" + i + " không hợp lệ, đã bỏ qua.");
@@ -262,19 +266,36 @@
         return usedTiles;
     }
 
-    function fillRandomSpawns(game, prepared, mapConfig, context, usedTiles) {
+    function fillRandomSpawns(game, prepared, mapConfig, context, usedTiles, isRefresh) {
         if (!mapConfig.species.length) return;
         const available = context.candidates.filter(function (position) {
             return !usedTiles.has(keyOf(position.x, position.y));
         });
-        while (game.overworldPokemon.length < mapConfig.maxActive && available.length > 0) {
-            const speciesConfig = chooseSpecies(mapConfig);
-            if (!speciesConfig) break;
+        const hasRoom = () => game.overworldPokemon.length < mapConfig.maxActive && available.length > 0;
+        const placeRandomSpawn = (speciesConfig) => {
             const positionIndex = Math.floor(Math.random() * available.length);
             const position = available.splice(positionIndex, 1)[0];
             if (addSpawn(game, prepared, speciesConfig, position, "down")) {
                 usedTiles.add(keyOf(position.x, position.y));
             }
+        };
+
+        if (isRefresh) {
+            // Each refresh-only species gets a single roll and may occupy at most one slot.
+            for (const speciesConfig of mapConfig.species) {
+                if (!hasRoom()) break;
+                if (speciesConfig.refreshChancePercent !== undefined &&
+                    Math.random() * 100 < speciesConfig.refreshChancePercent) {
+                    placeRandomSpawn(speciesConfig);
+                }
+            }
+        }
+
+        const weightedSpecies = mapConfig.species.filter((entry) => entry.refreshChancePercent === undefined);
+        while (hasRoom()) {
+            const speciesConfig = chooseSpecies(weightedSpecies);
+            if (!speciesConfig) break;
+            placeRandomSpawn(speciesConfig);
         }
     }
 
@@ -284,7 +305,7 @@
         const usedTiles = preserveInitialPositions
             ? placeInitialSpawns(game, prepared, mapConfig, context)
             : new Set();
-        fillRandomSpawns(game, prepared, mapConfig, context, usedTiles);
+        fillRandomSpawns(game, prepared, mapConfig, context, usedTiles, !preserveInitialPositions);
     }
 
     function scheduleReset(game, prepared, mapConfig) {

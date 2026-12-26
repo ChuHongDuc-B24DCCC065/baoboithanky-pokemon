@@ -6,6 +6,7 @@ const path = require("path");
 const PokemonInstance = require("../../public/js/engine/pokemon/pokemonInstance");
 const PokemonPartyService = require("../../public/js/engine/pokemon/pokemonPartyService");
 const MiniBattleUI = require("../../public/js/engine/ui/miniBattleUI");
+const InventoryService = require("../../public/js/engine/ui/inventoryService");
 const speciesCatalog = JSON.parse(fs.readFileSync(path.join(__dirname, "../../public/res/pokemon/species.json"), "utf8"));
 
 global.Game = function () {};
@@ -106,6 +107,83 @@ async function verifyCaptureAdapter(first) {
             (error) => error.code === "EXPECTED_UID_MISMATCH" && error.status === 409);
         assert.deepStrictEqual(requests.map((entry) => entry.url), ["/api/auth/csrf-token"]);
         assert.strictEqual(adapter.revision, 14, "An account switch must not apply a Party snapshot");
+    } finally {
+        adapter.destroy();
+    }
+}
+
+async function verifyBoxAdapter(first, second) {
+    const uid = "box_adapter_user";
+    const initial = completedSnapshot([first.toJSON(), second.toJSON()]);
+    const calls = [];
+    const fetch = async (url, options = {}) => {
+        assert.strictEqual(options.headers["X-Expected-Uid"], uid);
+        if (url === "/api/party/box") {
+            return makeResponse({ success: true, data: { party: initial, box: { revision: 0, capacity: 30, pokemon: [] } } });
+        }
+        if (url === "/api/auth/csrf-token") return makeResponse({ success: true, data: { csrfToken: "box-csrf" } });
+        assert.strictEqual(url, "/api/party/box/transfer");
+        assert.strictEqual(options.headers["X-CSRF-Token"], "box-csrf");
+        const payload = JSON.parse(options.body);
+        calls.push(payload);
+        if (calls.length === 1) return makeResponse({ success: false, code: "INTERNAL_ERROR" }, { ok: false, status: 503 });
+        return makeResponse({ success: true, data: {
+            party: { ...initial, revision: 2, pokemon: [second.toJSON()], activePokemonId: second.instanceId },
+            box: { revision: 1, capacity: 30, pokemon: [first.toJSON()] },
+            receipt: { ...payload, partyRevision: 2, boxRevision: 1 },
+            alreadyProcessed: true
+        } });
+    };
+    const adapter = new PokemonPartyService({ state: "MENU" }, null, uid, speciesCatalog, initial, { fetch });
+    try {
+        await adapter.loadPokemonBox();
+        const selection = { direction: "deposit", instanceId: first.instanceId };
+        assert.strictEqual((await adapter.transferPokemonBox(selection)).success, false);
+        assert.strictEqual(adapter.getPendingBoxTransfer().operationId, calls[0].operationId);
+        assert.strictEqual(adapter.revision, 1);
+        assert.strictEqual((await adapter.releasePokemon(second.instanceId)).success, false);
+        assert.strictEqual((await adapter.transferPokemonBox(selection)).success, false);
+        assert.strictEqual((await adapter.transferPokemonBox(null)).success, true);
+        assert.deepStrictEqual(calls[1], calls[0]);
+        assert.strictEqual(adapter.getPendingBoxTransfer(), null);
+        assert.strictEqual(adapter.activePokemonId, second.instanceId);
+        assert.strictEqual(adapter.boxSnapshot.pokemon[0].instanceId, first.instanceId);
+        assert.strictEqual(adapter.revision, 2);
+    } finally {
+        adapter.destroy();
+    }
+}
+
+async function verifyStoneConflictRefresh() {
+    const uid = "stone_adapter_user";
+    const eevee = new PokemonInstance(speciesCatalog.find((entry) => entry.id === "133"), 23);
+    const initial = completedSnapshot([eevee.toJSON()]);
+    const latest = { ...initial, revision: 2, pokemon: [{ ...eevee.toJSON(), speciesId: "136" }] };
+    const economy = { balance: 0, items: { fire_stone: 1, water_stone: 1 }, equipment: {}, migration: initial.migration };
+    const calls = [];
+    const fetch = async (url, options = {}) => {
+        calls.push(url);
+        assert.strictEqual(options.headers["X-Expected-Uid"], uid);
+        if (url === "/api/auth/csrf-token") return makeResponse({ success: true, data: { csrfToken: "stone-csrf" } });
+        if (url === "/api/party/evolve-with-stone") {
+            return makeResponse({ success: false, code: "REVISION_CONFLICT", data: latest }, { ok: false, status: 409 });
+        }
+        assert.strictEqual(url, "/api/economy");
+        assert.strictEqual(options.cache, "no-store");
+        return makeResponse({ success: true, data: { ...economy, items: { water_stone: 1 } } });
+    };
+    const adapter = new PokemonPartyService({ state: "MENU" }, null, uid, speciesCatalog, initial, { fetch });
+    const inventory = new InventoryService(uid, economy, { fetch });
+    try {
+        const result = await inventory.usePartyItem(adapter, {
+            itemId: "water_stone", instanceId: eevee.instanceId, fromSpeciesId: "133", expectedRevision: 1
+        });
+        assert.strictEqual(result.success, false);
+        assert.deepStrictEqual(calls, ["/api/auth/csrf-token", "/api/party/evolve-with-stone", "/api/economy"]);
+        assert.strictEqual(adapter.getParty()[0].speciesId, "136");
+        assert.strictEqual(adapter.getPendingPartyItem(), null);
+        assert.strictEqual(inventory.getItemQuantity("fire_stone"), 0);
+        assert.strictEqual(inventory.getItemQuantity("water_stone"), 1);
     } finally {
         adapter.destroy();
     }
@@ -396,6 +474,7 @@ async function run() {
                 revision: 20,
                 updatedAt: Date.now()
             };
+            clientParty.game.state = "NORMAL";
             const conflict = await clientParty.releasePokemon(first.instanceId);
             assert.strictEqual(conflict.success, false);
             assert.strictEqual(conflict.reason, "REVISION_CONFLICT");
@@ -403,6 +482,8 @@ async function run() {
             assert.deepStrictEqual(clientParty.getParty().map((pokemon) => pokemon.instanceId), [first.instanceId, second.instanceId]);
             clientParty.destroy();
             await verifyCaptureAdapter(first);
+            await verifyBoxAdapter(first, second);
+            await verifyStoneConflictRefresh();
         } finally {
             global.setInterval = oldSetInterval;
             global.clearInterval = oldClearInterval;

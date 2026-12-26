@@ -68,7 +68,7 @@
     ModernHUD.prototype.renderStatusBar = function () {
         const username = (this.game.savedData && this.game.savedData.username)
             ? this.game.savedData.username
-            : "Trainer";
+            : "Huấn luyện viên";
         const characterSkin = (this.game.savedData && this.game.savedData.character)
             ? this.game.savedData.character
             : "red";
@@ -92,7 +92,7 @@
             <div class="rpg-status-info">
                 <div class="rpg-status-header">
                     <span class="rpg-player-name" id="rpg-status-username">${username}</span>
-                    <span class="rpg-player-level" id="rpg-player-level">Lv. ${characterLevel}</span>
+                    <span class="rpg-player-level" id="rpg-player-level">Cấp ${characterLevel}</span>
                 </div>
                 <div class="rpg-bar-container">
                     <span class="rpg-bar-label">HP</span>
@@ -102,11 +102,11 @@
                     <span id="rpg-hp-text" class="rpg-bar-text">100/100</span>
                 </div>
                 <div class="rpg-bar-container">
-                    <span class="rpg-bar-label">EXP</span>
+                    <span class="rpg-bar-label">Kinh nghiệm</span>
                     <div class="rpg-bar-track">
                         <div id="rpg-player-exp-fill" class="rpg-bar-fill exp-bar" style="width: ${characterExpPercent}%;"></div>
                     </div>
-                    <span id="rpg-player-exp-text" class="rpg-bar-text">${expToNextLevel > 0 ? `${characterExp}/${expToNextLevel}` : "MAX"}</span>
+                    <span id="rpg-player-exp-text" class="rpg-bar-text">${expToNextLevel > 0 ? `${characterExp}/${expToNextLevel}` : "Tối đa"}</span>
                 </div>
                 <div class="rpg-currency-badge" title="Số dư hiện tại">
                     <span class="currency-icon">🪙</span>
@@ -150,9 +150,9 @@
         const levelEl = document.getElementById("rpg-player-level");
         const fillEl = document.getElementById("rpg-player-exp-fill");
         const textEl = document.getElementById("rpg-player-exp-text");
-        if (levelEl) levelEl.textContent = "Lv. " + level;
+        if (levelEl) levelEl.textContent = "Cấp " + level;
         if (fillEl) fillEl.style.width = percent + "%";
-        if (textEl) textEl.textContent = required > 0 ? exp + "/" + required : "MAX";
+        if (textEl) textEl.textContent = required > 0 ? exp + "/" + required : "Tối đa";
     };
 
     /**
@@ -166,7 +166,7 @@
         const buttons = [
             { id: "character", icon: "👤", label: "Nhân vật" },
             { id: "inventory", icon: "🎒", label: "Túi đồ" },
-            { id: "shop", icon: "🛒", label: "Shop" },
+            { id: "shop", icon: "🛒", label: "Cửa hàng" },
             { id: "equipment", icon: "⚔️", label: "Trang bị" },
             { id: "pokemon",   icon: "⚡", label: "Pokémon" },
             { id: "map",       icon: "🗺️", label: "Bản đồ" },
@@ -178,7 +178,7 @@
             btn.type = "button";
             btn.className = "rpg-toolbar-btn";
             btn.setAttribute("data-modal-target", btnDef.id);
-            btn.title = `Mở ${btnDef.label} (Click hoặc chọn từ thanh)`;
+            btn.title = `Mở ${btnDef.label}`;
 
             btn.innerHTML = `
                 <span class="btn-icon">${btnDef.icon}</span>
@@ -245,11 +245,11 @@
                                 <span style="color: #4bcffa; font-family: monospace;">ID: ${mapId}</span>
                             </div>
                             <div style="font-size: 11px; color: #94a3b8;">
-                                Vị trí Trainer: Tile (X: ${this.game.player ? this.game.player.position.x : "?"}, Y: ${this.game.player ? this.game.player.position.y : "?"})
+                                Vị trí huấn luyện viên (X: ${this.game.player ? this.game.player.position.x : "?"}, Y: ${this.game.player ? this.game.player.position.y : "?"})
                             </div>
                         </div>
 
-                        <div class="rpg-section-title" style="margin-bottom: 8px;">Các Cổng Kết Nối & Tuyến Đường (World Portals)</div>
+                        <div class="rpg-section-title" style="margin-bottom: 8px;">Các Cổng Kết Nối & Tuyến Đường</div>
                         <div class="rpg-portals-list">
                             ${exitsHtml}
                         </div>
@@ -282,7 +282,7 @@
                     <div class="rpg-modal-header">
                         <div class="rpg-modal-title">
                             <span class="rpg-modal-title-icon">⚙️</span>
-                            <span>Cài Đặt Trò Chơi (Settings)</span>
+                            <span>Cài Đặt Trò Chơi</span>
                         </div>
                         <button type="button" class="rpg-modal-close-btn" title="Đóng (ESC)">✕</button>
                     </div>
@@ -292,7 +292,7 @@
 
                             <div class="rpg-setting-row">
                                 <div>
-                                    <div class="rpg-setting-label">Tỷ lệ phóng to màn hình (Game Scale)</div>
+                                    <div class="rpg-setting-label">Tỷ lệ phóng to màn hình</div>
                                     <div class="rpg-setting-desc">Điều chỉnh độ phóng đại Pixel-Perfect của cửa sổ game</div>
                                 </div>
                                 <select id="rpg-setting-scale" style="background: #172a45; color: #fff; border: 1px solid #4bcffa; border-radius: 4px; padding: 4px 8px; font-size: 11px;">
@@ -306,7 +306,7 @@
 
                             <div class="rpg-setting-row">
                                 <div>
-                                    <div class="rpg-setting-label">Gợi ý điểm đến cổng (Portal Hint)</div>
+                                    <div class="rpg-setting-label">Gợi ý điểm đến cổng</div>
                                     <div class="rpg-setting-desc">Hiển thị hộp thoại gợi ý khi đứng cạnh hoặc trên cổng chuyển bản đồ</div>
                                 </div>
                                 <label class="rpg-switch">

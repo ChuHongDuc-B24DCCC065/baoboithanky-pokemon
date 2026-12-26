@@ -113,7 +113,7 @@
             if (typeof this.partyService.setStarterChosen === "function" && !this.partyService.isStarterChosen()) {
                 const starterResult = await this.partyService.setStarterChosen(true);
                 if (!starterResult || !starterResult.success) {
-                    alert("Pokémon đã được lưu nhưng chưa thể xác nhận lựa chọn Starter. Vui lòng tải lại game.");
+                    alert("Pokémon đã được lưu nhưng chưa thể xác nhận lựa chọn Pokémon khởi đầu. Vui lòng tải lại game.");
                     return;
                 }
             }
@@ -139,18 +139,18 @@
         if (this.game && typeof this.game.renderDialogueText === "function") {
             const dialogueLines = [
                 `Chúc mừng bạn! Bạn đã nhận được ${instance.name} (Lv. 5)!`,
-                `${instance.name} đã được ghi nhận vào Pokédex ở trạng thái ĐÃ BẮT (CAUGHT)!`,
+                `${instance.name} đã được ghi nhận vào Pokédex ở trạng thái ĐÃ BẮT!`,
                 "Hãy mở Đội Hình (phím P) hoặc Pokédex (phím X) để kiểm tra nhé!"
             ];
             this.game.state = "DIALOGUE";
             if (this.game.player) this.game.player.stop = true;
             this.game.activeDialogue = {
-                npc: { name: "Guide Leaf" },
+                npc: { name: "Người hướng dẫn Leaf" },
                 lines: dialogueLines,
                 index: 0
             };
             let nameEl = document.querySelector("#dialogue-name");
-            if (nameEl) nameEl.textContent = "Guide Leaf";
+            if (nameEl) nameEl.textContent = "Người hướng dẫn Leaf";
             this.game.renderDialogueText(dialogueLines[0]);
             if (this.game.$dialogueBox) this.game.$dialogueBox.style.display = "block";
         }
@@ -261,7 +261,7 @@
         STARTERS.forEach(function (starter) {
             const species = self.getSpeciesData(starter.id);
             const name = species ? species.name : starter.name;
-            const types = species && Array.isArray(species.types) ? species.types.join(" / ") : starter.typeLabel;
+            const types = species && Array.isArray(species.types) ? species.types.map((type) => globalThis.PokeVietnameseLabels?.typeName(type) || type).join(" / ") : starter.typeLabel;
             const description = species && species.dexEntry ? species.dexEntry : starter.description;
             const sprite = species && species.assets && species.assets.front ? species.assets.front : starter.sprite;
             const card = document.createElement("div");

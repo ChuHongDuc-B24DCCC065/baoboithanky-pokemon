@@ -256,7 +256,7 @@
         // If catalogue not loaded yet, show placeholder loading text
         if (!this.species.length) {
             var loading = document.createElement("div");
-            loading.textContent = "Loading catalogue… (demo mode)";
+            loading.textContent = "Đang tải danh mục Pokémon…";
             list.appendChild(loading);
         } else {
             var slice = this.getPageSlice();
@@ -332,7 +332,7 @@
         footer.className = "footer";
         var prevBtn = document.createElement("button");
         prevBtn.className = "btn";
-        prevBtn.textContent = "Prev";
+        prevBtn.textContent = "Trang trước";
         prevBtn.disabled = this.currentPage <= 1;
         prevBtn.addEventListener("click", function () {
             if (self.currentPage > 1) {
@@ -343,7 +343,7 @@
         });
         var nextBtn = document.createElement("button");
         nextBtn.className = "btn";
-        nextBtn.textContent = "Next";
+        nextBtn.textContent = "Trang sau";
         nextBtn.disabled = this.currentPage >= TOTAL_PAGES;
         nextBtn.addEventListener("click", function () {
             if (self.currentPage < TOTAL_PAGES) {
@@ -367,11 +367,11 @@
         header.className = "header";
         var title = document.createElement("span");
         title.className = "title";
-        title.textContent = "Pokémon Detail";
+        title.textContent = "Thông tin Pokémon";
         var backBtn = document.createElement("button");
         backBtn.className = "btn";
         backBtn.title = "Quay lại danh sách";
-        backBtn.textContent = "← Back";
+        backBtn.textContent = "← Quay lại";
         backBtn.addEventListener("click", function () {
             self.view = "list";
             self.modalManager.closeActiveModal();
@@ -396,13 +396,13 @@
         var badgeEl = document.createElement("div");
         if (status === "CAUGHT") {
             badgeEl.className = "detail-badge badge-caught";
-            badgeEl.textContent = "✔ ĐÃ BẮT (CAUGHT) 🔴⚪";
+            badgeEl.textContent = "✔ ĐÃ BẮT 🔴⚪";
         } else if (status === "SEEN") {
             badgeEl.className = "detail-badge badge-seen";
-            badgeEl.textContent = "👁 ĐÃ GẶP (SEEN)";
+            badgeEl.textContent = "👁 ĐÃ GẶP";
         } else {
             badgeEl.className = "detail-badge badge-unknown";
-            badgeEl.textContent = "? CHƯA PHÁT HIỆN (UNKNOWN)";
+            badgeEl.textContent = "? CHƯA PHÁT HIỆN";
         }
         detail.appendChild(badgeEl);
 
@@ -415,7 +415,7 @@
         }
 
         var dexStr = (p.nationalDex || "").toString().padStart(3, "0");
-        detail.appendChild(row("Số Dex", dexStr));
+        detail.appendChild(row("Số Pokédex", dexStr));
 
         if (status === "UNKNOWN") {
             detail.appendChild(row("Tên", "???"));
@@ -425,7 +425,7 @@
             detail.appendChild(row("Chỉ số", "Chưa có dữ liệu"));
         } else if (status === "SEEN") {
             detail.appendChild(row("Tên", p.name || "‑"));
-            var types = Array.isArray(p.types) ? p.types.join(", ") : "‑";
+            var types = Array.isArray(p.types) ? p.types.map((type) => globalThis.PokeVietnameseLabels?.typeName(type) || type).join(", ") : "‑";
             detail.appendChild(row("Hệ", types));
             detail.appendChild(row("Chiều cao", (p.heightM != null ? p.heightM + " m" : "‑")));
             detail.appendChild(row("Cân nặng", (p.weightKg != null ? p.weightKg + " kg" : "‑")));
@@ -433,7 +433,7 @@
         } else {
             // CAUGHT
             detail.appendChild(row("Tên", p.name || "‑"));
-            var types = Array.isArray(p.types) ? p.types.join(", ") : "‑";
+            var types = Array.isArray(p.types) ? p.types.map((type) => globalThis.PokeVietnameseLabels?.typeName(type) || type).join(", ") : "‑";
             detail.appendChild(row("Hệ", types));
             detail.appendChild(row("Chiều cao", (p.heightM != null ? p.heightM + " m" : "‑")));
             detail.appendChild(row("Cân nặng", (p.weightKg != null ? p.weightKg + " kg" : "‑")));
@@ -446,12 +446,12 @@
                     : null
             );
             detail.appendChild(row("HP", stats.hp != null ? stats.hp : "‑"));
-            detail.appendChild(row("Attack", stats.attack != null ? stats.attack : "‑"));
-            detail.appendChild(row("Defense", stats.defense != null ? stats.defense : "‑"));
-            detail.appendChild(row("Sp. Atk", spAtk != null ? spAtk : "‑"));
-            detail.appendChild(row("Sp. Def", spDef != null ? spDef : "‑"));
-            detail.appendChild(row("Speed", stats.speed != null ? stats.speed : "‑"));
-            detail.appendChild(row("Total", totalStat != null ? totalStat : "‑"));
+            detail.appendChild(row("Tấn công", stats.attack != null ? stats.attack : "‑"));
+            detail.appendChild(row("Phòng thủ", stats.defense != null ? stats.defense : "‑"));
+            detail.appendChild(row("Tấn công đặc biệt", spAtk != null ? spAtk : "‑"));
+            detail.appendChild(row("Phòng thủ đặc biệt", spDef != null ? spDef : "‑"));
+            detail.appendChild(row("Tốc độ", stats.speed != null ? stats.speed : "‑"));
+            detail.appendChild(row("Tổng chỉ số", totalStat != null ? totalStat : "‑"));
         }
 
         // Sprite display with animation support & fallback placeholder

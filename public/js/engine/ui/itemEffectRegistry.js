@@ -63,7 +63,7 @@
             : {
                 success: true,
                 healed: targetContext.healHp(healAmount),
-                pokemon: { name: "Trainer" }
+                pokemon: { name: "Huấn luyện viên" }
             });
         if (!healResult || !healResult.success || !Number.isFinite(healResult.healed) || healResult.healed <= 0) {
             return {

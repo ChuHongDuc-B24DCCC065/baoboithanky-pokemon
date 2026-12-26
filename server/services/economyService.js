@@ -2,7 +2,14 @@ const { FieldValue, getFirestore } = require("../config/firebase");
 const crypto = require("crypto");
 const ItemCatalog = require("../../public/js/engine/ui/itemCatalog");
 const itemCatalogService = require("./itemCatalogService");
-const { getCaptureOperationRef } = require("./pokemonPartyService");
+const {
+    getCaptureOperationRef,
+    getPartyDocumentRef,
+    calculatePpRestoration,
+    calculateCandyGrowth,
+    calculateEvolution,
+    toPublicSnapshot: toPartySnapshot
+} = require("./pokemonPartyService");
 
 const ECONOMY_SCHEMA_VERSION = 1;
 const EQUIPMENT_SLOTS = ["armor", "shoes", "accessory", "held_item"];
@@ -367,7 +374,8 @@ async function runInventoryMutation(uid, operationId, operationType, operationDa
 async function useInventoryItem(uid, payload, db = getFirestore()) {
     validateOperationPayload(payload, ["operationId", "itemId"]);
     const item = ItemCatalog.getItem(payload.itemId);
-    if (!item || !item.isUsable || !item.effect || item.effect.type === "OPEN_MAP") {
+    if (!item || !item.isUsable || !item.effect ||
+        ["OPEN_MAP", "RESTORE_PP", "RARE_CANDY", "EXP_CANDY", "EVOLUTION_STONE"].includes(item.effect.type)) {
         throw createEconomyError("Item cannot be consumed through this operation.", "ITEM_NOT_USABLE", 400);
     }
     return runInventoryMutation(uid, payload.operationId, "use-item", { itemId: item.id }, (current) => {
@@ -651,10 +659,15 @@ async function awardBattleReward(uid, payload, db = getFirestore()) {
 }
 
 async function resolveCaptureBall(uid, payload, db = getFirestore()) {
-    validateOperationPayload(payload, ["operationId", "captureId", "action"]);
+    const hasBallId = Boolean(payload && Object.hasOwn(payload, "ballId"));
+    const fields = ["operationId", "captureId", "action"];
+    validateOperationPayload(payload, hasBallId ? [...fields, "ballId"] : fields);
     validateBattleToken(payload.captureId, "INVALID_CAPTURE_ID");
     if (payload.action !== "consume" && payload.action !== "refund") {
         throw createEconomyError("Capture ball action is invalid.", "INVALID_CAPTURE_ACTION", 400);
+    }
+    if (hasBallId && !ItemCatalog.CAPTURE_BALL_IDS.includes(payload.ballId)) {
+        throw createEconomyError("Loại bóng bắt Pokémon không hợp lệ.", "INVALID_CAPTURE_BALL", 400);
     }
 
     const economyRef = getEconomyDocumentRef(db, uid);
@@ -672,38 +685,47 @@ async function resolveCaptureBall(uid, payload, db = getFirestore()) {
             throw createEconomyError("Economy data is not initialized.", "ECONOMY_NOT_INITIALIZED", 409);
         }
         const current = validateMutationState(economySnapshot.data());
+        const attempt = captureSnapshot.exists ? captureSnapshot.data() : null;
+        const storedBallId = attempt && Object.hasOwn(attempt, "ballId") ? attempt.ballId : "poke_ball";
+        if (!ItemCatalog.CAPTURE_BALL_IDS.includes(storedBallId)) {
+            throw createEconomyError("Loại bóng của lượt ném đã lưu không hợp lệ.", "CAPTURE_ATTEMPT_INVALID", 500);
+        }
+        const requestedBallId = hasBallId ? payload.ballId : "poke_ball";
+        const expectedBallId = payload.action === "consume" ? requestedBallId : payload.ballId;
+        if (attempt && expectedBallId !== undefined && expectedBallId !== storedBallId) {
+            throw createEconomyError("Loại bóng đã gửi không khớp với lượt ném.", "CAPTURE_BALL_MISMATCH", 409);
+        }
 
         if (payload.action === "consume") {
-            if (captureSnapshot.exists) {
-                const prior = captureSnapshot.data();
-                if (prior.status === "consumed") return { ...current, alreadyProcessed: true };
+            if (attempt) {
+                if (attempt.status === "consumed") return { ...current, alreadyProcessed: true };
                 throw createEconomyError("This capture attempt was already refunded.", "CAPTURE_ALREADY_REFUNDED", 409);
             }
-            const quantity = current.items.poke_ball || 0;
-            if (quantity < 1) throw createEconomyError("Poké Ball quantity is insufficient.", "ITEM_NOT_OWNED", 409);
+            const quantity = current.items[requestedBallId] || 0;
+            if (quantity < 1) throw createEconomyError("Túi đồ không còn loại bóng đã chọn.", "ITEM_NOT_OWNED", 409);
             const items = { ...current.items };
-            if (quantity === 1) delete items.poke_ball;
-            else items.poke_ball = quantity - 1;
+            if (quantity === 1) delete items[requestedBallId];
+            else items[requestedBallId] = quantity - 1;
             transaction.update(economyRef, { items, updatedAt: FieldValue.serverTimestamp() });
             transaction.create(captureRef, {
                 status: "consumed",
+                ...(hasBallId ? { ballId: requestedBallId } : {}),
                 createdAt: FieldValue.serverTimestamp(),
                 updatedAt: FieldValue.serverTimestamp()
             });
             return { ...current, items, alreadyProcessed: false };
         }
 
-        if (!captureSnapshot.exists) {
+        if (!attempt) {
             throw createEconomyError("Capture attempt has no consumed Poké Ball to refund.", "CAPTURE_NOT_REFUNDABLE", 409);
         }
-        const attempt = captureSnapshot.data();
         if (attempt.status === "refunded") return { ...current, alreadyProcessed: true };
         if (attempt.status !== "consumed") {
             throw createEconomyError("Capture attempt is not refundable.", "CAPTURE_NOT_REFUNDABLE", 409);
         }
-        const items = { ...current.items, poke_ball: (current.items.poke_ball || 0) + 1 };
+        const items = { ...current.items, [storedBallId]: (current.items[storedBallId] || 0) + 1 };
         const totalQuantity = Object.values(items).reduce((total, quantity) => total + quantity, 0);
-        if (items.poke_ball > MAX_ECONOMY_ITEM_QUANTITY || totalQuantity > MAX_MIGRATION_TOTAL_QUANTITY) {
+        if (items[storedBallId] > MAX_ECONOMY_ITEM_QUANTITY || totalQuantity > MAX_MIGRATION_TOTAL_QUANTITY) {
             throw createEconomyError("Inventory quantity limit exceeded.", "INVENTORY_LIMIT_EXCEEDED", 409);
         }
         transaction.update(economyRef, { items, updatedAt: FieldValue.serverTimestamp() });
@@ -793,7 +815,138 @@ async function redeemRewardCode(uid, payload, db = getFirestore()) {
     });
 }
 
+async function restorePartyPp(uid, payload, db = getFirestore()) {
+    validateOperationPayload(payload, ["operationId", "expectedRevision", "itemId", "instanceId", "moveId"]);
+    const { operationId, expectedRevision, itemId, instanceId, moveId } = payload;
+    const item = typeof itemId === "string" ? ItemCatalog.getItem(itemId) : null;
+    if (item?.effect?.type !== "RESTORE_PP" || !item.isUsable ||
+        !Number.isSafeInteger(expectedRevision) || expectedRevision < 0 ||
+        typeof instanceId !== "string" || !instanceId || instanceId.length > 128 ||
+        (item.effect.target === "move"
+            ? typeof moveId !== "string" || !/^[A-Z0-9]+(?:_[A-Z0-9]+)*$/.test(moveId)
+            : moveId !== null)) {
+        throw createEconomyError("PP restoration target is invalid.", "INVALID_PP_RESTORE", 400);
+    }
+    return runPartyItemOperation(uid, payload, db, {
+        type: "restore-pp",
+        notReadyCode: "PP_RESTORE_NOT_READY",
+        conflictCode: "PP_OPERATION_CONFLICT",
+        conflictMessage: "PP restoration payload changed on retry.",
+        fingerprint: JSON.stringify({ expectedRevision, itemId, instanceId, moveId }),
+        async apply(party) {
+            const { pokemon, restoredPp } = await calculatePpRestoration(party, instanceId, moveId, item.effect.amount, db);
+            return { pokemon, details: { moveId, restoredPp } };
+        }
+    });
+}
+
+async function useRareCandy(uid, payload, db = getFirestore()) {
+    return useGrowthCandy(uid, payload, "rare_candy", db);
+}
+
+async function useExpCandy(uid, payload, db = getFirestore()) {
+    return useGrowthCandy(uid, payload, "exp_candy", db);
+}
+
+function useGrowthCandy(uid, payload, candyId, db) {
+    validateOperationPayload(payload, ["operationId", "expectedRevision", "itemId", "instanceId", "moveChoices"]);
+    const { expectedRevision, itemId, instanceId, moveChoices } = payload;
+    const item = ItemCatalog.getItem(candyId);
+    const errorPrefix = item.effect.type;
+    if (itemId !== candyId || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0 ||
+        typeof instanceId !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(instanceId) || !isPlainObject(moveChoices)) {
+        throw createEconomyError(`Yêu cầu dùng ${item.name} không hợp lệ.`, "INVALID_" + errorPrefix, 400);
+    }
+    const choices = Object.keys(moveChoices).sort();
+    if ((candyId === "rare_candy" && choices.length > 4) || choices.some((moveId) => !/^[A-Z0-9]+(?:_[A-Z0-9]+)*$/.test(moveId) ||
+        !Number.isInteger(moveChoices[moveId]) || moveChoices[moveId] < 0 || moveChoices[moveId] >= 4)) {
+        throw createEconomyError("Lựa chọn học chiêu không hợp lệ.", "INVALID_" + errorPrefix + "_MOVES", 400);
+    }
+    return runPartyItemOperation(uid, payload, db, {
+        type: candyId.replace("_", "-"),
+        notReadyCode: errorPrefix + "_NOT_READY",
+        conflictCode: errorPrefix + "_OPERATION_CONFLICT",
+        conflictMessage: `Lượt dùng ${item.name} đã được ghi nhận với lựa chọn khác.`,
+        fingerprint: JSON.stringify({ expectedRevision, itemId, instanceId, moveChoices: choices.map((id) => [id, moveChoices[id]]) }),
+        async apply(party) {
+            const { pokemon, ...details } = await calculateCandyGrowth(party, instanceId, moveChoices, item.effect, db);
+            return { pokemon, details };
+        }
+    });
+}
+
+async function evolveWithStone(uid, payload, db = getFirestore()) {
+    validateOperationPayload(payload, ["operationId", "expectedRevision", "itemId", "instanceId"]);
+    const { operationId, expectedRevision, itemId, instanceId } = payload;
+    const item = typeof itemId === "string" ? ItemCatalog.getItem(itemId) : null;
+    if (!item?.isUsable || item.effect?.type !== "EVOLUTION_STONE" || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0 ||
+        typeof instanceId !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(instanceId)) {
+        throw createEconomyError("Yêu cầu dùng đá tiến hóa không hợp lệ.", "INVALID_STONE_EVOLUTION", 400);
+    }
+    return runPartyItemOperation(uid, payload, db, {
+        type: "evolve-with-stone",
+        notReadyCode: "EVOLUTION_NOT_READY",
+        conflictCode: "EVOLUTION_OPERATION_CONFLICT",
+        conflictMessage: "Yêu cầu gửi lại khác với lượt dùng đá đã lưu.",
+        fingerprint: JSON.stringify({ expectedRevision, itemId, instanceId }),
+        async apply(party) {
+            const { pokemon, fromSpeciesId, speciesId } = await calculateEvolution(party, instanceId, db, itemId);
+            return { pokemon, details: { operationId, fromSpeciesId, speciesId } };
+        }
+    });
+}
+
+async function runPartyItemOperation(uid, payload, db, operationConfig) {
+    const { operationId, expectedRevision, itemId, instanceId } = payload;
+    const { type, notReadyCode, conflictCode, conflictMessage, fingerprint, apply } = operationConfig;
+    const economyRef = getEconomyDocumentRef(db, uid);
+    const partyRef = getPartyDocumentRef(db, uid);
+    const operationRef = economyRef.collection("operations").doc(type + ":" + operationId);
+    return db.runTransaction(async (transaction) => {
+        const [economyDoc, partyDoc, operation] = await Promise.all([
+            transaction.get(economyRef), transaction.get(partyRef), transaction.get(operationRef)
+        ]);
+        if (!economyDoc.exists || !partyDoc.exists) {
+            throw createEconomyError("Party and Economy must be initialized.", notReadyCode, 409);
+        }
+        const economy = validateMutationState(economyDoc.data());
+        const party = toPartySnapshot(partyDoc.data());
+        if (operation.exists) {
+            const prior = operation.data();
+            if (prior.fingerprint !== fingerprint) {
+                throw createEconomyError(conflictMessage, conflictCode, 409);
+            }
+            return { economy, party, receipt: prior.receipt, alreadyProcessed: true };
+        }
+        if (party.migration.status !== "completed") {
+            throw createEconomyError("Party migration must complete first.", notReadyCode, 409);
+        }
+        if (party.revision !== expectedRevision) {
+            throw Object.assign(createEconomyError("Party revision changed.", "REVISION_CONFLICT", 409), { snapshot: party });
+        }
+        const quantity = economy.items[itemId] || 0;
+        if (quantity < 1) throw createEconomyError("Item quantity is insufficient.", "ITEM_NOT_OWNED", 409);
+        const { pokemon, details } = await apply(party);
+        const revision = party.revision + 1;
+        const receipt = { itemId, instanceId, ...details, revision };
+        const items = { ...economy.items };
+        if (quantity === 1) delete items[itemId];
+        else items[itemId] = quantity - 1;
+        transaction.update(economyRef, { items, updatedAt: FieldValue.serverTimestamp() });
+        transaction.update(partyRef, { pokemon, revision, updatedAt: FieldValue.serverTimestamp() });
+        transaction.create(operationRef, {
+            type, fingerprint, receipt, createdAt: FieldValue.serverTimestamp()
+        });
+        return { economy: { ...economy, items, updatedAt: null },
+            party: { ...party, pokemon, revision, updatedAt: null }, receipt, alreadyProcessed: false };
+    });
+}
+
 module.exports = {
+    restorePartyPp,
+    useRareCandy,
+    useExpCandy,
+    evolveWithStone,
     normalizeRewardCode,
     validateCodeReward,
     redeemRewardCode,

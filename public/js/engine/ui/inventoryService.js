@@ -79,6 +79,10 @@
         }, []);
     };
 
+    InventoryService.prototype.isBusy = function () {
+        return this._isBusy;
+    };
+
     InventoryService.prototype.getItemQuantity = function (itemId) {
         return this.isReady ? (this.items[itemId] || 0) : 0;
     };
@@ -115,7 +119,7 @@
     InventoryService.prototype.buyItem = async function (itemId, quantity) {
         const item = Catalog.getItem(itemId);
         const purchaseQuantity = quantity === undefined ? 1 : quantity;
-        if (!this.isReady) return { success: false, message: "Economy chưa sẵn sàng." };
+        if (!this.isReady) return { success: false, message: "Túi đồ chưa sẵn sàng." };
         if (!item || !item.shop || item.shop.buyable !== true) {
             return { success: false, message: "Vật phẩm này không thể mua." };
         }
@@ -138,7 +142,7 @@
     InventoryService.prototype.sellItem = async function (itemId, quantity) {
         const item = Catalog.getItem(itemId);
         const sellQuantity = quantity === undefined ? 1 : quantity;
-        if (!this.isReady) return { success: false, message: "Economy chưa sẵn sàng." };
+        if (!this.isReady) return { success: false, message: "Túi đồ chưa sẵn sàng." };
         if (!item || !item.shop || item.shop.sellable !== true) {
             return { success: false, message: "Vật phẩm này không thể bán." };
         }
@@ -197,20 +201,29 @@
 
     InventoryService.prototype.consumeCaptureBall = async function (captureId, expectedUid, options = {}) {
         if (typeof captureId !== "string" || !captureId) {
-            return { success: false, message: "Không xác định được lượt ném Poké Ball." };
+            return { success: false, message: "Không xác định được lượt ném Bóng Poké." };
         }
         if (expectedUid !== undefined && expectedUid !== this.userId) return captureUidMismatch();
-        if (!(expectedUid && options.allowEmpty === true) && this.getItemQuantity("poke_ball") <= 0) {
-            return { success: false, message: "Túi đồ của bạn đã hết Poké Ball." };
+        const { ballId = "poke_ball", allowEmpty } = options;
+        if (!Catalog.CAPTURE_BALL_IDS.includes(ballId)) {
+            return { success: false, code: "INVALID_CAPTURE_BALL", message: "Loại bóng không hợp lệ." };
         }
-        return this._requestMutation("capture-ball", { captureId, action: "consume" }, "capture-consume:" + captureId, expectedUid);
+        if (!(expectedUid && allowEmpty === true) && this.getItemQuantity(ballId) <= 0) {
+            return { success: false, message: "Túi đồ của bạn đã hết loại bóng này." };
+        }
+        const payload = { captureId, action: "consume", ...(options.ballId === undefined ? {} : { ballId }) };
+        return this._requestMutation("capture-ball", payload, "capture-consume:" + captureId, expectedUid);
     };
 
-    InventoryService.prototype.refundCaptureBall = async function (captureId, expectedUid) {
+    InventoryService.prototype.refundCaptureBall = async function (captureId, expectedUid, ballId) {
         if (typeof captureId !== "string" || !captureId) {
-            return { success: false, message: "Không xác định được lượt ném cần hoàn Poké Ball." };
+            return { success: false, message: "Không xác định được lượt ném cần hoàn Bóng Poké." };
         }
-        return this._requestMutation("capture-ball", { captureId, action: "refund" }, "capture-refund:" + captureId, expectedUid);
+        if (ballId !== undefined && !Catalog.CAPTURE_BALL_IDS.includes(ballId)) {
+            return { success: false, code: "INVALID_CAPTURE_BALL", message: "Loại bóng không hợp lệ." };
+        }
+        const payload = { captureId, action: "refund", ...(ballId === undefined ? {} : { ballId }) };
+        return this._requestMutation("capture-ball", payload, "capture-refund:" + captureId, expectedUid);
     };
 
     InventoryService.prototype.refreshCaptureEconomy = async function (expectedUid) {
@@ -218,7 +231,10 @@
             return captureUidMismatch();
         }
         try {
-            const response = await this._fetchWithTimeout("/api/economy", { headers: { "X-Expected-Uid": expectedUid } });
+            const response = await this._fetchWithTimeout("/api/economy", {
+                headers: { "X-Expected-Uid": expectedUid },
+                cache: "no-store"
+            });
             const result = await response.json().catch(() => null);
             if (expectedUid !== this.userId) return captureUidMismatch();
             if (!response.ok || !result || result.success !== true || !result.data || !this.loadFromSnapshot(result.data)) {
@@ -226,13 +242,13 @@
                     success: false,
                     code: (result && result.code) || "INVALID_ECONOMY_RESPONSE",
                     status: response.status,
-                    message: (result && result.message) || "Không thể xác nhận snapshot Economy."
+                    message: (result && result.message) || "Không thể xác nhận dữ liệu túi đồ."
                 };
             }
             this.notifyChange();
             return { success: true, snapshot: result.data };
         } catch (error) {
-            return { success: false, code: null, message: "Không thể kết nối Inventory với Economy server." };
+            return { success: false, code: null, message: "Không thể kết nối máy chủ quản lý túi đồ." };
         }
     };
 
@@ -294,7 +310,7 @@
             return captureUidMismatch();
         }
         if (!this.isReady || !this.userId || !this._fetch) {
-            return { success: false, message: "Không thể kết nối Inventory với Economy server." };
+            return { success: false, message: "Không thể kết nối máy chủ quản lý túi đồ." };
         }
         const key = operationKey;
         const operationId = key === null ? null : (this._getPendingOperationId(key) || this._newOperationId());
@@ -330,7 +346,7 @@
                             message: result.message || "Bạn không đủ vàng để mua vật phẩm này."
                         };
                     }
-                    const error = new Error(result && result.message ? result.message : "Economy server từ chối thao tác.");
+                    const error = new Error(result && result.message ? result.message : "Máy chủ từ chối thao tác.");
                     error.status = response.status;
                     error.code = result && result.code;
                     if (response.ok && (!result || result.success !== true || !result.data)) {
@@ -359,7 +375,7 @@
                     message: result.message
                 };
             }
-            if (!this.loadFromSnapshot(result)) throw new Error("Snapshot Economy trả về không hợp lệ.");
+            if (!this.loadFromSnapshot(result)) throw new Error("Dữ liệu túi đồ trả về không hợp lệ.");
             if (operationId !== null) this._clearPendingOperationId(key);
             this.notifyChange();
             return { success: true, snapshot: result, battleReward: result.battleReward || null, alreadyProcessed: result.alreadyProcessed === true };
@@ -389,8 +405,21 @@
                 success: false,
                 code: error.code || null,
                 ...(expectedUid ? { status: error.status, retriedAfterAmbiguousFailure } : {}),
-                message: error.message || "Không thể cập nhật Inventory với máy chủ."
+                message: global.PokeVietnameseLabels?.errorMessage(error.code, error.message, "Không thể cập nhật túi đồ với máy chủ.")
+                    || error.message || "Không thể cập nhật túi đồ với máy chủ."
             };
+        }
+    };
+
+    InventoryService.prototype.usePartyItem = async function (party, selection) {
+        if (this._isBusy || !this.isReady || this.userId !== party?.userId) {
+            return { success: false, message: "Túi đồ hoặc đội hình chưa sẵn sàng." };
+        }
+        this._isBusy = true;
+        try {
+            return await party.usePartyItem(selection, this);
+        } finally {
+            this._isBusy = false;
         }
     };
 
@@ -401,6 +430,18 @@
         if (!item) return { success: false, message: "Vật phẩm không tồn tại trong từ điển hệ thống." };
         if (this.getItemQuantity(itemId) <= 0) return { success: false, message: "Số lượng vật phẩm trong túi đã hết." };
         if (!item.isUsable) return { success: false, message: item.unusableReason || "Vật phẩm này không thể sử dụng ở màn hình hiện tại." };
+        if (item.effect?.type === "RESTORE_PP") {
+            return { success: false, message: "Hãy chọn Pokémon cần hồi PP trong Túi đồ ngoài trận." };
+        }
+        if (item.effect?.type === "RARE_CANDY") {
+            return { success: false, message: "Hãy chọn Pokémon cần tăng cấp trong Túi đồ ngoài trận." };
+        }
+        if (item.effect?.type === "EXP_CANDY") {
+            return { success: false, message: "Hãy chọn Pokémon cần cộng EXP trong Túi đồ ngoài trận." };
+        }
+        if (item.effect?.type === "EVOLUTION_STONE") {
+            return { success: false, message: "Hãy chọn Pokémon cần tiến hóa trong Túi đồ ngoài trận." };
+        }
         if (!EffectRegistry || typeof EffectRegistry.execute !== "function") {
             return { success: false, message: "Không tìm thấy hệ thống xử lý hiệu ứng vật phẩm." };
         }

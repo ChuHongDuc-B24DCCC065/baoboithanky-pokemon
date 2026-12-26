@@ -518,7 +518,7 @@ async function run() {
         } catch (error) { invalidWildLevel = error; }
         assert(invalidWildLevel && invalidWildLevel.code === "INVALID_WILD_LEVEL");
 
-        // A capture attempt consumes one fixed Poké Ball; retry and refund are each idempotent.
+        // Legacy payloads still consume a Poké Ball.
         const captureId = `capture_${suffix}_one`;
         const capturePayload = { operationId: `capture_consume_${suffix}`, captureId, action: "consume" };
         const consumed = await economyService.resolveCaptureBall(battleUid, capturePayload, db);
@@ -537,6 +537,34 @@ async function run() {
         }, db);
         assert.strictEqual(duplicateRefund.alreadyProcessed, true);
         assert.strictEqual((await battleRef.get()).data().items.poke_ball, 2);
+
+        // Each explicit ball stays attached to the attempt through replay and refund.
+        const originalItems = (await battleRef.get()).data().items;
+        const multiBallItems = { ...originalItems, great_ball: 1, ultra_ball: 1 };
+        await battleRef.update({ items: multiBallItems });
+        for (const ballId of ["great_ball", "ultra_ball"]) {
+            const explicitId = `capture_${suffix}_${ballId}`;
+            const consume = { operationId: `consume_${suffix}_${ballId}`, captureId: explicitId, action: "consume", ballId };
+            const otherBall = ballId === "great_ball" ? "ultra_ball" : "great_ball";
+            const expectedItems = { ...multiBallItems };
+            delete expectedItems[ballId];
+            assert.deepStrictEqual((await economyService.resolveCaptureBall(battleUid, consume, db)).items, expectedItems);
+            const replay = await economyService.resolveCaptureBall(battleUid, consume, db);
+            assert.strictEqual(replay.alreadyProcessed, true);
+            assert.deepStrictEqual(replay.items, expectedItems);
+            await assert.rejects(economyService.resolveCaptureBall(battleUid, { ...consume, ballId: otherBall }, db),
+                { code: "CAPTURE_BALL_MISMATCH" });
+            const refund = { ...consume, action: "refund" };
+            await assert.rejects(economyService.resolveCaptureBall(battleUid, { ...refund, ballId: otherBall }, db),
+                { code: "CAPTURE_BALL_MISMATCH" });
+            assert.deepStrictEqual((await battleRef.get()).data().items, expectedItems);
+            assert.deepStrictEqual(await partyService.getCaptureStatus(battleUid, explicitId, db),
+                { captureId: explicitId, status: "consumed", receipt: null, ballId });
+            assert.deepStrictEqual((await economyService.resolveCaptureBall(battleUid, refund, db)).items, multiBallItems);
+            assert.strictEqual((await economyService.resolveCaptureBall(battleUid, refund, db)).alreadyProcessed, true);
+            assert.deepStrictEqual((await battleRef.get()).data().items, multiBallItems);
+        }
+        await battleRef.update({ items: originalItems });
 
         let refundWithoutConsumeError = null;
         try {

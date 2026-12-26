@@ -143,7 +143,7 @@
             <div class="rpg-modal-header">
                 <div class="rpg-modal-title">
                     <span class="rpg-modal-title-icon">🎒</span>
-                    <span>Túi Đồ Trainer (Inventory)</span>
+                    <span>Túi đồ</span>
                 </div>
                 <button type="button" id="rpg-btn-open-shop" class="rpg-btn-primary" title="Mở Cửa hàng Pokémon">🛒 Cửa hàng</button>
                 <button type="button" id="rpg-btn-open-item-encyclopedia" class="rpg-btn-primary" title="Tra cứu tất cả vật phẩm">📖 Bách khoa vật phẩm</button>
@@ -157,6 +157,9 @@
                     <button type="submit" class="rpg-btn-primary">Nhận thưởng</button>
                     <p id="rpg-reward-code-status" role="status"></p>
                 </form>
+                <button type="button" id="rpg-retry-party-item" class="rpg-btn-primary" style="display: none;">
+                    Xác nhận lại lượt hồi PP
+                </button>
                 <!-- Categories Tabs -->
                 <div class="rpg-tabs">
                     <button type="button" class="rpg-tab-btn ${this.selectedCategory === Catalog.CATEGORIES.RECOVERY ? "active" : ""}" data-cat="${Catalog.CATEGORIES.RECOVERY}">
@@ -184,7 +187,7 @@
                 </div>
             </div>
             <div class="rpg-modal-footer">
-                <span>Nhấn ESC hoặc click [✕] để đóng túi đồ</span>
+                <span>Nhấn ESC hoặc bấm [✕] để đóng túi đồ</span>
                 <span id="rpg-inventory-total-items" style="color: #4bcffa;">Tổng vật phẩm: 0</span>
             </div>
         `;
@@ -229,6 +232,8 @@
             });
         });
 
+        container.querySelector("#rpg-retry-party-item").addEventListener("click", () => this.submitPartyItem(null));
+        this.syncPartyItemRetry(container);
         this.renderItemsGrid(container);
         this.renderItemDetail(container);
 
@@ -276,9 +281,238 @@
         }
     };
 
+    InventoryUI.prototype.syncPartyItemRetry = function (container) {
+        const retry = container.querySelector("#rpg-retry-party-item");
+        if (!retry) return;
+        const pending = this.hud?.game?.pokemonPartyService?.getPendingPartyItem?.();
+        retry.style.display = pending ? "" : "none";
+        retry.disabled = this._isUsingItem;
+        const item = Catalog.getItem(pending?.itemId);
+        const hasNamedRetry = ["RARE_CANDY", "EXP_CANDY", "EVOLUTION_STONE"].includes(item?.effect?.type);
+        retry.textContent = hasNamedRetry ? `Xác nhận lượt dùng ${item.name}` : "Xác nhận lượt hồi PP";
+    };
+
+    InventoryUI.prototype.submitPartyItem = async function (selection) {
+        const party = this.hud?.game?.pokemonPartyService;
+        if (this._isUsingItem || !party) return;
+        this._isUsingItem = true;
+        this.refreshUI();
+        try {
+            const result = await this.inventoryService.usePartyItem(party, selection);
+            this.modalManager.showToast(result.message);
+        } catch {
+            this.modalManager.showToast("Chưa xác nhận được lượt dùng vật phẩm. Hãy kiểm tra trong Túi đồ.");
+        } finally {
+            this._isUsingItem = false;
+            this.refreshUI();
+        }
+    };
+
+    InventoryUI.prototype.renderPpRecovery = function (controls, item, party) {
+        if (!party) return;
+        const pokemonSelect = document.createElement("select");
+        const moveSelect = document.createElement("select");
+        pokemonSelect.setAttribute("aria-label", "Pokémon hồi PP");
+        moveSelect.setAttribute("aria-label", "Chiêu hồi PP");
+        const label = document.createElement("p");
+        label.textContent = item.effect.target === "move" ? "Chọn Pokémon và chiêu để hồi PP" : "Chọn Pokémon để hồi PP cho các chiêu";
+        const preview = document.createElement("p");
+        preview.setAttribute("aria-live", "polite");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "rpg-btn-primary";
+        button.textContent = this._isUsingItem ? "Đang xử lý…" : "Hồi PP";
+        const members = party.getParty();
+        const moveById = new Map((this.hud?.game?.moveCatalog?.moves || []).map((move) => [move.id, move]));
+        for (const pokemon of members) pokemonSelect.append(new Option(pokemon.name, pokemon.instanceId));
+        const singleMove = item.effect.target === "move";
+        moveSelect.hidden = !singleMove;
+        let previews = [];
+
+        const updatePreview = () => {
+            const selected = singleMove ? previews.filter((move) => move.id === moveSelect.value) : previews;
+            const missing = selected.filter((move) => move.after > move.before);
+            const pending = party.getPendingPartyItem();
+            preview.textContent = pending ? "Hãy xác nhận lượt dùng vật phẩm đang chờ."
+                : missing.length ? missing.map((move) => `${move.name} ${move.before} → ${move.after}/${move.maxPp} PP`).join(" · ")
+                    : "Pokémon này không có chiêu cần hồi PP.";
+            button.disabled = this._isUsingItem || Boolean(pending) || missing.length === 0;
+        };
+        const updateMoves = () => {
+            const selected = members.find((pokemon) => pokemon.instanceId === pokemonSelect.value);
+            previews = [];
+            moveSelect.replaceChildren();
+            for (const move of selected?.moves || []) {
+                const data = moveById.get(move.moveId);
+                const maxPp = data?.versionGroups?.["omega-ruby-alpha-sapphire"]?.pp;
+                if (!Number.isSafeInteger(maxPp)) continue;
+                const name = data.name || move.moveId;
+                const before = move.currentPp;
+                previews.push({ id: move.moveId, name, before, after: Math.min(maxPp, before + item.effect.amount), maxPp });
+                moveSelect.append(new Option(`${name} · ${before}/${maxPp} PP`, move.moveId));
+            }
+            if (singleMove) {
+                moveSelect.value = previews.find((move) => move.after > move.before)?.id || moveSelect.value;
+            }
+            updatePreview();
+        };
+        pokemonSelect.addEventListener("change", updateMoves);
+        moveSelect.addEventListener("change", updatePreview);
+        button.addEventListener("click", () => this.submitPartyItem({
+            itemId: item.id,
+            instanceId: pokemonSelect.value,
+            moveId: singleMove ? moveSelect.value : null
+        }));
+        controls.replaceChildren(label, pokemonSelect, moveSelect, preview, button);
+        updateMoves();
+    };
+
+    InventoryUI.prototype.renderGrowthCandy = function (controls, item, party) {
+        const Instance = global.PokePokemonInstance;
+        const isExpCandy = item.effect.type === "EXP_CANDY";
+        const pokemonSelect = document.createElement("select");
+        pokemonSelect.setAttribute("aria-label", `Pokémon dùng ${item.name}`);
+        const preview = document.createElement("p");
+        preview.setAttribute("aria-live", "polite");
+        const movePanel = document.createElement("div");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "rpg-btn-primary";
+        button.textContent = this._isUsingItem ? "Đang xử lý…" : `Dùng 1 ${item.name}`;
+        const members = party?.getParty() || [];
+        const expectedRevision = party?.revision;
+        pokemonSelect.append(new Option("Chọn Pokémon", ""));
+        for (const member of members) {
+            pokemonSelect.append(new Option(`${member.name} · Cấp ${member.level}`, member.instanceId));
+        }
+        const moveNames = new Map((this.hud?.game?.moveCatalog?.moves || []).map((move) => [move.id, move.name]));
+        const choices = new Map();
+        const renderPreview = (focusMoveId) => {
+            movePanel.replaceChildren();
+            button.disabled = true;
+            const member = members.find((entry) => entry.instanceId === pokemonSelect.value);
+            if (party?.getPendingPartyItem()) {
+                preview.textContent = "Hãy xác nhận lượt dùng vật phẩm đang chờ.";
+                return;
+            }
+            if (!Instance || !party?.isReady || !party.isSynchronized) {
+                preview.textContent = "Đội hình chưa sẵn sàng.";
+                return;
+            }
+            if (!member || member.level >= Instance.MAX_LEVEL) {
+                preview.textContent = member ? "Pokémon đã đạt cấp tối đa." : "Chọn Pokémon để xem cấp mới và chiêu có thể học.";
+                return;
+            }
+            const target = Instance.fromJSON({ ...member.toJSON(), legendary: member.legendary });
+            if (!target) {
+                preview.textContent = "Chưa đọc được dữ liệu chiêu của Pokémon.";
+                return;
+            }
+            const growth = isExpCandy ? target.gainExp(item.effect.amount) : target.gainRareCandyLevel();
+            preview.textContent = `Cấp ${member.level} → ${growth.newLevel} · EXP ${member.exp} → ${growth.exp}`;
+            if (isExpCandy) {
+                const after = growth.newLevel === Instance.MAX_LEVEL
+                    ? "cấp tối đa. EXP vượt mốc cấp 100 sẽ bị bỏ."
+                    : `${growth.exp}/${growth.newLevel * 50}`;
+                preview.textContent = `+${item.effect.amount} EXP · Cấp ${member.level} → ${growth.newLevel} · EXP ${member.exp}/${member.level * 50} → ${after}`;
+            }
+            for (const [index, moveId] of growth.movesToLearn.entries()) {
+                const name = moveNames.get(moveId) || moveId;
+                const row = document.createElement("p");
+                movePanel.append(row);
+                if (target.moves.length < Instance.MAX_MOVES) {
+                    row.textContent = `Sẽ học ${name}`;
+                    target.learnMove(moveId);
+                    continue;
+                }
+                row.textContent = `Học ${name}`;
+                const replaceSelect = document.createElement("select");
+                replaceSelect.setAttribute("aria-label", `Thay chiêu để học ${name}`);
+                replaceSelect.append(new Option("Bỏ qua", ""));
+                target.moves.forEach((move, index) => {
+                    replaceSelect.append(new Option(`Thay ${moveNames.get(move.moveId) || move.moveId}`, String(index)));
+                });
+                if (choices.has(moveId)) {
+                    replaceSelect.value = String(choices.get(moveId));
+                    target.learnMove(moveId, choices.get(moveId));
+                }
+                replaceSelect.addEventListener("change", () => {
+                    if (replaceSelect.value === "") choices.delete(moveId);
+                    else choices.set(moveId, Number(replaceSelect.value));
+                    for (const laterMoveId of growth.movesToLearn.slice(index + 1)) choices.delete(laterMoveId);
+                    renderPreview(moveId);
+                });
+                row.append(" ", replaceSelect);
+                if (focusMoveId === moveId) replaceSelect.focus();
+            }
+            button.disabled = this._isUsingItem;
+        };
+        pokemonSelect.addEventListener("change", () => {
+            choices.clear();
+            renderPreview();
+        });
+        button.addEventListener("click", () => this.submitPartyItem({
+            itemId: item.id,
+            instanceId: pokemonSelect.value,
+            expectedRevision,
+            moveChoices: Object.fromEntries(choices)
+        }));
+        controls.replaceChildren(pokemonSelect, preview, movePanel, button);
+        renderPreview();
+    };
+
+    InventoryUI.prototype.renderEvolutionStone = function (controls, item, party) {
+        const rules = typeof module !== "undefined" && module.exports
+            ? require("../pokemon/evolutionRules") : global.PokeEvolutionRules;
+        const pokemonSelect = document.createElement("select");
+        pokemonSelect.setAttribute("aria-label", `Pokémon dùng ${item.name}`);
+        pokemonSelect.append(new Option("Chọn Pokémon", ""));
+        const targets = new Map();
+        const species = this.hud?.game?.speciesCatalog || [];
+        const expectedRevision = party?.revision;
+        for (const member of party?.getParty() || []) {
+            const rule = rules?.forStone(member.speciesId, item.id);
+            if (!rule) continue;
+            const target = species.find((entry) => entry.id === rule.toSpeciesId);
+            if (!target) continue;
+            targets.set(member.instanceId, { member, target });
+            pokemonSelect.append(new Option(`${member.name} · Cấp ${member.level}`, member.instanceId));
+        }
+        const preview = document.createElement("p");
+        preview.setAttribute("aria-live", "polite");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "rpg-btn-primary";
+        button.textContent = this._isUsingItem ? "Đang xử lý…" : `Dùng 1 ${item.name}`;
+        const updatePreview = () => {
+            const selected = targets.get(pokemonSelect.value);
+            const pending = party?.getPendingPartyItem();
+            const ready = party?.isReady && party.isSynchronized;
+            if (pending) preview.textContent = "Hãy xác nhận lượt dùng vật phẩm đang chờ.";
+            else if (!ready) preview.textContent = "Đội hình chưa sẵn sàng.";
+            else if (!targets.size) preview.textContent = `Đội hình chưa có Pokémon có thể dùng ${item.name}.`;
+            else preview.textContent = selected ? `${selected.member.name} → ${selected.target.name}` : "Chọn Pokémon cần tiến hóa.";
+            button.disabled = this._isUsingItem || Boolean(pending) || !ready || !selected;
+        };
+        pokemonSelect.addEventListener("change", updatePreview);
+        button.addEventListener("click", () => {
+            const selected = targets.get(pokemonSelect.value);
+            if (!selected || button.disabled) return;
+            this.submitPartyItem({
+                itemId: item.id,
+                instanceId: selected.member.instanceId,
+                fromSpeciesId: selected.member.speciesId,
+                expectedRevision
+            });
+        });
+        controls.replaceChildren(pokemonSelect, preview, button);
+        updatePreview();
+    };
+
     InventoryUI.prototype.refreshUI = function () {
         const modal = document.getElementById("rpg-inventory-modal");
         if (modal) {
+            this.syncPartyItemRetry(modal);
             this.renderItemsGrid(modal);
             this.renderItemDetail(modal);
         }
@@ -459,9 +693,33 @@
 
         // Handle Item Usage with Concurrency Lock (Anti-spam / Anti-double-click)
         const useBtn = detailEl.querySelector("#rpg-btn-use-item");
+        if (useBtn && itemDef.effect?.type === "EVOLUTION_STONE") {
+            this.renderEvolutionStone(useBtn.parentElement, itemDef, partyService);
+            return;
+        }
+        if (useBtn && ["RARE_CANDY", "EXP_CANDY"].includes(itemDef.effect?.type)) {
+            this.renderGrowthCandy(useBtn.parentElement, itemDef, partyService);
+            return;
+        }
+        if (useBtn && itemDef.effect?.type === "RESTORE_PP") {
+            this.renderPpRecovery(useBtn.parentElement, itemDef, partyService);
+            return;
+        }
         if (useBtn && isUsable) {
             useBtn.addEventListener("click", async () => {
                 if (this._isUsingItem) return;
+                if (targetsPokemonHp && partyService?.getPendingPartyItem?.()) {
+                    this.modalManager.showToast("Hãy xác nhận lượt dùng vật phẩm đang chờ trước khi hồi HP.");
+                    return;
+                }
+                if (targetsPokemonHp && partyService?.getPendingBoxTransfer?.()) {
+                    this.modalManager.showToast("Hãy xác nhận lượt chuyển trong Hộp Pokémon trước khi hồi HP.");
+                    return;
+                }
+                if (targetsPokemonHp && partyService?.getPendingEvolution?.()) {
+                    this.modalManager.showToast("Hãy xác nhận lượt tiến hóa trước khi hồi HP.");
+                    return;
+                }
                 this._isUsingItem = true;
                 useBtn.disabled = true;
                 useBtn.textContent = "Đang xử lý...";
@@ -481,7 +739,7 @@
                             return {
                                 success: false,
                                 reason: "PARTY_SERVICE_UNAVAILABLE",
-                                message: "Không tìm thấy hệ thống Pokémon Party để hồi phục."
+                                message: "Không tìm thấy đội hình Pokémon để hồi phục."
                             };
                         }
                         return partyService.healActivePokemon(amount);

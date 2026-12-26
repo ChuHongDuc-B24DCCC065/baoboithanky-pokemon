@@ -30,7 +30,7 @@
         container.id = "rpg-character-modal";
 
         const saved = this.game.savedData || {};
-        const username = saved.username || "Trainer";
+        const username = saved.username || "Huấn luyện viên";
         const characterSkin = saved.character || "red";
         const mapId = saved.map || "test";
         const registry = this.game.worldRegistry || {};
@@ -54,7 +54,7 @@
             <div class="rpg-modal-header">
                 <div class="rpg-modal-title">
                     <span class="rpg-modal-title-icon">👤</span>
-                    <span>Hồ Sơ Huấn Luyện Viên (Trainer Profile)</span>
+                    <span>Hồ sơ huấn luyện viên</span>
                 </div>
                 <button type="button" class="rpg-modal-close-btn" title="Đóng (ESC)">✕</button>
             </div>
@@ -91,14 +91,14 @@
                     <!-- Right: Stats & Equipment Summary -->
                     <div class="rpg-char-details-panel">
                         <div>
-                            <div class="rpg-section-title">Chỉ Số Nhân Vật (Character Attributes)</div>
+                            <div class="rpg-section-title">Chỉ số nhân vật</div>
                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; margin-top: 6px;">
                                 <div style="background: rgba(0,0,0,0.3); padding: 6px 8px; border-radius: 4px;">
                                     <span style="color: #94a3b8;">Cấp độ:</span>
-                                    <strong style="color: #38d9a9; float: right;">Lv. ${characterLevel}</strong>
+                                    <strong style="color: #38d9a9; float: right;">Cấp  ${characterLevel}</strong>
                                 </div>
                                 <div style="background: rgba(0,0,0,0.3); padding: 6px 8px; border-radius: 4px;">
-                                    <span style="color: #94a3b8;">EXP:</span>
+                                    <span style="color: #94a3b8;">Kinh nghiệm:</span>
                                     <strong style="color: #38d9a9; float: right;">${expToNextLevel > 0 ? `${characterExp}/${expToNextLevel}` : "MAX"}</strong>
                                     <div style="height: 4px; background: rgba(255,255,255,0.15); margin-top: 6px; border-radius: 2px;">
                                         <div style="height: 100%; width: ${characterExpPercent}%; background: #38d9a9; border-radius: 2px;"></div>

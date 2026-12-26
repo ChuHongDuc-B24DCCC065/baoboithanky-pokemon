@@ -22,9 +22,9 @@
     // Tên hiển thị các tab
     const TAB_TITLES = {
         dashboard: "Bảng Điều Khiển",
-        players: "Quản Lý Người Chơi (Players)",
-        pokemon: "Pokémon Management",
-        items: "Item Management",
+        players: "Quản lý người chơi",
+        pokemon: "Quản lý Pokémon",
+        items: "Quản lý vật phẩm",
         "reward-codes": "Mã thưởng",
         maps: "Quản Lý Bản Đồ (Sắp Ra Mắt)",
         settings: "Cài Đặt Hệ Thống (Sắp Ra Mắt)"
@@ -710,7 +710,7 @@
             if (titleEl) titleEl.textContent = "Xác Nhận Khóa Tài Khoản";
             if (iconEl) iconEl.textContent = "⛔";
             if (msgEl) msgEl.textContent = `Bạn có chắc chắn muốn KHÓA tài khoản người chơi "${player.username}"?`;
-            if (subMsgEl) subMsgEl.textContent = "Tài khoản sẽ bị vô hiệu hóa trên Firebase Auth, thu hồi toàn bộ session và ngắt kết nối Socket.IO ngay lập tức.";
+            if (subMsgEl) subMsgEl.textContent = "Tài khoản sẽ bị vô hiệu hóa trên Firebase Auth, thu hồi toàn bộ phiên đăng nhập và ngắt kết nối Socket.IO ngay lập tức.";
             if (btnExec) {
                 btnExec.textContent = "Khóa Ngay";
                 btnExec.className = "btn btn-primary btn-sm";
@@ -1020,7 +1020,8 @@
                 const row = document.createElement("tr");
                 appendTextCell(row, entry.id);
                 appendTextCell(row, entry.name);
-                appendTextCell(row, Array.isArray(entry.types) ? entry.types.join(" / ") : "");
+                appendTextCell(row, Array.isArray(entry.types)
+                    ? entry.types.map(window.PokeVietnameseLabels.typeName).join(" / ") : "");
                 appendTextCell(row, entry.generation);
                 appendTextCell(row, Number.isFinite(entry.heightM) ? entry.heightM + " m" : "");
                 appendTextCell(row, Number.isFinite(entry.weightKg) ? entry.weightKg + " kg" : "");
@@ -1049,7 +1050,7 @@
             setCatalogStatus("pokemon-catalog-status", pokemon.length ? "Đã tải danh mục Pokémon." : "Catalog chưa có Pokémon.", false);
             catalogState.pokemonLoaded = true;
         } catch (err) {
-            console.error("[Admin Pokémon Catalog Error]:", err);
+            console.error("[Admin danh mục Pokémon Error]:", err);
             setCatalogStatus("pokemon-catalog-status", err.message || "Không thể tải danh mục Pokémon.", true);
         } finally {
             catalogState.pokemonLoading = false;
@@ -1070,7 +1071,7 @@
         if (!pokemon || !pokemon.baseStats) return;
         catalogState.selectedPokemonId = pokemon.id;
         document.getElementById("modal-edit-pokemon-title").textContent = "Chỉnh sửa: " + pokemon.name;
-        document.getElementById("pokemon-edit-id").textContent = "ID " + pokemon.id + " · National Dex #" + pokemon.nationalDex + " (không thể thay đổi)";
+        document.getElementById("pokemon-edit-id").textContent = "ID " + pokemon.id + " · Số Pokédex #" + pokemon.nationalDex + " (không thể thay đổi)";
         document.getElementById("pokemon-edit-name").value = pokemon.name || "";
         document.getElementById("pokemon-edit-types").value = Array.isArray(pokemon.types) ? pokemon.types.join(", ") : "";
         document.getElementById("pokemon-edit-generation").value = String(pokemon.generation || 1);
@@ -1104,7 +1105,7 @@
         if (!speciesId || !status || !saveButton) return;
         const csrfToken = getCsrfToken();
         if (!csrfToken) {
-            status.textContent = "Thiếu CSRF token. Hãy tải lại trang Admin rồi thử lại.";
+            status.textContent = "Thiếu mã xác thực yêu cầu. Hãy tải lại trang quản trị rồi thử lại.";
             return;
         }
         const payload = {
@@ -1160,7 +1161,7 @@
     async function fetchItemCatalog() {
         if (catalogState.itemsLoading) return;
         catalogState.itemsLoading = true;
-        setCatalogStatus("item-catalog-status", "Đang tải Item Catalog...", false);
+        setCatalogStatus("item-catalog-status", "Đang tải danh mục vật phẩm...", false);
         try {
             const data = await loadAdminCatalog("/api/admin/items");
             const items = Array.isArray(data.items) ? data.items : [];
@@ -1174,9 +1175,9 @@
                 const row = document.createElement("tr");
                 appendTextCell(row, item.id);
                 appendTextCell(row, (item.icon ? item.icon + " " : "") + (item.name || ""));
-                appendTextCell(row, item.category);
+                appendTextCell(row, window.PokeVietnameseLabels.itemCategory(item.category));
                 appendTextCell(row, item.description);
-                appendTextCell(row, item.effect ? (item.effect.description || item.effect.type) : "—");
+                appendTextCell(row, item.effect ? (item.effect.description || "Xem mô tả vật phẩm") : "—");
                 appendTextCell(row, item.shop && item.shop.buyable ? item.shop.buyPrice : "Không bán");
                 appendTextCell(row, item.shop && item.shop.sellable ? item.shop.sellPrice : "Không bán");
                 const actionCell = document.createElement("td");
@@ -1191,11 +1192,11 @@
             });
             count.textContent = String(items.length);
             table.style.display = items.length ? "table" : "none";
-            setCatalogStatus("item-catalog-status", items.length ? "Đã tải Item Catalog." : "Catalog chưa có vật phẩm.", false);
+            setCatalogStatus("item-catalog-status", items.length ? "Đã tải danh mục vật phẩm." : "Catalog chưa có vật phẩm.", false);
             catalogState.itemsLoaded = true;
         } catch (err) {
-            console.error("[Admin Item Catalog Error]:", err);
-            setCatalogStatus("item-catalog-status", err.message || "Không thể tải Item Catalog.", true);
+            console.error("[Admin danh mục vật phẩm Error]:", err);
+            setCatalogStatus("item-catalog-status", err.message || "Không thể tải danh mục vật phẩm.", true);
         } finally {
             catalogState.itemsLoading = false;
         }
@@ -1241,7 +1242,7 @@
 
         const csrfToken = getCsrfToken();
         if (!csrfToken) {
-            status.textContent = "Thiếu CSRF token. Hãy tải lại trang Admin rồi thử lại.";
+            status.textContent = "Thiếu mã xác thực yêu cầu. Hãy tải lại trang quản trị rồi thử lại.";
             return;
         }
         const buyable = document.getElementById("item-edit-buyable").checked;

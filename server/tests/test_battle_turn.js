@@ -7,6 +7,7 @@ const vm = require("node:vm");
 const MiniBattleUI = require("../../public/js/engine/ui/miniBattleUI");
 const PokemonInstance = require("../../public/js/engine/pokemon/pokemonInstance");
 const getTypeEffectiveness = require("../../public/js/engine/pokemon/typeEffectiveness");
+const ItemCatalog = require("../../public/js/engine/ui/itemCatalog");
 
 const oras = "omega-ruby-alpha-sapphire";
 const catalog = {
@@ -38,9 +39,9 @@ function member(name, { hp = 100, speed = 20, types = ["WATER"], moves = [["STRI
     return instance;
 }
 
-function battleFixture(player, wild) {
+function battleFixture(player, wild, inventory) {
     const game = { moveCatalog: catalog, state: "NORMAL", player: {} };
-    const battle = new MiniBattleUI(game, { getLeadPokemon: () => player, isPartyFull: () => false });
+    const battle = new MiniBattleUI(game, { getLeadPokemon: () => player, isPartyFull: () => false }, null, inventory);
     const hits = [];
     const results = [];
     for (const pokemon of [player, wild]) {
@@ -210,8 +211,8 @@ function assertImmuneTurnContinues() {
         assert.deepEqual([player.currentHp, wild.currentHp], [76, 100]);
         assert.deepEqual([player.moves[0].currentPp, wild.moves[0].currentPp], [2, 2]);
         assert.deepEqual(results, []);
-        assert.match(messages.at(-1), /Wild is immune!/);
-        assert.doesNotMatch(messages.at(-1), /missed|dealt 0 damage/);
+        assert.match(messages.at(-1), /Wild miễn nhiễm!/);
+        assert.doesNotMatch(messages.at(-1), /trượt|gây 0 sát thương/);
         timers.get(battle._turnTimer).callback();
         assert.equal(battle.isProcessing, false);
     });
@@ -226,8 +227,8 @@ function assertTurnEffectivenessFeedback() {
     controlledTurn([0, 0, 0], () => {
         battle.useMove("FLAME");
         assert.deepEqual(hits, [["Wild", 48], ["Player", 12]]);
-        assert.match(messages.at(-1), /dealt 48 damage\. It's super effective!/);
-        assert.match(messages.at(-1), /dealt 12 damage\. It's not very effective\./);
+        assert.match(messages.at(-1), /gây 48 sát thương\. Đòn đánh siêu hiệu quả!/);
+        assert.match(messages.at(-1), /gây 12 sát thương\. Đòn đánh kém hiệu quả\./);
     });
 }
 
@@ -292,8 +293,8 @@ function assertGrowlTurn({ speed, playerHp = 100, damage, result }) {
         assert.equal(battle.getEffectiveBattleStat(wild, "attack"), result ? 60 : 40);
         assert.deepEqual(results, result ? [result] : []);
         if (!result) {
-            assert.match(messages.at(-1), /Attack của Wild giảm một bậc/);
-            assert.doesNotMatch(messages.at(-1), /immune|dealt 0 damage/);
+            assert.match(messages.at(-1), /Tấn công của Wild giảm một bậc/);
+            assert.doesNotMatch(messages.at(-1), /miễn nhiễm|gây 0 sát thương/);
             timers.get(battle._turnTimer).callback();
             assert.equal(battle.isProcessing, false);
         }
@@ -484,6 +485,7 @@ function assertSwitchTurns() {
     const reserve = member("Reserve");
     const wild = member("Wild", { speed: 40 });
     const { battle, hits, results } = battleFixture(lead, wild);
+    incoming.takeDamage = lead.takeDamage;
     setBattleRoster(battle, [lead, incoming, reserve]);
     const battleId = battle._activeBattleId;
     controlledTurn([0, 0], (timers) => {
@@ -510,13 +512,17 @@ function assertSwitchTurns() {
     });
 }
 
-function assertSharedExperience() {
+function assertSharedExperience(equipped = false) {
     const lead = member("Lead");
     const next = member("Second");
     const last = member("Third");
     const fainted = member("Fainted", { hp: 0 });
     const benched = member("Benched");
-    const { battle } = battleFixture(lead, member("Wild"));
+    let heldItem = equipped ? ItemCatalog.getItem("lucky_egg") : null;
+    const inventory = { getEquipment: () => ({ held_item: heldItem }) };
+    const { battle } = battleFixture(lead, member("Wild"), inventory);
+    // Changes after battle start affect the next encounter only.
+    heldItem = equipped ? null : ItemCatalog.getItem("lucky_egg");
     setBattleRoster(battle, [lead, next, last, fainted, benched]);
     battle.wildPokemon.level = 5;
     for (const pokemon of [next, last, next, fainted]) battle.recordBattleParticipant(pokemon);
@@ -525,7 +531,8 @@ function assertSharedExperience() {
     battle.game.lastBattleResult = "WIN";
     const awards = battle.awardWinExperience(battle._activeBattleId);
     assert.deepEqual(awards.map(({ pokemon, expGained }) => [pokemon.name, expGained]),
-        [["Lead", 34], ["Second", 33], ["Third", 33]]);
+        equipped ? [["Lead", 35], ["Second", 35], ["Third", 35]]
+            : [["Lead", 34], ["Second", 33], ["Third", 33]]);
     assert.equal(fainted.exp, 0);
     assert.equal(benched.exp, 0);
     assert.deepEqual(battle.awardWinExperience(battle._activeBattleId), []);
@@ -575,11 +582,12 @@ async function main() {
     });
     await assertItemCounterattack({
         defenderTypes: ["GHOST"], wildMove: "GROWL", rolls: [0, 0], damage: 0,
-        effectiveAttack: 40, feedback: /Attack của Player giảm một bậc/
+        effectiveAttack: 40, feedback: /Tấn công của Player giảm một bậc/
     });
     assertStaleTimerAndCaptureFence();
     assertSwitchTurns();
     assertSharedExperience();
+    assertSharedExperience(true);
     console.log("Battle turn fixtures: PASS (Speed, accuracy, PP, STAB, ORAS types, stat stages, counterattack, fallback, knockout, stale timer, Capture fence)");
 }
 

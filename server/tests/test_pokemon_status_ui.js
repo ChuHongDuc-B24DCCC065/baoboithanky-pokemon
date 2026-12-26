@@ -37,6 +37,7 @@ function run() {
     ui.selectedPokemonInstanceId = pokemon.instanceId;
 
     const previousDocument = global.document;
+    const previousConfirm = global.confirm;
     global.document = { createElement: (tagName) => new FakeElement(tagName) };
     try {
         let closeCalls = 0;
@@ -59,7 +60,7 @@ function run() {
         });
 
         assert.strictEqual(fields.name, pokemon.name);
-        assert.strictEqual(fields.level, "Level: " + pokemon.level);
+        assert.strictEqual(fields.level, "Cấp: " + pokemon.level);
         assert.strictEqual(fields.exp, "EXP: 42 / 350");
         assert.strictEqual(expTrack.attributes["aria-valuemax"], "350");
         assert.strictEqual(expTrack.attributes["aria-valuenow"], "42");
@@ -104,6 +105,30 @@ function run() {
         assert.strictEqual(maxExpFill.style.cssText.includes("width: 100%"), true);
         assert.strictEqual(JSON.stringify(pokemon.toJSON()), maxLevelSnapshot, "MAX rendering must remain read-only");
 
+        const evolutionLabels = [];
+        const evolutionSelections = [];
+        global.confirm = (message) => {
+            evolutionLabels.push(message);
+            return true;
+        };
+        ui.submitEvolution = (selection) => evolutionSelections.push(selection);
+        ui.game.speciesCatalog = sourceSpecies;
+        ui.game.pokemonPartyService.revision = 12;
+        for (const [from, targetLabel] of [["004", "Charmeleon"], ["005", "Charizard"], ["008", "Blastoise"]]) {
+            party[0] = new PokemonInstance(sourceSpecies.find((entry) => entry.id === from), 36);
+            ui.selectedPokemonInstanceId = party[0].instanceId;
+            let evolveButton = null;
+            walk(ui.renderStatus(() => {}), (element) => {
+                if (element.textContent === `Tiến hóa thành ${targetLabel}`) evolveButton = element;
+            });
+            assert(evolveButton);
+            evolveButton.listeners.click();
+            assert.strictEqual(evolutionLabels.at(-1), `Tiến hóa ${party[0].name} thành ${targetLabel}?`);
+            assert.deepStrictEqual(evolutionSelections.at(-1), {
+                instanceId: party[0].instanceId, fromSpeciesId: from, expectedRevision: 12
+            });
+        }
+
         const source = fs.readFileSync(path.join(__dirname, "../../public/js/engine/ui/pokemonUI.js"), "utf8");
         assert.match(source, /data-pokemon-status-index/);
         assert.match(source, /openModal\("pokemon_status"\)/);
@@ -145,6 +170,8 @@ function run() {
     } finally {
         if (previousDocument === undefined) delete global.document;
         else global.document = previousDocument;
+        if (previousConfirm === undefined) delete global.confirm;
+        else global.confirm = previousConfirm;
     }
 }
 

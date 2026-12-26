@@ -374,7 +374,7 @@ console.log("\n=== SUITE 2: Inventory Service & Anti-Spam Safeguards ===");
         maxPotionStatus.isUsable === true && maxPotionStatus.statusText === "Có thể sử dụng" && maxPotionStatus.unusableReason === null &&
         potionStatus.isUsable === true && potionStatus.statusText === "Có thể sử dụng");
 
-    const lockedItems = ["poke_ball", "paralyze_heal", "awakening", "burn_heal", "ice_heal", "full_heal", "revive", "max_revive", "ether", "elixir", "escape_rope", "rare_candy", "fire_stone", "water_stone", "thunder_stone", "leaf_stone", "moon_stone"];
+    const lockedItems = ["poke_ball", "paralyze_heal", "awakening", "burn_heal", "ice_heal", "full_heal", "revive", "max_revive", "escape_rope"];
     assert("2.13c: Item Dex hiển thị trạng thái khóa và lý do unusableReason cho item chưa hỗ trợ gameplay",
         lockedItems.every(id => {
             const item = ItemCatalog.getItem(id);
@@ -382,6 +382,69 @@ console.log("\n=== SUITE 2: Inventory Service & Anti-Spam Safeguards ===");
             return item && item.isUsable === false && st.isUsable === false &&
                 st.statusText === "Chưa thể sử dụng" && typeof st.unusableReason === "string" && st.unusableReason.length > 0;
         }));
+
+    const evolutionStoneIds = ["thunder_stone", "fire_stone", "water_stone", "leaf_stone", "moon_stone"];
+    assert("2.13c-1: Năm loại đá dùng được qua luồng tiến hóa riêng", evolutionStoneIds.every((id) => {
+        const item = ItemCatalog.getItem(id);
+        return item?.effect?.type === "EVOLUTION_STONE" && encyclopedia.getItemDisplayStatus(item).isUsable === true;
+    }));
+    const stoneInventory = new InventoryService("stone_test_user", {
+        ...api.state, items: Object.fromEntries(evolutionStoneIds.map((id) => [id, 1]))
+    }, { fetch: api.fetch });
+    const callsBeforeStone = api.calls.length;
+    for (const id of evolutionStoneIds) {
+        const genericStoneUse = await stoneInventory.useItem(id);
+        assert(`2.13c-2: Đường dùng chung không trừ ${id}`,
+            !genericStoneUse.success && stoneInventory.getItemQuantity(id) === 1 && api.calls.length === callsBeforeStone);
+    }
+    const retryButton = { style: {} };
+    const stoneUI = Object.create(InventoryUI.prototype);
+    stoneUI.hud = { game: { pokemonPartyService: { getPendingPartyItem: () => ({ itemId: "thunder_stone" }) } } };
+    stoneUI.syncPartyItemRetry({ querySelector: () => retryButton });
+    assert("2.13c-3: Túi đồ hiện nút xác nhận Đá Sấm kể cả khi không chọn vật phẩm",
+        retryButton.style.display === "" && retryButton.textContent === "Xác nhận lượt dùng Đá Sấm");
+    stoneUI.hud.game.pokemonPartyService.getPendingPartyItem = () => ({ itemId: "water_stone" });
+    stoneUI.syncPartyItemRetry({ querySelector: () => retryButton });
+    assert("2.13c-4: Túi đồ dùng tên của viên đá đang chờ",
+        retryButton.style.display === "" && retryButton.textContent === "Xác nhận lượt dùng Đá Nước");
+
+    const originalCreateElement = global.document.createElement;
+    const originalOption = global.Option;
+    global.Option = class {
+        constructor(text, value) { this.text = text; this.value = value; }
+    };
+    global.document.createElement = () => ({
+        children: [], listeners: {}, value: "",
+        append(child) { this.children.push(child); },
+        setAttribute() {},
+        addEventListener(event, listener) { this.listeners[event] = listener; }
+    });
+    try {
+        const chosenEevee = { instanceId: "eevee_test", name: "Eevee", speciesId: "133", level: 23 };
+        const pikachu = { instanceId: "pikachu_test", name: "Pikachu", speciesId: "025", level: 13 };
+        const party = {
+            revision: 8, isReady: true, isSynchronized: true,
+            getParty: () => [chosenEevee, pikachu], getPendingPartyItem: () => null
+        };
+        stoneUI.hud.game.speciesCatalog = [{ id: "136", name: "Flareon" }, { id: "134", name: "Vaporeon" }];
+        for (const [itemId, target] of [["fire_stone", "Flareon"], ["water_stone", "Vaporeon"]]) {
+            const controls = { replaceChildren(...children) { this.children = children; } };
+            stoneUI.renderEvolutionStone(controls, ItemCatalog.getItem(itemId), party);
+            const [picker, preview, button] = controls.children;
+            picker.value = chosenEevee.instanceId;
+            picker.listeners.change();
+            let selection;
+            stoneUI.submitPartyItem = (value) => { selection = value; };
+            button.listeners.click();
+            assert(`2.13c-5: ${itemId} lọc Pikachu và hiển thị đúng nhánh Eevee`,
+                picker.children.length === 2 && preview.textContent === `Eevee → ${target}` &&
+                selection?.itemId === itemId && selection.instanceId === chosenEevee.instanceId && selection.expectedRevision === 8);
+        }
+    } finally {
+        global.document.createElement = originalCreateElement;
+        if (originalOption === undefined) delete global.Option;
+        else global.Option = originalOption;
+    }
 
     const nullStatus = encyclopedia.getItemDisplayStatus(null);
     const emptyItemStatus = encyclopedia.getItemDisplayStatus({});

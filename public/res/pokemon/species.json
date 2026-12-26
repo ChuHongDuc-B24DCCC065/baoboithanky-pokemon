@@ -18,7 +18,7 @@
       "specialDefense": 65,
       "speed": 45
     },
-    "dexEntry": "Bulbasaur is a Generation 1 Pokémon of type grass, poison.",
+    "dexEntry": "Bulbasaur là Pokémon thế hệ 1, hệ Cỏ và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/001.gif",
       "silhouette": null,
@@ -46,7 +46,7 @@
       "specialDefense": 80,
       "speed": 60
     },
-    "dexEntry": "Ivysaur is a Generation 1 Pokémon of type grass, poison.",
+    "dexEntry": "Ivysaur là Pokémon thế hệ 1, hệ Cỏ và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/002.gif",
       "silhouette": null,
@@ -74,7 +74,7 @@
       "specialDefense": 100,
       "speed": 80
     },
-    "dexEntry": "Venusaur is a Generation 1 Pokémon of type grass, poison.",
+    "dexEntry": "Venusaur là Pokémon thế hệ 1, hệ Cỏ và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/003.gif",
       "silhouette": null,
@@ -101,7 +101,7 @@
       "specialDefense": 50,
       "speed": 65
     },
-    "dexEntry": "Charmander is a Generation 1 Pokémon of type fire, None.",
+    "dexEntry": "Charmander là Pokémon thế hệ 1, hệ Lửa.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/004.gif",
       "silhouette": null,
@@ -128,7 +128,7 @@
       "specialDefense": 65,
       "speed": 80
     },
-    "dexEntry": "Charmeleon is a Generation 1 Pokémon of type fire, None.",
+    "dexEntry": "Charmeleon là Pokémon thế hệ 1, hệ Lửa.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/005.gif",
       "silhouette": null,
@@ -156,7 +156,7 @@
       "specialDefense": 85,
       "speed": 100
     },
-    "dexEntry": "Charizard is a Generation 1 Pokémon of type fire, flying.",
+    "dexEntry": "Charizard là Pokémon thế hệ 1, hệ Lửa và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/006.gif",
       "silhouette": null,
@@ -183,7 +183,7 @@
       "specialDefense": 64,
       "speed": 43
     },
-    "dexEntry": "Squirtle is a Generation 1 Pokémon of type water, None.",
+    "dexEntry": "Squirtle là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/007.gif",
       "silhouette": null,
@@ -210,7 +210,7 @@
       "specialDefense": 80,
       "speed": 58
     },
-    "dexEntry": "Wartortle is a Generation 1 Pokémon of type water, None.",
+    "dexEntry": "Wartortle là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/008.gif",
       "silhouette": null,
@@ -237,7 +237,7 @@
       "specialDefense": 105,
       "speed": 78
     },
-    "dexEntry": "Blastoise is a Generation 1 Pokémon of type water, None.",
+    "dexEntry": "Blastoise là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/009.gif",
       "silhouette": null,
@@ -264,7 +264,7 @@
       "specialDefense": 20,
       "speed": 45
     },
-    "dexEntry": "Caterpie is a Generation 1 Pokémon of type bug, None.",
+    "dexEntry": "Caterpie là Pokémon thế hệ 1, hệ Côn trùng.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/010.gif",
       "silhouette": null,
@@ -291,7 +291,7 @@
       "specialDefense": 25,
       "speed": 30
     },
-    "dexEntry": "Metapod is a Generation 1 Pokémon of type bug, None.",
+    "dexEntry": "Metapod là Pokémon thế hệ 1, hệ Côn trùng.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/011.gif",
       "silhouette": null,
@@ -319,7 +319,7 @@
       "specialDefense": 80,
       "speed": 70
     },
-    "dexEntry": "Butterfree is a Generation 1 Pokémon of type bug, flying.",
+    "dexEntry": "Butterfree là Pokémon thế hệ 1, hệ Côn trùng và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/012.gif",
       "silhouette": null,
@@ -347,7 +347,7 @@
       "specialDefense": 20,
       "speed": 50
     },
-    "dexEntry": "Weedle is a Generation 1 Pokémon of type bug, poison.",
+    "dexEntry": "Weedle là Pokémon thế hệ 1, hệ Côn trùng và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/013.gif",
       "silhouette": null,
@@ -375,7 +375,7 @@
       "specialDefense": 25,
       "speed": 35
     },
-    "dexEntry": "Kakuna is a Generation 1 Pokémon of type bug, poison.",
+    "dexEntry": "Kakuna là Pokémon thế hệ 1, hệ Côn trùng và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/014.gif",
       "silhouette": null,
@@ -403,7 +403,7 @@
       "specialDefense": 80,
       "speed": 75
     },
-    "dexEntry": "Beedrill is a Generation 1 Pokémon of type bug, poison.",
+    "dexEntry": "Beedrill là Pokémon thế hệ 1, hệ Côn trùng và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/015.gif",
       "silhouette": null,
@@ -431,7 +431,7 @@
       "specialDefense": 35,
       "speed": 56
     },
-    "dexEntry": "Pidgey is a Generation 1 Pokémon of type normal, flying.",
+    "dexEntry": "Pidgey là Pokémon thế hệ 1, hệ Thường và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/016.gif",
       "silhouette": null,
@@ -459,7 +459,7 @@
       "specialDefense": 50,
       "speed": 71
     },
-    "dexEntry": "Pidgeotto is a Generation 1 Pokémon of type normal, flying.",
+    "dexEntry": "Pidgeotto là Pokémon thế hệ 1, hệ Thường và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/017.gif",
       "silhouette": null,
@@ -487,7 +487,7 @@
       "specialDefense": 70,
       "speed": 101
     },
-    "dexEntry": "Pidgeot is a Generation 1 Pokémon of type normal, flying.",
+    "dexEntry": "Pidgeot là Pokémon thế hệ 1, hệ Thường và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/018.gif",
       "silhouette": null,
@@ -514,7 +514,7 @@
       "specialDefense": 35,
       "speed": 72
     },
-    "dexEntry": "Rattata is a Generation 1 Pokémon of type normal, None.",
+    "dexEntry": "Rattata là Pokémon thế hệ 1, hệ Thường.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/019.gif",
       "silhouette": null,
@@ -541,7 +541,7 @@
       "specialDefense": 70,
       "speed": 97
     },
-    "dexEntry": "Raticate is a Generation 1 Pokémon of type normal, None.",
+    "dexEntry": "Raticate là Pokémon thế hệ 1, hệ Thường.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/020.gif",
       "silhouette": null,
@@ -569,7 +569,7 @@
       "specialDefense": 31,
       "speed": 70
     },
-    "dexEntry": "Spearow is a Generation 1 Pokémon of type normal, flying.",
+    "dexEntry": "Spearow là Pokémon thế hệ 1, hệ Thường và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/021.gif",
       "silhouette": null,
@@ -597,7 +597,7 @@
       "specialDefense": 61,
       "speed": 100
     },
-    "dexEntry": "Fearow is a Generation 1 Pokémon of type normal, flying.",
+    "dexEntry": "Fearow là Pokémon thế hệ 1, hệ Thường và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/022.gif",
       "silhouette": null,
@@ -624,7 +624,7 @@
       "specialDefense": 54,
       "speed": 55
     },
-    "dexEntry": "Ekans is a Generation 1 Pokémon of type poison, None.",
+    "dexEntry": "Ekans là Pokémon thế hệ 1, hệ Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/023.gif",
       "silhouette": null,
@@ -651,7 +651,7 @@
       "specialDefense": 79,
       "speed": 80
     },
-    "dexEntry": "Arbok is a Generation 1 Pokémon of type poison, None.",
+    "dexEntry": "Arbok là Pokémon thế hệ 1, hệ Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/024.gif",
       "silhouette": null,
@@ -678,7 +678,7 @@
       "specialDefense": 50,
       "speed": 90
     },
-    "dexEntry": "Pikachu is a Generation 1 Pokémon of type electric, None.",
+    "dexEntry": "Pikachu là Pokémon thế hệ 1, hệ Điện.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/025.gif",
       "silhouette": null,
@@ -705,7 +705,7 @@
       "specialDefense": 80,
       "speed": 110
     },
-    "dexEntry": "Raichu is a Generation 1 Pokémon of type electric, None.",
+    "dexEntry": "Raichu là Pokémon thế hệ 1, hệ Điện.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/026.gif",
       "silhouette": null,
@@ -732,7 +732,7 @@
       "specialDefense": 30,
       "speed": 40
     },
-    "dexEntry": "Sandshrew is a Generation 1 Pokémon of type ground, None.",
+    "dexEntry": "Sandshrew là Pokémon thế hệ 1, hệ Đất.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/027.gif",
       "silhouette": null,
@@ -759,7 +759,7 @@
       "specialDefense": 55,
       "speed": 65
     },
-    "dexEntry": "Sandslash is a Generation 1 Pokémon of type ground, None.",
+    "dexEntry": "Sandslash là Pokémon thế hệ 1, hệ Đất.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/028.gif",
       "silhouette": null,
@@ -786,7 +786,7 @@
       "specialDefense": 40,
       "speed": 41
     },
-    "dexEntry": "Nidoran is a Generation 1 Pokémon of type poison, None.",
+    "dexEntry": "Nidoran♀ là Pokémon thế hệ 1, hệ Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/029.gif",
       "silhouette": null,
@@ -813,7 +813,7 @@
       "specialDefense": 55,
       "speed": 56
     },
-    "dexEntry": "Nidorina is a Generation 1 Pokémon of type poison, None.",
+    "dexEntry": "Nidorina là Pokémon thế hệ 1, hệ Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/030.gif",
       "silhouette": null,
@@ -841,7 +841,7 @@
       "specialDefense": 85,
       "speed": 76
     },
-    "dexEntry": "Nidoqueen is a Generation 1 Pokémon of type poison, ground.",
+    "dexEntry": "Nidoqueen là Pokémon thế hệ 1, hệ Độc và Đất.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/031.gif",
       "silhouette": null,
@@ -868,7 +868,7 @@
       "specialDefense": 40,
       "speed": 50
     },
-    "dexEntry": "Nidoran is a Generation 1 Pokémon of type poison, None.",
+    "dexEntry": "Nidoran♂ là Pokémon thế hệ 1, hệ Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/032.gif",
       "silhouette": null,
@@ -895,7 +895,7 @@
       "specialDefense": 55,
       "speed": 65
     },
-    "dexEntry": "Nidorino is a Generation 1 Pokémon of type poison, None.",
+    "dexEntry": "Nidorino là Pokémon thế hệ 1, hệ Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/033.gif",
       "silhouette": null,
@@ -923,7 +923,7 @@
       "specialDefense": 75,
       "speed": 85
     },
-    "dexEntry": "Nidoking is a Generation 1 Pokémon of type poison, ground.",
+    "dexEntry": "Nidoking là Pokémon thế hệ 1, hệ Độc và Đất.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/034.gif",
       "silhouette": null,
@@ -950,7 +950,7 @@
       "specialDefense": 65,
       "speed": 35
     },
-    "dexEntry": "Clefairy is a Generation 1 Pokémon of type normal, None.",
+    "dexEntry": "Clefairy là Pokémon thế hệ 1, hệ Tiên.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/035.gif",
       "silhouette": null,
@@ -977,7 +977,7 @@
       "specialDefense": 90,
       "speed": 60
     },
-    "dexEntry": "Clefable is a Generation 1 Pokémon of type normal, None.",
+    "dexEntry": "Clefable là Pokémon thế hệ 1, hệ Tiên.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/036.gif",
       "silhouette": null,
@@ -1004,7 +1004,7 @@
       "specialDefense": 65,
       "speed": 65
     },
-    "dexEntry": "Vulpix is a Generation 1 Pokémon of type fire, None.",
+    "dexEntry": "Vulpix là Pokémon thế hệ 1, hệ Lửa.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/037.gif",
       "silhouette": null,
@@ -1031,7 +1031,7 @@
       "specialDefense": 100,
       "speed": 100
     },
-    "dexEntry": "Ninetales is a Generation 1 Pokémon of type fire, None.",
+    "dexEntry": "Ninetales là Pokémon thế hệ 1, hệ Lửa.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/038.gif",
       "silhouette": null,
@@ -1059,7 +1059,7 @@
       "specialDefense": 25,
       "speed": 20
     },
-    "dexEntry": "Jigglypuff is a Generation 1 Pokémon of type normal, None.",
+    "dexEntry": "Jigglypuff là Pokémon thế hệ 1, hệ Thường và Tiên.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/039.gif",
       "silhouette": null,
@@ -1087,7 +1087,7 @@
       "specialDefense": 50,
       "speed": 45
     },
-    "dexEntry": "Wigglytuff is a Generation 1 Pokémon of type normal, None.",
+    "dexEntry": "Wigglytuff là Pokémon thế hệ 1, hệ Thường và Tiên.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/040.gif",
       "silhouette": null,
@@ -1115,7 +1115,7 @@
       "specialDefense": 40,
       "speed": 55
     },
-    "dexEntry": "Zubat is a Generation 1 Pokémon of type poison, flying.",
+    "dexEntry": "Zubat là Pokémon thế hệ 1, hệ Độc và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/041.gif",
       "silhouette": null,
@@ -1143,7 +1143,7 @@
       "specialDefense": 75,
       "speed": 90
     },
-    "dexEntry": "Golbat is a Generation 1 Pokémon of type poison, flying.",
+    "dexEntry": "Golbat là Pokémon thế hệ 1, hệ Độc và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/042.gif",
       "silhouette": null,
@@ -1171,7 +1171,7 @@
       "specialDefense": 65,
       "speed": 30
     },
-    "dexEntry": "Oddish is a Generation 1 Pokémon of type grass, poison.",
+    "dexEntry": "Oddish là Pokémon thế hệ 1, hệ Cỏ và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/043.gif",
       "silhouette": null,
@@ -1199,7 +1199,7 @@
       "specialDefense": 75,
       "speed": 40
     },
-    "dexEntry": "Gloom is a Generation 1 Pokémon of type grass, poison.",
+    "dexEntry": "Gloom là Pokémon thế hệ 1, hệ Cỏ và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/044.gif",
       "silhouette": null,
@@ -1227,7 +1227,7 @@
       "specialDefense": 90,
       "speed": 50
     },
-    "dexEntry": "Vileplume is a Generation 1 Pokémon of type grass, poison.",
+    "dexEntry": "Vileplume là Pokémon thế hệ 1, hệ Cỏ và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/045.gif",
       "silhouette": null,
@@ -1255,7 +1255,7 @@
       "specialDefense": 55,
       "speed": 25
     },
-    "dexEntry": "Paras is a Generation 1 Pokémon of type bug, grass.",
+    "dexEntry": "Paras là Pokémon thế hệ 1, hệ Côn trùng và Cỏ.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/046.gif",
       "silhouette": null,
@@ -1283,7 +1283,7 @@
       "specialDefense": 80,
       "speed": 30
     },
-    "dexEntry": "Parasect is a Generation 1 Pokémon of type bug, grass.",
+    "dexEntry": "Parasect là Pokémon thế hệ 1, hệ Côn trùng và Cỏ.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/047.gif",
       "silhouette": null,
@@ -1311,7 +1311,7 @@
       "specialDefense": 55,
       "speed": 45
     },
-    "dexEntry": "Venonat is a Generation 1 Pokémon of type bug, poison.",
+    "dexEntry": "Venonat là Pokémon thế hệ 1, hệ Côn trùng và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/048.gif",
       "silhouette": null,
@@ -1339,7 +1339,7 @@
       "specialDefense": 75,
       "speed": 90
     },
-    "dexEntry": "Venomoth is a Generation 1 Pokémon of type bug, poison.",
+    "dexEntry": "Venomoth là Pokémon thế hệ 1, hệ Côn trùng và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/049.gif",
       "silhouette": null,
@@ -1366,7 +1366,7 @@
       "specialDefense": 45,
       "speed": 95
     },
-    "dexEntry": "Diglett is a Generation 1 Pokémon of type ground, None.",
+    "dexEntry": "Diglett là Pokémon thế hệ 1, hệ Đất.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/050.gif",
       "silhouette": null,
@@ -1393,7 +1393,7 @@
       "specialDefense": 70,
       "speed": 120
     },
-    "dexEntry": "Dugtrio is a Generation 1 Pokémon of type ground.",
+    "dexEntry": "Dugtrio là Pokémon thế hệ 1, hệ Đất.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/051.gif",
       "silhouette": null,
@@ -1420,7 +1420,7 @@
       "specialDefense": 40,
       "speed": 90
     },
-    "dexEntry": "Meowth is a Generation 1 Pokémon of type normal.",
+    "dexEntry": "Meowth là Pokémon thế hệ 1, hệ Thường.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/052.gif",
       "silhouette": null,
@@ -1447,7 +1447,7 @@
       "specialDefense": 65,
       "speed": 115
     },
-    "dexEntry": "Persian is a Generation 1 Pokémon of type normal.",
+    "dexEntry": "Persian là Pokémon thế hệ 1, hệ Thường.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/053.gif",
       "silhouette": null,
@@ -1474,7 +1474,7 @@
       "specialDefense": 50,
       "speed": 55
     },
-    "dexEntry": "Psyduck is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Psyduck là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/054.gif",
       "silhouette": null,
@@ -1501,7 +1501,7 @@
       "specialDefense": 80,
       "speed": 85
     },
-    "dexEntry": "Golduck is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Golduck là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/055.gif",
       "silhouette": null,
@@ -1528,7 +1528,7 @@
       "specialDefense": 45,
       "speed": 70
     },
-    "dexEntry": "Mankey is a Generation 1 Pokémon of type fighting.",
+    "dexEntry": "Mankey là Pokémon thế hệ 1, hệ Giác đấu.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/056.gif",
       "silhouette": null,
@@ -1555,7 +1555,7 @@
       "specialDefense": 70,
       "speed": 95
     },
-    "dexEntry": "Primeape is a Generation 1 Pokémon of type fighting.",
+    "dexEntry": "Primeape là Pokémon thế hệ 1, hệ Giác đấu.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/057.gif",
       "silhouette": null,
@@ -1582,7 +1582,7 @@
       "specialDefense": 50,
       "speed": 60
     },
-    "dexEntry": "Growlithe is a Generation 1 Pokémon of type fire.",
+    "dexEntry": "Growlithe là Pokémon thế hệ 1, hệ Lửa.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/058.gif",
       "silhouette": null,
@@ -1609,7 +1609,7 @@
       "specialDefense": 80,
       "speed": 95
     },
-    "dexEntry": "Arcanine is a Generation 1 Pokémon of type fire.",
+    "dexEntry": "Arcanine là Pokémon thế hệ 1, hệ Lửa.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/059.gif",
       "silhouette": null,
@@ -1636,7 +1636,7 @@
       "specialDefense": 40,
       "speed": 90
     },
-    "dexEntry": "Poliwag is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Poliwag là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/060.gif",
       "silhouette": null,
@@ -1663,7 +1663,7 @@
       "specialDefense": 50,
       "speed": 90
     },
-    "dexEntry": "Poliwhirl is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Poliwhirl là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/061.gif",
       "silhouette": null,
@@ -1691,7 +1691,7 @@
       "specialDefense": 90,
       "speed": 70
     },
-    "dexEntry": "Poliwrath is a Generation 1 Pokémon of type water, fighting.",
+    "dexEntry": "Poliwrath là Pokémon thế hệ 1, hệ Nước và Giác đấu.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/062.gif",
       "silhouette": null,
@@ -1718,7 +1718,7 @@
       "specialDefense": 55,
       "speed": 90
     },
-    "dexEntry": "Abra is a Generation 1 Pokémon of type psychic.",
+    "dexEntry": "Abra là Pokémon thế hệ 1, hệ Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/063.gif",
       "silhouette": null,
@@ -1745,7 +1745,7 @@
       "specialDefense": 70,
       "speed": 105
     },
-    "dexEntry": "Kadabra is a Generation 1 Pokémon of type psychic.",
+    "dexEntry": "Kadabra là Pokémon thế hệ 1, hệ Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/064.gif",
       "silhouette": null,
@@ -1772,7 +1772,7 @@
       "specialDefense": 95,
       "speed": 120
     },
-    "dexEntry": "Alakazam is a Generation 1 Pokémon of type psychic.",
+    "dexEntry": "Alakazam là Pokémon thế hệ 1, hệ Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/065.gif",
       "silhouette": null,
@@ -1799,7 +1799,7 @@
       "specialDefense": 35,
       "speed": 35
     },
-    "dexEntry": "Machop is a Generation 1 Pokémon of type fighting.",
+    "dexEntry": "Machop là Pokémon thế hệ 1, hệ Giác đấu.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/066.gif",
       "silhouette": null,
@@ -1826,7 +1826,7 @@
       "specialDefense": 60,
       "speed": 45
     },
-    "dexEntry": "Machoke is a Generation 1 Pokémon of type fighting.",
+    "dexEntry": "Machoke là Pokémon thế hệ 1, hệ Giác đấu.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/067.gif",
       "silhouette": null,
@@ -1853,7 +1853,7 @@
       "specialDefense": 85,
       "speed": 55
     },
-    "dexEntry": "Machamp is a Generation 1 Pokémon of type fighting.",
+    "dexEntry": "Machamp là Pokémon thế hệ 1, hệ Giác đấu.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/068.gif",
       "silhouette": null,
@@ -1881,7 +1881,7 @@
       "specialDefense": 30,
       "speed": 40
     },
-    "dexEntry": "Bellsprout is a Generation 1 Pokémon of type grass, poison.",
+    "dexEntry": "Bellsprout là Pokémon thế hệ 1, hệ Cỏ và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/069.gif",
       "silhouette": null,
@@ -1909,7 +1909,7 @@
       "specialDefense": 45,
       "speed": 55
     },
-    "dexEntry": "Weepinbell is a Generation 1 Pokémon of type grass, poison.",
+    "dexEntry": "Weepinbell là Pokémon thế hệ 1, hệ Cỏ và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/070.gif",
       "silhouette": null,
@@ -1937,7 +1937,7 @@
       "specialDefense": 70,
       "speed": 70
     },
-    "dexEntry": "Victreebel is a Generation 1 Pokémon of type grass, poison.",
+    "dexEntry": "Victreebel là Pokémon thế hệ 1, hệ Cỏ và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/071.gif",
       "silhouette": null,
@@ -1965,7 +1965,7 @@
       "specialDefense": 100,
       "speed": 70
     },
-    "dexEntry": "Tentacool is a Generation 1 Pokémon of type water, poison.",
+    "dexEntry": "Tentacool là Pokémon thế hệ 1, hệ Nước và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/072.gif",
       "silhouette": null,
@@ -1993,7 +1993,7 @@
       "specialDefense": 120,
       "speed": 100
     },
-    "dexEntry": "Tentacruel is a Generation 1 Pokémon of type water, poison.",
+    "dexEntry": "Tentacruel là Pokémon thế hệ 1, hệ Nước và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/073.gif",
       "silhouette": null,
@@ -2021,7 +2021,7 @@
       "specialDefense": 30,
       "speed": 20
     },
-    "dexEntry": "Geodude is a Generation 1 Pokémon of type rock, ground.",
+    "dexEntry": "Geodude là Pokémon thế hệ 1, hệ Đá và Đất.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/074.gif",
       "silhouette": null,
@@ -2049,7 +2049,7 @@
       "specialDefense": 45,
       "speed": 35
     },
-    "dexEntry": "Graveler is a Generation 1 Pokémon of type rock, ground.",
+    "dexEntry": "Graveler là Pokémon thế hệ 1, hệ Đá và Đất.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/075.gif",
       "silhouette": null,
@@ -2077,7 +2077,7 @@
       "specialDefense": 65,
       "speed": 45
     },
-    "dexEntry": "Golem is a Generation 1 Pokémon of type rock, ground.",
+    "dexEntry": "Golem là Pokémon thế hệ 1, hệ Đá và Đất.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/076.gif",
       "silhouette": null,
@@ -2104,7 +2104,7 @@
       "specialDefense": 65,
       "speed": 90
     },
-    "dexEntry": "Ponyta is a Generation 1 Pokémon of type fire.",
+    "dexEntry": "Ponyta là Pokémon thế hệ 1, hệ Lửa.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/077.gif",
       "silhouette": null,
@@ -2131,7 +2131,7 @@
       "specialDefense": 80,
       "speed": 105
     },
-    "dexEntry": "Rapidash is a Generation 1 Pokémon of type fire.",
+    "dexEntry": "Rapidash là Pokémon thế hệ 1, hệ Lửa.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/078.gif",
       "silhouette": null,
@@ -2159,7 +2159,7 @@
       "specialDefense": 40,
       "speed": 15
     },
-    "dexEntry": "Slowpoke is a Generation 1 Pokémon of type water, psychic.",
+    "dexEntry": "Slowpoke là Pokémon thế hệ 1, hệ Nước và Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/079.gif",
       "silhouette": null,
@@ -2187,7 +2187,7 @@
       "specialDefense": 80,
       "speed": 30
     },
-    "dexEntry": "Slowbro is a Generation 1 Pokémon of type water, psychic.",
+    "dexEntry": "Slowbro là Pokémon thế hệ 1, hệ Nước và Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/080.gif",
       "silhouette": null,
@@ -2215,7 +2215,7 @@
       "specialDefense": 55,
       "speed": 45
     },
-    "dexEntry": "Magnemite is a Generation 1 Pokémon of type electric.",
+    "dexEntry": "Magnemite là Pokémon thế hệ 1, hệ Điện và Thép.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/081.gif",
       "silhouette": null,
@@ -2243,7 +2243,7 @@
       "specialDefense": 70,
       "speed": 70
     },
-    "dexEntry": "Magneton is a Generation 1 Pokémon of type electric.",
+    "dexEntry": "Magneton là Pokémon thế hệ 1, hệ Điện và Thép.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/082.gif",
       "silhouette": null,
@@ -2271,7 +2271,7 @@
       "specialDefense": 62,
       "speed": 60
     },
-    "dexEntry": "Farfetchd is a Generation 1 Pokémon of type normal, flying.",
+    "dexEntry": "Farfetch'd là Pokémon thế hệ 1, hệ Thường và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/083.gif",
       "silhouette": null,
@@ -2299,7 +2299,7 @@
       "specialDefense": 35,
       "speed": 75
     },
-    "dexEntry": "Doduo is a Generation 1 Pokémon of type normal, flying.",
+    "dexEntry": "Doduo là Pokémon thế hệ 1, hệ Thường và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/084.gif",
       "silhouette": null,
@@ -2327,7 +2327,7 @@
       "specialDefense": 60,
       "speed": 100
     },
-    "dexEntry": "Dodrio is a Generation 1 Pokémon of type normal, flying.",
+    "dexEntry": "Dodrio là Pokémon thế hệ 1, hệ Thường và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/085.gif",
       "silhouette": null,
@@ -2354,7 +2354,7 @@
       "specialDefense": 70,
       "speed": 45
     },
-    "dexEntry": "Seel is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Seel là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/086.gif",
       "silhouette": null,
@@ -2382,7 +2382,7 @@
       "specialDefense": 95,
       "speed": 70
     },
-    "dexEntry": "Dewgong is a Generation 1 Pokémon of type water, ice.",
+    "dexEntry": "Dewgong là Pokémon thế hệ 1, hệ Nước và Băng.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/087.gif",
       "silhouette": null,
@@ -2409,7 +2409,7 @@
       "specialDefense": 50,
       "speed": 25
     },
-    "dexEntry": "Grimer is a Generation 1 Pokémon of type poison.",
+    "dexEntry": "Grimer là Pokémon thế hệ 1, hệ Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/088.gif",
       "silhouette": null,
@@ -2436,7 +2436,7 @@
       "specialDefense": 100,
       "speed": 50
     },
-    "dexEntry": "Muk is a Generation 1 Pokémon of type poison.",
+    "dexEntry": "Muk là Pokémon thế hệ 1, hệ Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/089.gif",
       "silhouette": null,
@@ -2463,7 +2463,7 @@
       "specialDefense": 25,
       "speed": 40
     },
-    "dexEntry": "Shellder is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Shellder là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/090.gif",
       "silhouette": null,
@@ -2491,7 +2491,7 @@
       "specialDefense": 45,
       "speed": 70
     },
-    "dexEntry": "Cloyster is a Generation 1 Pokémon of type water, ice.",
+    "dexEntry": "Cloyster là Pokémon thế hệ 1, hệ Nước và Băng.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/091.gif",
       "silhouette": null,
@@ -2519,7 +2519,7 @@
       "specialDefense": 35,
       "speed": 80
     },
-    "dexEntry": "Gastly is a Generation 1 Pokémon of type ghost, poison.",
+    "dexEntry": "Gastly là Pokémon thế hệ 1, hệ Ma và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/092.gif",
       "silhouette": null,
@@ -2547,7 +2547,7 @@
       "specialDefense": 55,
       "speed": 95
     },
-    "dexEntry": "Haunter is a Generation 1 Pokémon of type ghost, poison.",
+    "dexEntry": "Haunter là Pokémon thế hệ 1, hệ Ma và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/093.gif",
       "silhouette": null,
@@ -2575,7 +2575,7 @@
       "specialDefense": 75,
       "speed": 110
     },
-    "dexEntry": "Gengar is a Generation 1 Pokémon of type ghost, poison.",
+    "dexEntry": "Gengar là Pokémon thế hệ 1, hệ Ma và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/094.gif",
       "silhouette": null,
@@ -2603,7 +2603,7 @@
       "specialDefense": 45,
       "speed": 70
     },
-    "dexEntry": "Onix is a Generation 1 Pokémon of type rock, ground.",
+    "dexEntry": "Onix là Pokémon thế hệ 1, hệ Đá và Đất.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/095.gif",
       "silhouette": null,
@@ -2630,7 +2630,7 @@
       "specialDefense": 90,
       "speed": 42
     },
-    "dexEntry": "Drowzee is a Generation 1 Pokémon of type psychic.",
+    "dexEntry": "Drowzee là Pokémon thế hệ 1, hệ Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/096.gif",
       "silhouette": null,
@@ -2657,7 +2657,7 @@
       "specialDefense": 115,
       "speed": 67
     },
-    "dexEntry": "Hypno is a Generation 1 Pokémon of type psychic.",
+    "dexEntry": "Hypno là Pokémon thế hệ 1, hệ Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/097.gif",
       "silhouette": null,
@@ -2684,7 +2684,7 @@
       "specialDefense": 25,
       "speed": 50
     },
-    "dexEntry": "Krabby is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Krabby là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/098.gif",
       "silhouette": null,
@@ -2711,7 +2711,7 @@
       "specialDefense": 50,
       "speed": 75
     },
-    "dexEntry": "Kingler is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Kingler là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/099.gif",
       "silhouette": null,
@@ -2738,7 +2738,7 @@
       "specialDefense": 55,
       "speed": 100
     },
-    "dexEntry": "Voltorb is a Generation 1 Pokémon of type electric.",
+    "dexEntry": "Voltorb là Pokémon thế hệ 1, hệ Điện.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/100.gif",
       "silhouette": null,
@@ -2765,7 +2765,7 @@
       "specialDefense": 80,
       "speed": 140
     },
-    "dexEntry": "Electrode is a Generation 1 Pokémon of type electric.",
+    "dexEntry": "Electrode là Pokémon thế hệ 1, hệ Điện.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/101.gif",
       "silhouette": null,
@@ -2793,7 +2793,7 @@
       "specialDefense": 45,
       "speed": 40
     },
-    "dexEntry": "Exeggcute is a Generation 1 Pokémon of type grass, psychic.",
+    "dexEntry": "Exeggcute là Pokémon thế hệ 1, hệ Cỏ và Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/102.gif",
       "silhouette": null,
@@ -2821,7 +2821,7 @@
       "specialDefense": 65,
       "speed": 55
     },
-    "dexEntry": "Exeggutor is a Generation 1 Pokémon of type grass, psychic.",
+    "dexEntry": "Exeggutor là Pokémon thế hệ 1, hệ Cỏ và Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/103.gif",
       "silhouette": null,
@@ -2848,7 +2848,7 @@
       "specialDefense": 50,
       "speed": 35
     },
-    "dexEntry": "Cubone is a Generation 1 Pokémon of type ground.",
+    "dexEntry": "Cubone là Pokémon thế hệ 1, hệ Đất.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/104.gif",
       "silhouette": null,
@@ -2875,7 +2875,7 @@
       "specialDefense": 80,
       "speed": 45
     },
-    "dexEntry": "Marowak is a Generation 1 Pokémon of type ground.",
+    "dexEntry": "Marowak là Pokémon thế hệ 1, hệ Đất.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/105.gif",
       "silhouette": null,
@@ -2902,7 +2902,7 @@
       "specialDefense": 110,
       "speed": 87
     },
-    "dexEntry": "Hitmonlee is a Generation 1 Pokémon of type fighting.",
+    "dexEntry": "Hitmonlee là Pokémon thế hệ 1, hệ Giác đấu.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/106.gif",
       "silhouette": null,
@@ -2929,7 +2929,7 @@
       "specialDefense": 110,
       "speed": 76
     },
-    "dexEntry": "Hitmonchan is a Generation 1 Pokémon of type fighting.",
+    "dexEntry": "Hitmonchan là Pokémon thế hệ 1, hệ Giác đấu.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/107.gif",
       "silhouette": null,
@@ -2956,7 +2956,7 @@
       "specialDefense": 75,
       "speed": 30
     },
-    "dexEntry": "Lickitung is a Generation 1 Pokémon of type normal.",
+    "dexEntry": "Lickitung là Pokémon thế hệ 1, hệ Thường.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/108.gif",
       "silhouette": null,
@@ -2983,7 +2983,7 @@
       "specialDefense": 45,
       "speed": 35
     },
-    "dexEntry": "Koffing is a Generation 1 Pokémon of type poison.",
+    "dexEntry": "Koffing là Pokémon thế hệ 1, hệ Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/109.gif",
       "silhouette": null,
@@ -3010,7 +3010,7 @@
       "specialDefense": 70,
       "speed": 60
     },
-    "dexEntry": "Weezing is a Generation 1 Pokémon of type poison.",
+    "dexEntry": "Weezing là Pokémon thế hệ 1, hệ Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/110.gif",
       "silhouette": null,
@@ -3038,7 +3038,7 @@
       "specialDefense": 30,
       "speed": 25
     },
-    "dexEntry": "Rhyhorn is a Generation 1 Pokémon of type ground, rock.",
+    "dexEntry": "Rhyhorn là Pokémon thế hệ 1, hệ Đất và Đá.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/111.gif",
       "silhouette": null,
@@ -3066,7 +3066,7 @@
       "specialDefense": 45,
       "speed": 40
     },
-    "dexEntry": "Rhydon is a Generation 1 Pokémon of type ground, rock.",
+    "dexEntry": "Rhydon là Pokémon thế hệ 1, hệ Đất và Đá.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/112.gif",
       "silhouette": null,
@@ -3093,7 +3093,7 @@
       "specialDefense": 105,
       "speed": 50
     },
-    "dexEntry": "Chansey is a Generation 1 Pokémon of type normal.",
+    "dexEntry": "Chansey là Pokémon thế hệ 1, hệ Thường.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/113.gif",
       "silhouette": null,
@@ -3120,7 +3120,7 @@
       "specialDefense": 40,
       "speed": 60
     },
-    "dexEntry": "Tangela is a Generation 1 Pokémon of type grass.",
+    "dexEntry": "Tangela là Pokémon thế hệ 1, hệ Cỏ.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/114.gif",
       "silhouette": null,
@@ -3147,7 +3147,7 @@
       "specialDefense": 80,
       "speed": 90
     },
-    "dexEntry": "Kangaskhan is a Generation 1 Pokémon of type normal.",
+    "dexEntry": "Kangaskhan là Pokémon thế hệ 1, hệ Thường.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/115.gif",
       "silhouette": null,
@@ -3174,7 +3174,7 @@
       "specialDefense": 25,
       "speed": 60
     },
-    "dexEntry": "Horsea is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Horsea là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/116.gif",
       "silhouette": null,
@@ -3201,7 +3201,7 @@
       "specialDefense": 45,
       "speed": 85
     },
-    "dexEntry": "Seadra is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Seadra là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/117.gif",
       "silhouette": null,
@@ -3228,7 +3228,7 @@
       "specialDefense": 50,
       "speed": 63
     },
-    "dexEntry": "Goldeen is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Goldeen là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/118.gif",
       "silhouette": null,
@@ -3255,7 +3255,7 @@
       "specialDefense": 80,
       "speed": 68
     },
-    "dexEntry": "Seaking is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Seaking là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/119.gif",
       "silhouette": null,
@@ -3282,7 +3282,7 @@
       "specialDefense": 55,
       "speed": 85
     },
-    "dexEntry": "Staryu is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Staryu là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/120.gif",
       "silhouette": null,
@@ -3310,7 +3310,7 @@
       "specialDefense": 85,
       "speed": 115
     },
-    "dexEntry": "Starmie is a Generation 1 Pokémon of type water, psychic.",
+    "dexEntry": "Starmie là Pokémon thế hệ 1, hệ Nước và Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/121.gif",
       "silhouette": null,
@@ -3338,7 +3338,7 @@
       "specialDefense": 120,
       "speed": 90
     },
-    "dexEntry": "MrMime is a Generation 1 Pokémon of type psychic.",
+    "dexEntry": "Mr. Mime là Pokémon thế hệ 1, hệ Tâm linh và Tiên.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/122.gif",
       "silhouette": null,
@@ -3366,7 +3366,7 @@
       "specialDefense": 80,
       "speed": 105
     },
-    "dexEntry": "Scyther is a Generation 1 Pokémon of type bug, flying.",
+    "dexEntry": "Scyther là Pokémon thế hệ 1, hệ Côn trùng và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/123.gif",
       "silhouette": null,
@@ -3394,7 +3394,7 @@
       "specialDefense": 95,
       "speed": 95
     },
-    "dexEntry": "Jynx is a Generation 1 Pokémon of type ice, psychic.",
+    "dexEntry": "Jynx là Pokémon thế hệ 1, hệ Băng và Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/124.gif",
       "silhouette": null,
@@ -3421,7 +3421,7 @@
       "specialDefense": 85,
       "speed": 105
     },
-    "dexEntry": "Electabuzz is a Generation 1 Pokémon of type electric.",
+    "dexEntry": "Electabuzz là Pokémon thế hệ 1, hệ Điện.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/125.gif",
       "silhouette": null,
@@ -3448,7 +3448,7 @@
       "specialDefense": 85,
       "speed": 93
     },
-    "dexEntry": "Magmar is a Generation 1 Pokémon of type fire.",
+    "dexEntry": "Magmar là Pokémon thế hệ 1, hệ Lửa.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/126.gif",
       "silhouette": null,
@@ -3475,7 +3475,7 @@
       "specialDefense": 70,
       "speed": 85
     },
-    "dexEntry": "Pinsir is a Generation 1 Pokémon of type bug.",
+    "dexEntry": "Pinsir là Pokémon thế hệ 1, hệ Côn trùng.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/127.gif",
       "silhouette": null,
@@ -3502,7 +3502,7 @@
       "specialDefense": 70,
       "speed": 110
     },
-    "dexEntry": "Tauros is a Generation 1 Pokémon of type normal.",
+    "dexEntry": "Tauros là Pokémon thế hệ 1, hệ Thường.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/128.gif",
       "silhouette": null,
@@ -3529,7 +3529,7 @@
       "specialDefense": 20,
       "speed": 80
     },
-    "dexEntry": "Magikarp is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Magikarp là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/129.gif",
       "silhouette": null,
@@ -3557,7 +3557,7 @@
       "specialDefense": 100,
       "speed": 81
     },
-    "dexEntry": "Gyarados is a Generation 1 Pokémon of type water, flying.",
+    "dexEntry": "Gyarados là Pokémon thế hệ 1, hệ Nước và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/130.gif",
       "silhouette": null,
@@ -3585,7 +3585,7 @@
       "specialDefense": 95,
       "speed": 60
     },
-    "dexEntry": "Lapras is a Generation 1 Pokémon of type water, ice.",
+    "dexEntry": "Lapras là Pokémon thế hệ 1, hệ Nước và Băng.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/131.gif",
       "silhouette": null,
@@ -3612,7 +3612,7 @@
       "specialDefense": 48,
       "speed": 48
     },
-    "dexEntry": "Ditto is a Generation 1 Pokémon of type normal.",
+    "dexEntry": "Ditto là Pokémon thế hệ 1, hệ Thường.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/132.gif",
       "silhouette": null,
@@ -3639,7 +3639,7 @@
       "specialDefense": 65,
       "speed": 55
     },
-    "dexEntry": "Eevee is a Generation 1 Pokémon of type normal.",
+    "dexEntry": "Eevee là Pokémon thế hệ 1, hệ Thường.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/133.gif",
       "silhouette": null,
@@ -3666,7 +3666,7 @@
       "specialDefense": 95,
       "speed": 65
     },
-    "dexEntry": "Vaporeon is a Generation 1 Pokémon of type water.",
+    "dexEntry": "Vaporeon là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/134.gif",
       "silhouette": null,
@@ -3693,7 +3693,7 @@
       "specialDefense": 95,
       "speed": 130
     },
-    "dexEntry": "Jolteon is a Generation 1 Pokémon of type electric.",
+    "dexEntry": "Jolteon là Pokémon thế hệ 1, hệ Điện.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/135.gif",
       "silhouette": null,
@@ -3720,7 +3720,7 @@
       "specialDefense": 110,
       "speed": 65
     },
-    "dexEntry": "Flareon is a Generation 1 Pokémon of type fire.",
+    "dexEntry": "Flareon là Pokémon thế hệ 1, hệ Lửa.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/136.gif",
       "silhouette": null,
@@ -3747,7 +3747,7 @@
       "specialDefense": 75,
       "speed": 40
     },
-    "dexEntry": "Porygon is a Generation 1 Pokémon of type normal.",
+    "dexEntry": "Porygon là Pokémon thế hệ 1, hệ Thường.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/137.gif",
       "silhouette": null,
@@ -3775,7 +3775,7 @@
       "specialDefense": 55,
       "speed": 35
     },
-    "dexEntry": "Omanyte is a Generation 1 Pokémon of type rock, water.",
+    "dexEntry": "Omanyte là Pokémon thế hệ 1, hệ Đá và Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/138.gif",
       "silhouette": null,
@@ -3803,7 +3803,7 @@
       "specialDefense": 70,
       "speed": 55
     },
-    "dexEntry": "Omastar is a Generation 1 Pokémon of type rock, water.",
+    "dexEntry": "Omastar là Pokémon thế hệ 1, hệ Đá và Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/139.gif",
       "silhouette": null,
@@ -3831,7 +3831,7 @@
       "specialDefense": 45,
       "speed": 55
     },
-    "dexEntry": "Kabuto is a Generation 1 Pokémon of type rock, water.",
+    "dexEntry": "Kabuto là Pokémon thế hệ 1, hệ Đá và Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/140.gif",
       "silhouette": null,
@@ -3859,7 +3859,7 @@
       "specialDefense": 70,
       "speed": 80
     },
-    "dexEntry": "Kabutops is a Generation 1 Pokémon of type rock, water.",
+    "dexEntry": "Kabutops là Pokémon thế hệ 1, hệ Đá và Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/141.gif",
       "silhouette": null,
@@ -3887,7 +3887,7 @@
       "specialDefense": 75,
       "speed": 130
     },
-    "dexEntry": "Aerodactyl is a Generation 1 Pokémon of type rock, flying.",
+    "dexEntry": "Aerodactyl là Pokémon thế hệ 1, hệ Đá và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/142.gif",
       "silhouette": null,
@@ -3914,7 +3914,7 @@
       "specialDefense": 110,
       "speed": 30
     },
-    "dexEntry": "Snorlax is a Generation 1 Pokémon of type normal.",
+    "dexEntry": "Snorlax là Pokémon thế hệ 1, hệ Thường.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/143.gif",
       "silhouette": null,
@@ -3942,7 +3942,7 @@
       "specialDefense": 125,
       "speed": 85
     },
-    "dexEntry": "Articuno is a Generation 1 Pokémon of type ice, flying.",
+    "dexEntry": "Articuno là Pokémon thế hệ 1, hệ Băng và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/144.gif",
       "silhouette": null,
@@ -3970,7 +3970,7 @@
       "specialDefense": 90,
       "speed": 100
     },
-    "dexEntry": "Zapdos is a Generation 1 Pokémon of type electric, flying.",
+    "dexEntry": "Zapdos là Pokémon thế hệ 1, hệ Điện và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/145.gif",
       "silhouette": null,
@@ -3998,7 +3998,7 @@
       "specialDefense": 85,
       "speed": 90
     },
-    "dexEntry": "Moltres is a Generation 1 Pokémon of type fire, flying.",
+    "dexEntry": "Moltres là Pokémon thế hệ 1, hệ Lửa và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/146.gif",
       "silhouette": null,
@@ -4025,7 +4025,7 @@
       "specialDefense": 50,
       "speed": 50
     },
-    "dexEntry": "Dratini is a Generation 1 Pokémon of type dragon.",
+    "dexEntry": "Dratini là Pokémon thế hệ 1, hệ Rồng.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/147.gif",
       "silhouette": null,
@@ -4052,7 +4052,7 @@
       "specialDefense": 70,
       "speed": 70
     },
-    "dexEntry": "Dragonair is a Generation 1 Pokémon of type dragon.",
+    "dexEntry": "Dragonair là Pokémon thế hệ 1, hệ Rồng.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/148.gif",
       "silhouette": null,
@@ -4080,7 +4080,7 @@
       "specialDefense": 100,
       "speed": 80
     },
-    "dexEntry": "Dragonite is a Generation 1 Pokémon of type dragon, flying.",
+    "dexEntry": "Dragonite là Pokémon thế hệ 1, hệ Rồng và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/149.gif",
       "silhouette": null,
@@ -4107,7 +4107,7 @@
       "specialDefense": 90,
       "speed": 130
     },
-    "dexEntry": "Mewtwo is a Generation 1 Pokémon of type psychic.",
+    "dexEntry": "Mewtwo là Pokémon thế hệ 1, hệ Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/150.gif",
       "silhouette": null,
@@ -4134,7 +4134,7 @@
       "specialDefense": 100,
       "speed": 100
     },
-    "dexEntry": "Mew is a Generation 1 Pokémon of type psychic.",
+    "dexEntry": "Mew là Pokémon thế hệ 1, hệ Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/151.gif",
       "silhouette": null,
@@ -4165,7 +4165,7 @@
       "speed": 80
     },
     "total": 625,
-    "dexEntry": "Venusaur is a Generation 1 Pokémon of type grass, poison.",
+    "dexEntry": "VenusaurMega Venusaur là Pokémon thế hệ 1, hệ Cỏ và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/003.gif",
       "silhouette": null,
@@ -4194,7 +4194,7 @@
       "speed": 100
     },
     "total": 634,
-    "dexEntry": "Charizard is a Generation 1 Pokémon of type fire, flying.",
+    "dexEntry": "CharizardMega Charizard X là Pokémon thế hệ 1, hệ Lửa và Rồng.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/006.gif",
       "silhouette": null,
@@ -4223,7 +4223,7 @@
       "speed": 100
     },
     "total": 634,
-    "dexEntry": "Charizard is a Generation 1 Pokémon of type fire, flying.",
+    "dexEntry": "CharizardMega Charizard Y là Pokémon thế hệ 1, hệ Lửa và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/006.gif",
       "silhouette": null,
@@ -4251,7 +4251,7 @@
       "speed": 78
     },
     "total": 630,
-    "dexEntry": "Blastoise is a Generation 1 Pokémon of type water, None.",
+    "dexEntry": "BlastoiseMega Blastoise là Pokémon thế hệ 1, hệ Nước.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/009.gif",
       "silhouette": null,
@@ -4280,7 +4280,7 @@
       "speed": 145
     },
     "total": 495,
-    "dexEntry": "Beedrill is a Generation 1 Pokémon of type bug, poison.",
+    "dexEntry": "BeedrillMega Beedrill là Pokémon thế hệ 1, hệ Côn trùng và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/015.gif",
       "silhouette": null,
@@ -4309,7 +4309,7 @@
       "speed": 121
     },
     "total": 579,
-    "dexEntry": "Pidgeot is a Generation 1 Pokémon of type normal, flying.",
+    "dexEntry": "PidgeotMega Pidgeot là Pokémon thế hệ 1, hệ Thường và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/018.gif",
       "silhouette": null,
@@ -4337,7 +4337,7 @@
       "speed": 150
     },
     "total": 590,
-    "dexEntry": "Alakazam is a Generation 1 Pokémon of type psychic.",
+    "dexEntry": "AlakazamMega Alakazam là Pokémon thế hệ 1, hệ Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/065.gif",
       "silhouette": null,
@@ -4366,7 +4366,7 @@
       "speed": 30
     },
     "total": 590,
-    "dexEntry": "Slowbro is a Generation 1 Pokémon of type water, psychic.",
+    "dexEntry": "SlowbroMega Slowbro là Pokémon thế hệ 1, hệ Nước và Tâm linh.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/080.gif",
       "silhouette": null,
@@ -4395,7 +4395,7 @@
       "speed": 130
     },
     "total": 600,
-    "dexEntry": "Gengar is a Generation 1 Pokémon of type ghost, poison.",
+    "dexEntry": "GengarMega Gengar là Pokémon thế hệ 1, hệ Ma và Độc.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/094.gif",
       "silhouette": null,
@@ -4423,7 +4423,7 @@
       "speed": 100
     },
     "total": 590,
-    "dexEntry": "Kangaskhan is a Generation 1 Pokémon of type normal.",
+    "dexEntry": "KangaskhanMega Kangaskhan là Pokémon thế hệ 1, hệ Thường.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/115.gif",
       "silhouette": null,
@@ -4452,7 +4452,7 @@
       "speed": 105
     },
     "total": 600,
-    "dexEntry": "Pinsir is a Generation 1 Pokémon of type bug.",
+    "dexEntry": "PinsirMega Pinsir là Pokémon thế hệ 1, hệ Côn trùng và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/127.gif",
       "silhouette": null,
@@ -4481,7 +4481,7 @@
       "speed": 81
     },
     "total": 640,
-    "dexEntry": "Gyarados is a Generation 1 Pokémon of type water, flying.",
+    "dexEntry": "GyaradosMega Gyarados là Pokémon thế hệ 1, hệ Nước và Bóng tối.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/130.gif",
       "silhouette": null,
@@ -4510,7 +4510,7 @@
       "speed": 150
     },
     "total": 615,
-    "dexEntry": "Aerodactyl is a Generation 1 Pokémon of type rock, flying.",
+    "dexEntry": "AerodactylMega Aerodactyl là Pokémon thế hệ 1, hệ Đá và Bay.",
     "assets": {
       "front": "/res/pokemon/sprites/animated/142.gif",
       "silhouette": null,

@@ -6,6 +6,12 @@
 (function (global) {
     "use strict";
 
+    const EvolutionRules = typeof module !== "undefined" && module.exports
+        ? require("./evolutionRules")
+        : global.PokeEvolutionRules;
+    const ItemCatalog = typeof module !== "undefined" && module.exports
+        ? require("../ui/itemCatalog")
+        : global.PokeItemCatalog;
     const MAX_PARTY_SIZE = 6;
     const CAPTURE_ID = /^[A-Za-z0-9_-]{8,100}$/;
 
@@ -202,8 +208,10 @@
             });
             const body = await response.json().catch(() => null);
             if (!response.ok || !body || body.success !== true || !body.data) {
-                throw captureError(body && body.code || "PARTY_SYNC_FAILED",
-                    body && body.message || "Chưa thể xác nhận kết quả Party.", response.status, body && body.data);
+                const fallback = "Chưa thể xác nhận trạng thái đội hình.";
+                const message = global.PokeVietnameseLabels?.errorMessage(body?.code, body?.message, fallback)
+                    || body?.message || fallback;
+                throw captureError(body?.code || "PARTY_SYNC_FAILED", message, response.status, body?.data);
             }
             return body.data;
         } finally {
@@ -217,18 +225,372 @@
         return queued;
     };
 
+    PokemonPartyService.prototype.getPendingEvolution = function () {
+        if (this._pendingEvolution === undefined) {
+            try {
+                const raw = global.sessionStorage?.getItem(this.storagePrefix + "pending_evolution");
+                const pending = raw ? JSON.parse(raw) : null;
+                this._pendingEvolution = pending && typeof pending.operationId === "string" ? pending : null;
+            } catch {
+                this._pendingEvolution = null;
+            }
+        }
+        return this._pendingEvolution;
+    };
+
+    PokemonPartyService.prototype.setPendingEvolution = function (payload) {
+        this._pendingEvolution = payload;
+        const key = this.storagePrefix + "pending_evolution";
+        try {
+            if (payload) global.sessionStorage?.setItem(key, JSON.stringify(payload));
+            else global.sessionStorage?.removeItem(key);
+        } catch {
+            // Keep the same request available in memory while this page is open.
+        }
+    };
+
+    PokemonPartyService.prototype.canConfirmEvolution = function () {
+        return ["NORMAL", "MENU"].includes(this.game?.state) && !this._capturePending &&
+            !this._pendingMutation && !this.getPendingPartyItem() && !this.getPendingBoxTransfer() &&
+            !this.game?.inventoryService?.isBusy?.();
+    };
+
+    PokemonPartyService.prototype.evolvePokemon = function (selection) {
+        return this._enqueuePartyTask(async () => {
+            const pending = this.getPendingEvolution();
+            if (!this.canConfirmEvolution()) {
+                return { success: false, message: "Chỉ xác nhận tiến hóa ngoài trận khi đội hình đã đồng bộ." };
+            }
+            if (pending && selection) return { success: false, message: "Hãy xác nhận lại lượt tiến hóa đang chờ." };
+            const instanceId = selection?.instanceId;
+            const member = instanceId && this.party.find((entry) => entry.instanceId === instanceId);
+            const rule = EvolutionRules.forSpecies(member?.speciesId);
+            if (selection && (selection.expectedRevision !== this.revision || member?.speciesId !== selection.fromSpeciesId)) {
+                return { success: false, message: "Đội hình đã thay đổi. Hãy kiểm tra và xác nhận lại bước tiến hóa." };
+            }
+            if (!pending && (!this.isReady || !this.isSynchronized || !rule || rule.requiredItemId || member.level < rule.minimumLevel)) {
+                return { success: false, message: "Pokémon này chưa đủ điều kiện tiến hóa." };
+            }
+            const payload = pending || { operationId: this._newOperationId(), expectedRevision: selection.expectedRevision, instanceId };
+            try {
+                const csrf = await this._captureRequest("/api/auth/csrf-token");
+                if (!this.canConfirmEvolution()) {
+                    return { success: false, message: "Hãy quay lại Đội hình ngoài trận để tiếp tục." };
+                }
+                this.setPendingEvolution(payload);
+                const result = await this._captureRequest("/api/party/evolve", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf.csrfToken },
+                    body: JSON.stringify(payload)
+                });
+                const { receipt, party } = result;
+                if (receipt?.operationId !== payload.operationId || receipt.instanceId !== payload.instanceId ||
+                    (selection && receipt.fromSpeciesId !== selection.fromSpeciesId) ||
+                    EvolutionRules.forSpecies(receipt.fromSpeciesId)?.toSpeciesId !== receipt.speciesId ||
+                    !Number.isSafeInteger(receipt.revision) || receipt.revision !== payload.expectedRevision + 1 ||
+                    !party || !Number.isSafeInteger(party.revision) || party.revision < Math.max(this.revision, receipt.revision) ||
+                    !this.applySnapshot(party, false)) {
+                    return { success: false, message: "Chưa xác nhận được kết quả. Hãy thử lại lượt tiến hóa." };
+                }
+                this.progressService?.markCaught?.(receipt.fromSpeciesId);
+                this.progressService?.markCaught?.(receipt.speciesId);
+                this.setPendingEvolution(null);
+                this.notifyChange();
+                return { success: true, message: result.alreadyProcessed ? "Đã xác nhận lượt tiến hóa trước đó."
+                    : "Pokémon đã tiến hóa thành công." };
+            } catch (error) {
+                const rejected = ["INVALID_EVOLUTION", "EVOLUTION_OPERATION_CONFLICT", "EVOLUTION_NOT_READY",
+                    "EVOLUTION_REVISION_CONFLICT", "EVOLUTION_MEMBER_NOT_FOUND", "EVOLUTION_INELIGIBLE"];
+                if (rejected.includes(error.code)) {
+                    if (error.code === "EVOLUTION_REVISION_CONFLICT" && error.snapshot?.revision >= this.revision) {
+                        this.applySnapshot(error.snapshot, true);
+                    }
+                    this.setPendingEvolution(null);
+                    return { success: false, message: error.message };
+                }
+                return { success: false, message: "Chưa xác nhận được lượt tiến hóa. Hãy thử lại hoặc đăng nhập lại." };
+            }
+        });
+    };
+
+    PokemonPartyService.prototype.getPendingBoxTransfer = function () {
+        if (this._pendingBoxTransfer === undefined) {
+            try {
+                const raw = global.sessionStorage?.getItem(this.storagePrefix + "pending_box_transfer");
+                const pending = raw ? JSON.parse(raw) : null;
+                this._pendingBoxTransfer = pending && typeof pending.operationId === "string" ? pending : null;
+            } catch {
+                this._pendingBoxTransfer = null;
+            }
+        }
+        return this._pendingBoxTransfer;
+    };
+
+    PokemonPartyService.prototype.setPendingBoxTransfer = function (payload) {
+        this._pendingBoxTransfer = payload;
+        const key = this.storagePrefix + "pending_box_transfer";
+        try {
+            if (payload) global.sessionStorage?.setItem(key, JSON.stringify(payload));
+            else global.sessionStorage?.removeItem(key);
+        } catch {
+            // The request can still be retried while this page is open.
+        }
+    };
+
+    PokemonPartyService.prototype.canAccessPokemonBox = function () {
+        return ["NORMAL", "MENU"].includes(this.game?.state) && !this._capturePending &&
+            !this._pendingMutation && !this.getPendingPartyItem() && !this.getPendingEvolution() &&
+            !this.game?.inventoryService?.isBusy?.();
+    };
+
+    PokemonPartyService.prototype.applyBoxState = function (state) {
+        const { party, box } = state || {};
+        if (!box || !Array.isArray(box.pokemon) || !Number.isSafeInteger(box.revision) ||
+            !Number.isSafeInteger(box.capacity) || box.capacity < 1 || box.pokemon.length > box.capacity ||
+            !party || !Number.isSafeInteger(party.revision) || party.revision < this.revision ||
+            box.revision < (this.boxSnapshot?.revision ?? 0)) return false;
+        if ((party.revision > this.revision || !this.isSynchronized) && !this.applySnapshot(party, false)) return false;
+        this.boxSnapshot = box;
+        this.notifyChange();
+        return true;
+    };
+
+    PokemonPartyService.prototype.loadPokemonBox = function () {
+        return this._enqueuePartyTask(async () => {
+            if (!this.canAccessPokemonBox()) throw new Error("Chỉ mở hộp ngoài trận khi đội hình đã đồng bộ.");
+            const state = await this._captureRequest("/api/party/box");
+            if (!this.canAccessPokemonBox() || !this.applyBoxState(state)) {
+                throw new Error("Chưa thể đồng bộ Hộp Pokémon. Hãy tải lại danh sách.");
+            }
+            return this.boxSnapshot;
+        });
+    };
+
+    PokemonPartyService.prototype.transferPokemonBox = function (selection) {
+        return this._enqueuePartyTask(async () => {
+            const pending = this.getPendingBoxTransfer();
+            if (!this.canAccessPokemonBox() || (pending && selection)) {
+                return { success: false, message: pending
+                    ? "Hãy xác nhận lại lượt chuyển Pokémon đang chờ."
+                    : "Chỉ chuyển Pokémon ngoài trận khi đội hình đã đồng bộ." };
+            }
+            if (!pending && (!selection || !this.isReady || !this.isSynchronized || !this.boxSnapshot)) {
+                return { success: false, message: "Hãy tải lại danh sách hộp rồi chọn Pokémon." };
+            }
+            const payload = pending || {
+                operationId: this._newOperationId(),
+                expectedPartyRevision: this.revision,
+                expectedBoxRevision: this.boxSnapshot.revision,
+                direction: selection.direction,
+                instanceId: selection.instanceId
+            };
+            try {
+                const csrf = await this._captureRequest("/api/auth/csrf-token");
+                if (!this.canAccessPokemonBox()) {
+                    return { success: false, message: "Hãy mở lại Hộp Pokémon sau khi kết thúc trận." };
+                }
+                this.setPendingBoxTransfer(payload);
+                const result = await this._captureRequest("/api/party/box/transfer", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf.csrfToken },
+                    body: JSON.stringify(payload)
+                });
+                if (result.receipt?.operationId !== payload.operationId ||
+                    result.receipt.instanceId !== payload.instanceId || result.receipt.direction !== payload.direction ||
+                    !this.applyBoxState(result)) {
+                    return { success: false, message: "Chưa xác nhận được kết quả. Hãy bấm Xác nhận lại." };
+                }
+                this.setPendingBoxTransfer(null);
+                return { success: true, message: result.alreadyProcessed ? "Đã xác nhận lượt chuyển trước đó."
+                    : payload.direction === "deposit" ? "Đã gửi Pokémon vào hộp." : "Đã rút Pokémon về đội hình." };
+            } catch (error) {
+                const rejected = ["INVALID_BOX_TRANSFER", "BOX_OPERATION_CONFLICT", "BOX_PARTY_NOT_READY",
+                    "BOX_REVISION_CONFLICT", "BOX_MEMBER_NOT_FOUND", "BOX_MEMBER_CONFLICT", "BOX_FULL",
+                    "PARTY_FULL", "BOX_LAST_HEALTHY"];
+                if (rejected.includes(error.code)) {
+                    if (error.code === "BOX_REVISION_CONFLICT") this.applyBoxState(error.snapshot);
+                    this.setPendingBoxTransfer(null);
+                    return { success: false, message: error.message };
+                }
+                return { success: false, message: "Chưa xác nhận được lượt chuyển. Hãy thử lại hoặc đăng nhập lại." };
+            }
+        });
+    };
+
+    PokemonPartyService.prototype.getPendingPartyItem = function () {
+        if (this._pendingPartyItem !== undefined) return this._pendingPartyItem;
+        try {
+            // Keep the existing key so pending Ether and Elixir requests can still be retried.
+            const raw = global.sessionStorage?.getItem(this.storagePrefix + "pending_pp_restore");
+            const pending = raw ? JSON.parse(raw) : null;
+            this._pendingPartyItem = pending && typeof pending.operationId === "string" ? pending : null;
+        } catch {
+            this._pendingPartyItem = null;
+        }
+        return this._pendingPartyItem;
+    };
+
+    PokemonPartyService.prototype.setPendingPartyItem = function (payload) {
+        this._pendingPartyItem = payload;
+        const key = this.storagePrefix + "pending_pp_restore";
+        try {
+            if (payload) global.sessionStorage?.setItem(key, JSON.stringify(payload));
+            else global.sessionStorage?.removeItem(key);
+        } catch {
+            // The pending request remains available in memory while this page is open.
+        }
+    };
+
+    PokemonPartyService.prototype.usePartyItem = function (selection, inventory) {
+        return this._enqueuePartyTask(async () => {
+            if (!["NORMAL", "MENU"].includes(this.game?.state) || this._capturePending || this._pendingMutation ||
+                this.getPendingBoxTransfer() || this.getPendingEvolution()) {
+                return { success: false, message: "Chỉ dùng vật phẩm này ngoài trận khi đội hình đã sẵn sàng." };
+            }
+            const pending = this.getPendingPartyItem();
+            if (pending && selection) return { success: false, message: "Hãy xác nhận lượt dùng vật phẩm đang chờ trước." };
+            if (!pending && (!selection || !this.isReady || !this.isSynchronized)) {
+                return { success: false, message: "Đội hình chưa sẵn sàng để dùng vật phẩm." };
+            }
+            const itemId = (pending || selection).itemId;
+            const isRareCandy = itemId === "rare_candy";
+            const isExpCandy = itemId === "exp_candy";
+            const item = ItemCatalog?.getItem(itemId);
+            const isEvolutionStone = item?.effect?.type === "EVOLUTION_STONE";
+            const isGrowthCandy = isRareCandy || isExpCandy;
+            if (!pending && (isGrowthCandy || isEvolutionStone) && selection.expectedRevision !== this.revision) {
+                return { success: false, message: isEvolutionStone
+                    ? "Đội hình đã thay đổi. Hãy chọn lại Pokémon cần tiến hóa."
+                    : "Đội hình đã thay đổi. Hãy chọn lại Pokémon và chiêu." };
+            }
+            if (!pending && isEvolutionStone) {
+                const member = this.party.find((entry) => entry.instanceId === selection.instanceId);
+                if (!member || member.speciesId !== selection.fromSpeciesId ||
+                    !EvolutionRules.forStone(member.speciesId, itemId)) {
+                    return { success: false, message: `Pokémon này không thể tiến hóa bằng ${item.name}.` };
+                }
+            }
+            const payload = pending || {
+                operationId: this._newOperationId(),
+                expectedRevision: this.revision,
+                itemId,
+                instanceId: selection.instanceId,
+                ...(isGrowthCandy ? { moveChoices: selection.moveChoices } : {}),
+                ...(!isGrowthCandy && !isEvolutionStone ? { moveId: selection.moveId } : {})
+            };
+            const route = isEvolutionStone ? "evolve-with-stone" : isGrowthCandy ? itemId.replace("_", "-") : "restore-pp";
+            try {
+                const csrf = await this._captureRequest("/api/auth/csrf-token");
+                if (!["NORMAL", "MENU"].includes(this.game?.state) || this._capturePending) {
+                    return { success: false, message: "Hãy quay lại Túi đồ ngoài trận để dùng vật phẩm." };
+                }
+                this.setPendingPartyItem(payload);
+                const result = await this._captureRequest("/api/party/" + route, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf.csrfToken },
+                    body: JSON.stringify(payload)
+                });
+                const receipt = result.receipt;
+                let validEffect = Number.isSafeInteger(receipt?.restoredPp);
+                if (isRareCandy) {
+                    validEffect = Number.isSafeInteger(receipt?.previousLevel) && receipt.level === receipt.previousLevel + 1;
+                } else if (isExpCandy) {
+                    validEffect = Number.isSafeInteger(receipt?.expAmount) && receipt.expAmount > 0 &&
+                        Number.isSafeInteger(receipt.previousExp) && receipt.previousExp >= 0 &&
+                        Number.isSafeInteger(receipt.exp) && receipt.exp >= 0 &&
+                        Number.isSafeInteger(receipt.previousLevel) && Number.isSafeInteger(receipt.level) &&
+                        receipt.level >= receipt.previousLevel;
+                } else if (isEvolutionStone) {
+                    const rule = EvolutionRules.forStone(receipt?.fromSpeciesId, itemId);
+                    validEffect = Boolean(rule) && rule.toSpeciesId === receipt.speciesId &&
+                        receipt.operationId === payload.operationId && (!selection || receipt.fromSpeciesId === selection.fromSpeciesId);
+                }
+                if (!validEffect || receipt.itemId !== payload.itemId || receipt.instanceId !== payload.instanceId ||
+                    receipt.revision !== payload.expectedRevision + 1 || !Number.isSafeInteger(result.party?.revision) ||
+                    result.party.revision < Math.max(this.revision, receipt.revision) ||
+                    !this.applySnapshot(result.party, false) || !inventory.loadFromSnapshot(result.economy)) {
+                    return { success: false, message: "Chưa đồng bộ được kết quả. Hãy xác nhận lượt dùng vật phẩm trong Túi đồ." };
+                }
+                if (isEvolutionStone) {
+                    this.progressService?.markCaught?.(receipt.fromSpeciesId);
+                    this.progressService?.markCaught?.(receipt.speciesId);
+                }
+                this.setPendingPartyItem(null);
+                this.notifyChange();
+                inventory.notifyChange();
+                if (isRareCandy) {
+                    return { success: true, message: result.alreadyProcessed
+                        ? `Đã xác nhận lượt dùng Kẹo hiếm tăng lên cấp ${receipt.level}.`
+                        : `Đã dùng Kẹo hiếm. Pokémon lên cấp ${receipt.level}.` };
+                }
+                if (isExpCandy) {
+                    const message = result.alreadyProcessed ? "Đã xác nhận lượt dùng Kẹo EXP." : "Đã dùng Kẹo EXP.";
+                    const growth = receipt.level > receipt.previousLevel
+                        ? `Pokémon lên cấp ${receipt.level}.`
+                        : `Pokémon nhận ${receipt.expAmount} EXP.`;
+                    return { success: true, message: `${message} ${growth}` };
+                }
+                if (isEvolutionStone) {
+                    const target = this.speciesCatalog.find((species) => species.id === receipt.speciesId);
+                    return { success: true, message: result.alreadyProcessed
+                        ? `Đã xác nhận lượt dùng ${item.name}.`
+                        : target ? `Pokémon đã tiến hóa thành ${target.name}.` : "Pokémon đã tiến hóa thành công." };
+                }
+                return { success: true, message: result.alreadyProcessed
+                    ? `Đã xác nhận lượt hồi ${result.receipt.restoredPp} PP trước đó.`
+                    : `Đã hồi ${result.receipt.restoredPp} PP.` };
+            } catch (error) {
+                const messages = {
+                    PP_ALREADY_FULL: "Các chiêu đã đầy PP.",
+                    PP_MOVE_NOT_FOUND: "Không tìm thấy chiêu đã chọn.",
+                    PP_TARGET_NOT_FOUND: "Pokémon đã chọn không còn trong đội hình.",
+                    RARE_CANDY_TARGET_NOT_FOUND: "Pokémon đã chọn không còn trong đội hình.",
+                    RARE_CANDY_MAX_LEVEL: "Pokémon đã đạt cấp tối đa.",
+                    INVALID_RARE_CANDY_MOVES: "Lựa chọn học chiêu đã thay đổi. Hãy mở lại Kẹo hiếm để chọn lại.",
+                    INVALID_RARE_CANDY: "Yêu cầu dùng Kẹo hiếm không hợp lệ.",
+                    RARE_CANDY_NOT_READY: "Túi đồ hoặc đội hình chưa sẵn sàng.",
+                    RARE_CANDY_OPERATION_CONFLICT: "Lựa chọn khác với lượt dùng Kẹo hiếm trước đó. Hãy mở lại Túi đồ.",
+                    EXP_CANDY_TARGET_NOT_FOUND: "Pokémon đã chọn không còn trong đội hình.",
+                    EXP_CANDY_MAX_LEVEL: "Pokémon đã đạt cấp tối đa.",
+                    INVALID_EXP_CANDY_MOVES: "Lựa chọn học chiêu đã thay đổi. Hãy mở lại Kẹo EXP để chọn lại.",
+                    INVALID_EXP_CANDY: "Yêu cầu dùng Kẹo EXP không hợp lệ.",
+                    EXP_CANDY_NOT_READY: "Túi đồ hoặc đội hình chưa sẵn sàng.",
+                    EXP_CANDY_OPERATION_CONFLICT: "Lựa chọn khác với lượt dùng Kẹo EXP trước đó. Hãy mở lại Túi đồ.",
+                    INVALID_STONE_EVOLUTION: "Yêu cầu dùng đá tiến hóa không hợp lệ.",
+                    EVOLUTION_INELIGIBLE: "Pokémon này không phù hợp với viên đá đã chọn.",
+                    EVOLUTION_MEMBER_NOT_FOUND: "Pokémon đã chọn không còn trong đội hình.",
+                    EVOLUTION_NOT_READY: "Túi đồ hoặc đội hình chưa sẵn sàng.",
+                    EVOLUTION_OPERATION_CONFLICT: "Lựa chọn khác với lượt dùng đá trước đó. Hãy mở lại Túi đồ.",
+                    ITEM_NOT_OWNED: "Túi đồ đã hết vật phẩm này.",
+                    REVISION_CONFLICT: isEvolutionStone ? "Đội hình đã thay đổi. Hãy chọn lại Pokémon cần tiến hóa."
+                        : "Đội hình đã thay đổi. Hãy chọn lại Pokémon và chiêu."
+                };
+                if (messages[error.code] || ["INVALID_PP_RESTORE", "PP_RESTORE_NOT_READY", "PP_OPERATION_CONFLICT"].includes(error.code)) {
+                    if (error.code === "REVISION_CONFLICT") {
+                        if (error.snapshot?.revision >= this.revision) this.applySnapshot(error.snapshot, true);
+                        if (isEvolutionStone) await inventory.refreshCaptureEconomy(this.userId);
+                    }
+                    this.setPendingPartyItem(null);
+                    return { success: false, message: messages[error.code] || "Yêu cầu hồi PP không hợp lệ." };
+                }
+                return { success: false, message: "Chưa xác nhận được kết quả. Hãy thử lại trong Túi đồ hoặc đăng nhập lại." };
+            }
+        });
+    };
+
     PokemonPartyService.prototype.prepareCapturePayload = function (captureId, instance) {
         return this._enqueuePartyTask(() => {
-            if (!this.isReady || !this.isSynchronized || this._pendingMutation) {
-                throw captureError("PARTY_NOT_READY", "Hãy đồng bộ Party trước khi ném Poké Ball.");
+            if (!this.isReady || !this.isSynchronized || this._pendingMutation || this.getPendingPartyItem() ||
+                this.getPendingBoxTransfer() || this.getPendingEvolution()) {
+                throw captureError("PARTY_NOT_READY", "Hãy đồng bộ đội hình trước khi ném bóng Poké.");
             }
             if (typeof captureId !== "string" || !CAPTURE_ID.test(captureId) || !instance ||
                 !instance.speciesId || !instance.instanceId) {
                 throw captureError("INVALID_CAPTURE_ID", "Không xác định được lượt bắt Pokémon.");
             }
-            if (this.isPartyFull()) throw captureError("PARTY_FULL", "Party đã đầy.");
+            if (this.isPartyFull()) throw captureError("PARTY_FULL", "Đội hình đã đầy.");
             if (this.party.some((member) => member.instanceId === instance.instanceId)) {
-                throw captureError("DUPLICATE_INSTANCE_ID", "Pokémon này đã có trong Party.");
+                throw captureError("DUPLICATE_INSTANCE_ID", "Pokémon này đã có trong đội hình.");
             }
 
             const wasEmpty = this.party.length === 0;
@@ -261,7 +623,7 @@
         return this._enqueuePartyTask(async () => {
             const csrf = await this._captureRequest("/api/auth/csrf-token");
             if (typeof csrf.csrfToken !== "string" || !csrf.csrfToken) {
-                throw captureError("CSRF_TOKEN_INVALID", "Không lấy được CSRF token cho Party.");
+                throw captureError("CSRF_TOKEN_INVALID", "Không lấy được CSRF token cho đội hình.");
             }
             return this._captureRequest("/api/party/mutation", {
                 method: "POST",
@@ -297,7 +659,7 @@
                 const csrfBody = await csrfResponse.json();
                 const csrfToken = csrfBody && csrfBody.data && csrfBody.data.csrfToken;
                 if (!csrfResponse.ok || !csrfToken) {
-                    const error = new Error("Không lấy được CSRF token cho Party.");
+                    const error = new Error("Không lấy được CSRF token cho đội hình.");
                     error.status = csrfResponse.status;
                     throw error;
                 }
@@ -311,13 +673,13 @@
                     const snapshot = body.data;
                     if (!Number.isSafeInteger(snapshot.revision) || !Array.isArray(snapshot.pokemon) ||
                         !snapshot.migration || snapshot.migration.status !== "completed") {
-                        throw new Error("Party API trả snapshot không hợp lệ.");
+                        throw new Error("Máy chủ trả dữ liệu đội hình không hợp lệ.");
                     }
                     // Keep the exact operation payload until the authoritative response has
                     // been restored locally. If restoration fails after a server commit, the
                     // next retry must reuse the same operation ID instead of creating a new
                     // mutation against a stale revision.
-                    if (!this.applySnapshot(snapshot, true)) throw new Error("Không thể khôi phục snapshot Party từ server.");
+                    if (!this.applySnapshot(snapshot, true)) throw new Error("Không thể khôi phục trạng thái đội hình từ server.");
                     this._pendingMutation = null;
                     this._legacyMovesNeedSync = false;
                     this._legacySnapshotPokemon = null;
@@ -325,7 +687,9 @@
                     return { success: true, snapshot, alreadyProcessed: snapshot.alreadyProcessed === true };
                 }
 
-                const error = new Error(body && body.message ? body.message : "Party API từ chối cập nhật.");
+                const fallback = "Máy chủ từ chối cập nhật đội hình.";
+                const error = new Error(global.PokeVietnameseLabels?.errorMessage(body?.code, body?.message, fallback)
+                    || body?.message || fallback);
                 error.status = response.status;
                 error.code = body && body.code;
                 error.snapshot = body && body.data;
@@ -351,18 +715,21 @@
         }
         this.isSynchronized = false;
         console.error("[PokemonPartyService] Party mutation was not confirmed:", lastError);
-        return { success: false, reason: "PARTY_SYNC_FAILED", message: "Không thể xác nhận đồng bộ Party với máy chủ. Hãy thử lại trước khi tiếp tục." };
+        return { success: false, reason: "PARTY_SYNC_FAILED", message: "Không thể xác nhận đồng bộ đội hình với máy chủ. Hãy thử lại trước khi tiếp tục." };
     };
 
     PokemonPartyService.prototype._enqueueMutation = function (buildPayload, onSuccess) {
         const execute = async () => {
+            if (this.getPendingEvolution()) return { success: false, reason: "EVOLUTION_PENDING", message: "Hãy xác nhận lượt tiến hóa đang chờ trong Đội hình." };
+            if (this.getPendingBoxTransfer()) return { success: false, reason: "BOX_TRANSFER_PENDING", message: "Hãy xác nhận lượt chuyển Pokémon đang chờ trong hộp." };
+            if (this.getPendingPartyItem()) return { success: false, reason: "PARTY_ITEM_PENDING", message: "Hãy xác nhận lượt dùng vật phẩm đang chờ trong Túi đồ." };
             if (this._capturePending) return { success: false, reason: "CAPTURE_PENDING", message: "Đang xác minh kết quả bắt Pokémon." };
-            if (!this.isReady) return { success: false, reason: "PARTY_NOT_READY", message: "Party chưa được đồng bộ từ máy chủ." };
+            if (!this.isReady) return { success: false, reason: "PARTY_NOT_READY", message: "Đội hình chưa được đồng bộ từ máy chủ." };
             if (this._pendingMutation) {
                 const retryResult = await this._sendPendingMutation();
                 if (!retryResult.success) return retryResult;
             }
-            if (!this.isSynchronized) return { success: false, reason: "PARTY_SYNC_FAILED", message: "Party chưa được đồng bộ; thao tác đã bị khóa để bảo vệ dữ liệu." };
+            if (!this.isSynchronized) return { success: false, reason: "PARTY_SYNC_FAILED", message: "Đội hình chưa được đồng bộ; thao tác đã bị khóa để bảo vệ dữ liệu." };
             const payload = buildPayload();
             if (!payload) return { success: false, reason: "NO_CHANGE" };
             const serverState = this._serverSnapshot && {

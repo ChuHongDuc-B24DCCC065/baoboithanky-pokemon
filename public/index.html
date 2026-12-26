@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="vi">
 <head>
     <title>Poké-Engine</title>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link type="text/css" rel="stylesheet" href="css/style.game.css">
     <!-- Tạm thời ẩn các stylesheet của hệ thống Battle và Status Bar chưa triển khai để tránh cảnh báo MIME 404 trên Console -->
@@ -40,7 +41,7 @@
                 <div id="trainer-hud">
                     <div class="trainer-badge">
                         <span class="trainer-status-dot" aria-hidden="true"></span>
-                        <span id="trainer-name">Trainer</span>
+                        <span id="trainer-name">Huấn luyện viên</span>
                     </div>
                     <button id="btn-logout" type="button" title="Đăng xuất khỏi trò chơi">Thoát</button>
                 </div>
@@ -69,6 +70,7 @@
     <script type="text/javascript" src="js/engine/overworldPokemon.js"></script>
 
     <!-- Modern RPG HUD, Inventory, Equipment & Character Systems -->
+    <script type="text/javascript" src="js/engine/ui/vietnameseLabels.js"></script>
     <script type="text/javascript" src="js/engine/ui/itemCatalog.js"></script>
     <script type="text/javascript" src="js/engine/ui/itemEffectRegistry.js"></script>
     <script type="text/javascript" src="js/engine/ui/inventoryService.js"></script>
@@ -80,6 +82,7 @@
     <script type="text/javascript" src="js/engine/ui/equipmentUI.js"></script>
     <script type="text/javascript" src="js/engine/ui/characterUI.js"></script>
     <script type="text/javascript" src="js/engine/pokemon/pokemonInstance.js"></script>
+    <script type="text/javascript" src="js/engine/pokemon/evolutionRules.js"></script>
     <script type="text/javascript" src="js/engine/pokemon/pokemonPartyService.js"></script>
     <script type="text/javascript" src="js/engine/pokemon/captureRecoveryService.js"></script>
     <script type="text/javascript" src="js/engine/ui/pokedexProgressService.js"></script>
@@ -87,6 +90,7 @@
     <script type="text/javascript" src="js/engine/ui/pokedexUI.js"></script>
     <script type="text/javascript" src="js/engine/ui/starterSelectionUI.js"></script>
     <script type="text/javascript" src="js/engine/pokemon/typeEffectiveness.js"></script>
+    <script type="text/javascript" src="js/engine/pokemon/captureChance.js"></script>
     <script type="text/javascript" src="js/engine/ui/miniBattleUI.js"></script>
     <script type="text/javascript" src="js/engine/boot.js"></script>
 </body>

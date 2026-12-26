@@ -1,4 +1,5 @@
 const pokemonPartyService = require("../services/pokemonPartyService");
+const economyService = require("../services/economyService");
 
 function getSessionUid(req) {
     const uid = req.user && (req.user.uid || req.user.id);
@@ -73,4 +74,85 @@ async function migrate(req, res) {
     }
 }
 
-module.exports = { getSnapshot, getCaptureStatus, mutate, migrate };
+async function restorePp(req, res) {
+    return sendPartyItemResponse(req, res, economyService.restorePartyPp, "PP Restore", "Unable to confirm PP restoration.");
+}
+
+function useRareCandy(req, res) {
+    return sendPartyItemResponse(req, res, economyService.useRareCandy, "Rare Candy", "Chưa thể xác nhận lượt dùng Kẹo hiếm.");
+}
+
+function useExpCandy(req, res) {
+    return sendPartyItemResponse(req, res, economyService.useExpCandy, "EXP Candy", "Chưa thể xác nhận lượt dùng Kẹo EXP.");
+}
+
+function evolveWithStone(req, res) {
+    return sendPartyItemResponse(req, res, economyService.evolveWithStone, "Stone Evolution", "Chưa thể xác nhận lượt dùng đá tiến hóa.");
+}
+
+async function sendPartyItemResponse(req, res, operation, label, fallbackMessage) {
+    const uid = getSessionUid(req);
+    if (!uid) return res.status(401).json({ success: false, code: "UNAUTHORIZED" });
+    res.set("Cache-Control", "no-store");
+    try {
+        const data = await operation(uid, req.body);
+        return res.status(200).json({ success: true, data });
+    } catch (error) {
+        const status = error.statusCode || 500;
+        if (status >= 500) console.error(`[Party ${label} Error]:`, error.message);
+        return res.status(status).json({
+            success: false,
+            code: status < 500 ? error.code : "INTERNAL_ERROR",
+            message: status < 500 ? error.message : fallbackMessage,
+            ...(error.snapshot ? { data: error.snapshot } : {})
+        });
+    }
+}
+
+async function sendBoxResponse(req, res, operation) {
+    res.set("Cache-Control", "no-store");
+    const uid = getSessionUid(req);
+    if (!uid) return res.status(401).json({ success: false, code: "UNAUTHORIZED" });
+    try {
+        const data = await operation(uid);
+        return res.status(200).json({ success: true, data });
+    } catch (error) {
+        const status = error.statusCode || 500;
+        if (status >= 500) console.error("[Party Box Error]:", error.message);
+        return res.status(status).json({
+            success: false,
+            code: status < 500 ? error.code : "INTERNAL_ERROR",
+            message: status < 500 ? error.message : "Chưa thể xác nhận dữ liệu Hộp Pokémon.",
+            ...(error.snapshot ? { data: error.snapshot } : {})
+        });
+    }
+}
+
+function getBox(req, res) {
+    return sendBoxResponse(req, res, pokemonPartyService.getPokemonBox);
+}
+
+function transferBox(req, res) {
+    return sendBoxResponse(req, res, (uid) => pokemonPartyService.transferPokemonBox(uid, req.body));
+}
+
+async function evolve(req, res) {
+    res.set("Cache-Control", "no-store");
+    const uid = getSessionUid(req);
+    if (!uid) return res.status(401).json({ success: false, code: "UNAUTHORIZED" });
+    try {
+        const data = await pokemonPartyService.evolvePartyPokemon(uid, req.body);
+        return res.status(200).json({ success: true, data });
+    } catch (error) {
+        const status = error.statusCode || 500;
+        if (status >= 500) console.error("[Party Evolution Error]:", error.message);
+        return res.status(status).json({
+            success: false,
+            code: status < 500 ? error.code : "INTERNAL_ERROR",
+            message: status < 500 ? error.message : "Chưa thể xác nhận tiến hóa.",
+            ...(error.snapshot ? { data: error.snapshot } : {})
+        });
+    }
+}
+
+module.exports = { getSnapshot, getCaptureStatus, mutate, migrate, restorePp, useRareCandy, useExpCandy, getBox, transferBox, evolve, evolveWithStone };

@@ -4,6 +4,10 @@
 (function (global) {
     "use strict";
 
+    const Catalog = typeof module !== "undefined" && module.exports
+        ? require("../ui/itemCatalog")
+        : global.PokeItemCatalog;
+
     const PHASES = new Set([
         "consume_pending", "acquisition_pending", "refund_pending",
         "missed_pending_sync", "refunded_pending_sync", "acquired_pending_sync",
@@ -36,6 +40,7 @@
             if (!record || record.version !== 1 || record.uid !== uid || typeof record.captureId !== "string" ||
                 !/^[A-Za-z0-9_-]{8,100}$/.test(record.captureId) || key !== prefix + record.captureId ||
                 !PHASES.has(record.phase) || !["hit", "miss"].includes(record.outcome) ||
+                (record.ballId !== undefined && !Catalog.CAPTURE_BALL_IDS.includes(record.ballId)) ||
                 (record.outcome === "hit" && (!record.payload || record.payload.captureId !== record.captureId ||
                     !Array.isArray(record.payload.pokemon))) ||
                 (record.phase === "acquired_pending_sync" && !matchesReceipt(record, record.receipt))) {
@@ -148,19 +153,20 @@
             }
         }
 
-        start({ captureId, battleToken, pokemon, outcome }) {
+        start({ captureId, battleToken, pokemon, outcome, ballId = "poke_ball" }) {
             return this.withLock(async () => {
                 const existing = this.listPending().find(isBlocking);
                 if (existing) return this.result("pending", existing);
 
                 if (typeof captureId !== "string" || !/^[A-Za-z0-9_-]{8,100}$/.test(captureId) ||
-                    !["hit", "miss"].includes(outcome) || this.inventory.getItemQuantity("poke_ball") <= 0 ||
+                    !["hit", "miss"].includes(outcome) || !Catalog.CAPTURE_BALL_IDS.includes(ballId) ||
+                    this.inventory.getItemQuantity(ballId) <= 0 ||
                     this.party.isPartyFull()) {
-                    return { status: "unavailable", message: "Không đủ điều kiện bắt đầu lượt ném Poké Ball." };
+                    return { status: "unavailable", message: "Không đủ điều kiện bắt đầu lượt ném bóng." };
                 }
                 this.party.setCapturePending(true);
                 const record = {
-                    version: 1, uid: this.userId, captureId, battleToken, outcome,
+                    version: 1, uid: this.userId, captureId, battleToken, outcome, ballId,
                     createdAt: Date.now(), phase: "consume_pending"
                 };
                 try {
@@ -234,12 +240,19 @@
                 !["consumed", "acquired", "refunded"].includes(remote.status)) {
                 throw fail("INVALID_CAPTURE_STATUS", "Không thể xác nhận trạng thái lượt bắt từ máy chủ.");
             }
+            const remoteBallId = remote.ballId === undefined ? "poke_ball" : remote.ballId;
+            const recordedBallId = record.ballId === undefined ? "poke_ball" : record.ballId;
+            if (remoteBallId !== recordedBallId) {
+                throw fail("CAPTURE_BALL_MISMATCH", "Loại bóng trên máy chủ không khớp với lượt ném đã lưu.");
+            }
             return remote;
         }
 
         async consume(record, allowEmpty) {
             try {
-                await this.request(() => this.inventory.consumeCaptureBall(record.captureId, record.uid, { allowEmpty }));
+                await this.request(() => this.inventory.consumeCaptureBall(record.captureId, record.uid, {
+                    allowEmpty, ballId: record.ballId
+                }));
             } catch (error) {
                 if (!allowEmpty && error.status === 409 && error.code === "ITEM_NOT_OWNED" &&
                     error.retriedAfterAmbiguousFailure === false) {
@@ -278,7 +291,7 @@
 
         async refund(record) {
             try {
-                await this.request(() => this.inventory.refundCaptureBall(record.captureId, record.uid));
+                await this.request(() => this.inventory.refundCaptureBall(record.captureId, record.uid, record.ballId));
             } catch (error) {
                 if (error.code !== "CAPTURE_ALREADY_ACQUIRED") throw error;
                 const remote = await this.readStatus(record);

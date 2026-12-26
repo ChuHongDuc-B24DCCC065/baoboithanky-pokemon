@@ -45,7 +45,7 @@
             <div class="rpg-modal-header">
                 <div class="rpg-modal-title">
                     <span class="rpg-modal-title-icon">⚔️</span>
-                    <span>Trang Bị Nhân Vật (Equipment System)</span>
+                    <span>Trang bị nhân vật</span>
                 </div>
                 <button type="button" class="rpg-modal-close-btn" title="Đóng (ESC)">✕</button>
             </div>
@@ -139,22 +139,22 @@
         statsBox.className = "rpg-equip-stats-preview";
         statsBox.innerHTML = `
             <div style="font-weight: 700; color: #f6b93b; font-size: 11px; margin-bottom: 6px;">
-                Tổng Chỉ Số Từ Trang Bị (Equipment Stats)
+                Tổng chỉ số từ trang bị
             </div>
             <div class="rpg-stat-row">
-                <span>Phòng thủ (Defense):</span>
+                <span>Phòng thủ:</span>
                 <span class="rpg-stat-val-bonus">+${stats.defense}</span>
             </div>
             <div class="rpg-stat-row">
-                <span>Tốc độ (Speed bonus):</span>
+                <span>Tốc độ:</span>
                 <span class="rpg-stat-val-bonus">+${stats.speed}</span>
             </div>
             <div class="rpg-stat-row">
-                <span>HP mở rộng (Max HP):</span>
+                <span>Sinh lực tối đa:</span>
                 <span class="rpg-stat-val-bonus">+${stats.maxHp}</span>
             </div>
             <div class="rpg-stat-row">
-                <span>May mắn (Luck):</span>
+                <span>May mắn:</span>
                 <span class="rpg-stat-val-bonus">+${stats.luck}</span>
             </div>
             <div style="font-size: 9px; color: #94a3b8; margin-top: 4px; font-style: italic;">

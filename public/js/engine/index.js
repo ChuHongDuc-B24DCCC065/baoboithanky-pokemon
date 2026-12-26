@@ -802,7 +802,7 @@ Game.prototype.updateCaptureRecoveryNotice = function (result) {
     const endMessages = {
         acquired: "Đã đồng bộ Pokémon vừa bắt.",
         missed: "Lượt ném đã kết thúc. Pokémon thoát khỏi bóng.",
-        refunded: "Poké Ball đã được hoàn lại."
+        refunded: "Bóng đã được hoàn lại."
     };
     panel.hidden = this.state === "BATTLE" || (!hasPending && !endMessages[result?.status]);
     retry.hidden = !hasPending;

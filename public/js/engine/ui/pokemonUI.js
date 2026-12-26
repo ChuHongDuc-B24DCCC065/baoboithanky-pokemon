@@ -9,6 +9,10 @@
 (function (global) {
     "use strict";
 
+    const EvolutionRules = typeof module !== "undefined" && module.exports
+        ? require("../pokemon/evolutionRules")
+        : global.PokeEvolutionRules;
+
     const PokemonUI = function (game, modalManager) {
         this.game = game;
         this.modalManager = modalManager;
@@ -22,6 +26,9 @@
         });
         this.modalManager.registerModal("pokemon_status", {
             render: (onClose) => this.renderStatus(onClose)
+        });
+        this.modalManager.registerModal("pokemon_box", {
+            render: (onClose) => this.renderBox(onClose)
         });
         const partyService = this.game && this.game.pokemonPartyService;
         if (partyService && !this._partyChangeListener && typeof partyService.onChange === "function") {
@@ -80,7 +87,7 @@
                         <div style="flex: 1; min-width: 0;">
                             <div style="display: flex; justify-content: space-between; align-items: baseline;">
                                 <span style="font-weight: 700; color: #f6b93b; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${member.name || "Pokémon"}</span>
-                                <span style="font-size: 10px; color: #38d9a9; font-weight: bold; margin-left: 4px;">Lv.${member.level || 1}</span>
+                                <span style="font-size: 10px; color: #38d9a9; font-weight: bold; margin-left: 4px;">Cấp ${member.level || 1}</span>
                             </div>
                             <div style="font-size: 9px; color: #888; margin-top: 2px;">
                                 HP: <span style="color: ${hpColor}; font-weight: bold;">${member.currentHp}</span>/${member.maxHp}
@@ -111,7 +118,7 @@
 
         const infoNotice = party.length === 0
             ? `<strong style="color: #f6b93b;">Chưa có Pokémon:</strong><br>
-               Đội hình hiện đang trống. Hãy nói chuyện với <strong>Guide Leaf</strong> ở Làng Bình Minh (tọa độ x:3, y:1) để chọn Pokémon khởi đầu (Bulbasaur, Charmander hoặc Squirtle)!`
+               Đội hình hiện đang trống. Hãy nói chuyện với <strong>Người hướng dẫn Leaf</strong> ở Làng Bình Minh (tọa độ x:3, y:1) để chọn Pokémon khởi đầu (Bulbasaur, Charmander hoặc Squirtle)!`
             : activePokemon
                 ? `<strong style="color: #2ed573;">Đội hình đang hoạt động:</strong><br>
                    Bạn đang sở hữu ${party.length}/6 Pokémon. <strong>${activePokemon.name}</strong> đang xuất chiến; nhấn một Pokémon còn HP để đổi lựa chọn.`
@@ -122,12 +129,17 @@
             <div class="rpg-modal-header">
                 <div class="rpg-modal-title">
                     <span class="rpg-modal-title-icon">⚡</span>
-                    <span>Đội Hình Pokémon (Party — Tối Đa 6)</span>
+                    <span>Đội hình Pokémon (tối đa 6)</span>
                 </div>
                 <button type="button" class="rpg-pokedex-open-btn" title="Mở Pokédex">📖 Pokédex</button>
+                <button type="button" class="rpg-btn-primary" data-open-pokemon-box>Hộp Pokémon</button>
                 <button type="button" class="rpg-modal-close-btn" title="Đóng (ESC)">✕</button>
             </div>
             <div class="rpg-modal-body">
+                ${partyService?.getPendingEvolution?.() ? `
+                    <button type="button" class="rpg-btn-primary" data-retry-evolution ${this._evolutionBusy ? "disabled" : ""}>
+                        Xác nhận lại lượt tiến hóa
+                    </button>` : ""}
                 <div class="rpg-party-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
                     ${partySlotsHtml}
                 </div>
@@ -176,7 +188,7 @@
                 const index = Number(button.getAttribute("data-pokemon-release-index"));
                 const member = party[index];
                 if (!member || typeof window === "undefined" || typeof window.confirm !== "function") return;
-                const confirmed = window.confirm(`Bạn có chắc muốn thả ${member.name || "Pokémon"} khỏi Party không?`);
+                const confirmed = window.confirm(`Bạn có chắc muốn thả ${member.name || "Pokémon"} khỏi đội hình không?`);
                 if (!confirmed) return;
                 button.disabled = true;
                 const result = await partyService.releasePokemon(member.instanceId);
@@ -194,6 +206,155 @@
                     this.modalManager.openModal('pokedex');
                 }
             });
+        }
+        container.querySelector("[data-open-pokemon-box]").addEventListener("click", () => {
+            this.modalManager.openModal("pokemon_box");
+        });
+        container.querySelector("[data-retry-evolution]")?.addEventListener("click", () => this.submitEvolution(null));
+        return container;
+    };
+
+    PokemonUI.prototype.submitEvolution = async function (selection) {
+        const party = this.game?.pokemonPartyService;
+        if (this._evolutionBusy || !party) return;
+        this._evolutionBusy = true;
+        const refresh = () => {
+            const active = this.modalManager.activeModal;
+            if (active === "pokemon" || active === "pokemon_status") this.modalManager.showModalContent(active);
+        };
+        refresh();
+        try {
+            const result = await party.evolvePokemon(selection);
+            this.modalManager.showToast(result.message);
+        } catch {
+            this.modalManager.showToast("Chưa xác nhận được lượt tiến hóa. Hãy kiểm tra lại trong Đội hình.");
+        } finally {
+            this._evolutionBusy = false;
+            refresh();
+        }
+    };
+
+    PokemonUI.prototype.renderBox = function (onClose) {
+        const party = this.game?.pokemonPartyService;
+        const container = document.createElement("div");
+        container.className = "rpg-modal-container";
+        container.id = "rpg-pokemon-box-modal";
+        container.innerHTML = `
+            <div class="rpg-modal-header">
+                <span class="rpg-modal-title">Hộp Pokémon</span>
+                <button type="button" class="rpg-btn-primary" data-box-back>Đội hình</button>
+                <button type="button" class="rpg-modal-close-btn" title="Đóng (ESC)">✕</button>
+            </div>
+            <div class="rpg-modal-body">
+                <p data-box-status role="status"></p>
+                <button type="button" class="rpg-btn-primary" data-box-retry hidden>Xác nhận lại</button>
+                <button type="button" class="rpg-btn-primary" data-box-refresh>Tải lại danh sách</button>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px">
+                    <section><h3 data-box-party-title>Đội hình</h3><div data-box-party-list></div></section>
+                    <section><h3 data-box-storage-title>Trong hộp</h3><div data-box-storage-list></div></section>
+                </div>
+            </div>
+        `;
+
+        const status = container.querySelector("[data-box-status]");
+        const refresh = container.querySelector("[data-box-refresh]");
+        const retry = container.querySelector("[data-box-retry]");
+        const partyList = container.querySelector("[data-box-party-list]");
+        const storageList = container.querySelector("[data-box-storage-list]");
+        let busy = false;
+        let loaded = false;
+
+        const draw = () => {
+            const snapshot = party?.boxSnapshot;
+            const pending = party?.getPendingBoxTransfer();
+            const members = party?.getParty() || [];
+            const stored = snapshot?.pokemon || [];
+            const healthy = members.filter((pokemon) => pokemon.currentHp > 0).length;
+            const capacity = snapshot?.capacity || 30;
+            const locked = busy || !loaded || Boolean(pending) || !party?.canAccessPokemonBox();
+            retry.hidden = !pending;
+            retry.disabled = busy;
+            refresh.disabled = busy || !party;
+            container.querySelector("[data-box-party-title]").textContent = `Đội hình · ${members.length}/6`;
+            container.querySelector("[data-box-storage-title]").textContent = snapshot ? `Trong hộp · ${stored.length}/${capacity}` : "Trong hộp";
+
+            const renderEntries = (list, pokemon, direction) => {
+                list.replaceChildren();
+                if (!pokemon.length) {
+                    const empty = document.createElement("p");
+                    empty.textContent = direction === "deposit" || snapshot ? "Chưa có Pokémon." : "Chưa tải dữ liệu hộp.";
+                    list.appendChild(empty);
+                    return;
+                }
+                for (const member of pokemon) {
+                    const row = document.createElement("div");
+                    row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0";
+                    const name = document.createElement("span");
+                    const lead = direction === "deposit" && party.activePokemonId === member.instanceId ? " · Dẫn đầu" : "";
+                    name.textContent = `${member.name} · Cấp ${member.level} · HP ${member.currentHp}/${member.maxHp}${lead}`;
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "rpg-btn-primary";
+                    button.textContent = direction === "deposit" ? "Gửi" : "Rút";
+                    button.setAttribute("aria-label", `${button.textContent} ${member.name}`);
+                    const disabledReason = direction === "deposit"
+                        ? (stored.length >= capacity ? "Hộp đã đầy."
+                            : healthy <= (member.currentHp > 0 ? 1 : 0) ? "Cần giữ ít nhất một Pokémon còn HP trong đội hình." : "")
+                        : members.length >= 6 ? "Đội hình đã đầy." : "";
+                    button.disabled = locked || Boolean(disabledReason);
+                    if (disabledReason) button.title = disabledReason;
+                    button.addEventListener("click", () => submit({ instanceId: member.instanceId, direction }));
+                    row.append(name, button);
+                    list.appendChild(row);
+                }
+            };
+            renderEntries(partyList, members, "deposit");
+            renderEntries(storageList, stored, "withdraw");
+        };
+
+        const load = async () => {
+            if (busy || !party) return;
+            busy = true;
+            loaded = false;
+            status.textContent = "Đang tải Hộp Pokémon…";
+            draw();
+            try {
+                await party.loadPokemonBox();
+                loaded = true;
+                status.textContent = party.getPendingBoxTransfer() ? "Có một lượt chuyển đang chờ xác nhận." : "";
+            } catch (error) {
+                status.textContent = error.message || "Không thể tải hộp. Hãy thử lại.";
+            } finally {
+                busy = false;
+                draw();
+            }
+        };
+
+        const submit = async (selection) => {
+            if (busy || !party) return;
+            busy = true;
+            status.textContent = "Đang xác nhận lượt chuyển…";
+            draw();
+            try {
+                const result = await party.transferPokemonBox(selection);
+                if (result.success) loaded = true;
+                status.textContent = result.message;
+            } catch {
+                status.textContent = "Chưa xác nhận được lượt chuyển. Hãy kiểm tra lại.";
+            } finally {
+                busy = false;
+                draw();
+            }
+        };
+
+        container.querySelector(".rpg-modal-close-btn").addEventListener("click", onClose);
+        container.querySelector("[data-box-back]").addEventListener("click", () => this.modalManager.openModal("pokemon"));
+        refresh.addEventListener("click", load);
+        retry.addEventListener("click", () => submit(null));
+        if (party) load();
+        else {
+            status.textContent = "Đội hình chưa sẵn sàng.";
+            draw();
         }
         return container;
     };
@@ -215,7 +376,7 @@
         };
         const header = document.createElement("div");
         header.className = "rpg-modal-header";
-        const title = addText(header, "div", "rpg-modal-title", pokemon ? pokemon.name : "Pokémon không còn trong Party");
+        const title = addText(header, "div", "rpg-modal-title", pokemon ? pokemon.name : "Pokémon không còn trong đội hình");
         title.setAttribute("data-status-field", "name");
         const closeButton = addText(header, "button", "rpg-modal-close-btn", "✕");
         closeButton.type = "button";
@@ -228,7 +389,7 @@
         if (pokemon) {
             const summary = document.createElement("div");
             summary.style.cssText = "display: grid; gap: 8px; margin-bottom: 16px; color: #cbd5e1;";
-            const level = addText(summary, "div", "pokemon-status-level", "Level: " + (pokemon.level || 1));
+            const level = addText(summary, "div", "pokemon-status-level", "Cấp: " + (pokemon.level || 1));
             level.setAttribute("data-status-field", "level");
             const currentLevel = Number.isInteger(pokemon.level) && pokemon.level > 0 ? pokemon.level : 1;
             const currentExp = Number.isFinite(pokemon.exp) && pokemon.exp >= 0 ? pokemon.exp : 0;
@@ -262,17 +423,17 @@
             const baseStats = pokemon.baseStats || {};
             const statNames = [
                 ["hp", "HP", pokemon.maxHp, baseStats.hp],
-                ["attack", "Attack", stats.attack, baseStats.attack],
-                ["defense", "Defense", stats.defense, baseStats.defense],
-                ["specialAttack", "Sp. Atk", stats.specialAttack != null ? stats.specialAttack : stats.special, baseStats.specialAttack != null ? baseStats.specialAttack : baseStats.special],
-                ["specialDefense", "Sp. Def", stats.specialDefense != null ? stats.specialDefense : stats.special, baseStats.specialDefense != null ? baseStats.specialDefense : baseStats.special],
-                ["speed", "Speed", stats.speed, baseStats.speed]
+                ["attack", "Tấn công", stats.attack, baseStats.attack],
+                ["defense", "Phòng thủ", stats.defense, baseStats.defense],
+                ["specialAttack", "Tấn công đặc biệt", stats.specialAttack != null ? stats.specialAttack : stats.special, baseStats.specialAttack != null ? baseStats.specialAttack : baseStats.special],
+                ["specialDefense", "Phòng thủ đặc biệt", stats.specialDefense != null ? stats.specialDefense : stats.special, baseStats.specialDefense != null ? baseStats.specialDefense : baseStats.special],
+                ["speed", "Tốc độ", stats.speed, baseStats.speed]
             ];
-            const heading = addText(body, "h3", "pokemon-status-heading", "Chỉ số hiện tại / Base Stats");
+            const heading = addText(body, "h3", "pokemon-status-heading", "Chỉ số hiện tại / Chỉ số gốc");
             heading.style.cssText = "margin: 0 0 8px; color: #f6b93b; font-size: 13px;";
             const table = document.createElement("div");
             table.style.cssText = "display: grid; grid-template-columns: 1fr auto auto; gap: 8px 14px; padding: 10px; background: rgba(0,0,0,0.25); border-radius: 6px; color: #cbd5e1;";
-            addText(table, "strong", "", "Stat");
+            addText(table, "strong", "", "Chỉ số");
             addText(table, "strong", "", "Hiện tại");
             addText(table, "strong", "", "Gốc");
             statNames.forEach(([key, label, current, base]) => {
@@ -284,13 +445,32 @@
             });
             body.appendChild(table);
         } else {
-            addText(body, "p", "pokemon-status-empty", "Không tìm thấy Pokémon này trong Party.");
+            addText(body, "p", "pokemon-status-empty", "Không tìm thấy Pokémon này trong đội hình.");
         }
         container.appendChild(body);
 
         const footer = document.createElement("div");
         footer.className = "rpg-modal-footer";
-        const backButton = addText(footer, "button", "pokemon-status-back", "Quay lại Party");
+        const pending = partyService?.getPendingEvolution?.();
+        const rule = EvolutionRules.forSpecies(pokemon?.speciesId);
+        if (pending || (rule && !rule.requiredItemId && pokemon.level >= rule.minimumLevel)) {
+            const target = this.game?.speciesCatalog?.find((entry) => entry.id === rule?.toSpeciesId);
+            const selection = pending ? null : {
+                instanceId: pokemon.instanceId,
+                fromSpeciesId: pokemon.speciesId,
+                expectedRevision: partyService.revision
+            };
+            const button = addText(footer, "button", "rpg-btn-primary",
+                pending ? "Xác nhận lại lượt tiến hóa" : target ? `Tiến hóa thành ${target.name}` : "Chưa có dữ liệu dạng tiến hóa");
+            button.type = "button";
+            button.disabled = Boolean(this._evolutionBusy || (!pending && !target));
+            button.addEventListener("click", () => {
+                if (pending || (target && global.confirm(`Tiến hóa ${pokemon.name} thành ${target.name}?`))) {
+                    this.submitEvolution(selection);
+                }
+            });
+        }
+        const backButton = addText(footer, "button", "pokemon-status-back", "Quay lại đội hình");
         backButton.type = "button";
         backButton.style.cssText = "padding: 6px 10px; background: #282828; border: 1px solid #444; border-radius: 5px; color: #cbd5e1; cursor: pointer; font: inherit;";
         backButton.addEventListener("click", () => this.modalManager.openModal("pokemon"));

@@ -14,7 +14,7 @@
 
     const CATEGORY_NAMES = {
         [CATEGORIES.RECOVERY]: "Hồi phục",
-        [CATEGORIES.POKEBALL]: "Poké Ball",
+        [CATEGORIES.POKEBALL]: "Bóng bắt Pokémon",
         [CATEGORIES.KEY_ITEM]: "Vật phẩm chính",
         [CATEGORIES.OTHER]: "Khác"
     };
@@ -40,7 +40,7 @@
         // --- 1. RECOVERY ITEMS ---
         "potion_standard": {
             id: "potion_standard",
-            name: "Potion",
+            name: "Thuốc hồi máu",
             category: CATEGORIES.RECOVERY,
             icon: "🧪",
             sprite: "/res/items/medicine/potion.png",
@@ -56,7 +56,7 @@
         },
         "super_potion": {
             id: "super_potion",
-            name: "Super Potion",
+            name: "Thuốc hồi máu tăng cường",
             category: CATEGORIES.RECOVERY,
             icon: "💊",
             sprite: "/res/items/medicine/super-potion.png",
@@ -72,7 +72,7 @@
         },
         "antidote": {
             id: "antidote",
-            name: "Antidote",
+            name: "Thuốc giải độc",
             category: CATEGORIES.RECOVERY,
             icon: "💉",
             sprite: "/res/items/medicine/antidote.png",
@@ -90,38 +90,38 @@
         // --- 2. POKÉ BALLS ---
         "poke_ball": {
             id: "poke_ball",
-            name: "Poké Ball",
+            name: "Bóng Poké",
             category: CATEGORIES.POKEBALL,
             icon: "🔴",
             sprite: "/res/items/ball/poke.png",
             description: "Thiết bị hình cầu cơ bản để thu phục Pokémon hoang dã.",
             shop: { buyable: true, buyPrice: 300, sellable: true, sellPrice: 150 },
             isUsable: false, // Battle system not implemented yet, so unusable in field
-            unusableReason: "Chỉ có thể sử dụng khi tham gia trận đấu (Battle Scene).",
+            unusableReason: "Chỉ có thể sử dụng khi tham gia trận đấu.",
             isEquipment: false
         },
         "great_ball": {
             id: "great_ball",
-            name: "Great Ball",
+            name: "Bóng cao cấp",
             category: CATEGORIES.POKEBALL,
             icon: "🔵",
             sprite: "/res/items/ball/great.png",
-            description: "Bóng bắt bóng chất lượng cao với tỷ lệ bắt tốt hơn Poké Ball.",
+            description: "Bóng bắt Pokémon dùng trong trận đấu.",
             shop: { buyable: true, buyPrice: 300, sellable: true, sellPrice: 150 },
             isUsable: false,
-            unusableReason: "Chỉ có thể sử dụng khi tham gia trận đấu (Battle Scene).",
+            unusableReason: "Chỉ có thể sử dụng khi tham gia trận đấu.",
             isEquipment: false
         },
         "ultra_ball": {
             id: "ultra_ball",
-            name: "Ultra Ball",
+            name: "Bóng siêu cấp",
             category: CATEGORIES.POKEBALL,
             icon: "🟡",
             sprite: "/res/items/ball/ultra.png",
-            description: "Bóng bắt siêu cấp với tỷ lệ bắt cực kỳ ổn định.",
+            description: "Bóng bắt Pokémon dùng trong trận đấu.",
             shop: { buyable: true, buyPrice: 300, sellable: true, sellPrice: 150 },
             isUsable: false,
-            unusableReason: "Chỉ có thể sử dụng khi tham gia trận đấu (Battle Scene).",
+            unusableReason: "Chỉ có thể sử dụng khi tham gia trận đấu.",
             isEquipment: false
         },
 
@@ -154,7 +154,7 @@
         },
         "running_shoes": {
             id: "running_shoes",
-            name: "Giày chạy bộ (Running Shoes)",
+            name: "Giày chạy bộ",
             category: CATEGORIES.KEY_ITEM,
             icon: "👟",
             description: "Đôi giày thể thao đặc biệt giúp người chơi di chuyển linh hoạt trên mọi nẻo đường.",
@@ -186,11 +186,11 @@
         },
         "lucky_egg": {
             id: "lucky_egg",
-            name: "Lucky Egg",
+            name: "Trứng may mắn",
             category: CATEGORIES.OTHER,
             icon: "🥚",
             sprite: "/res/items/hold-item/lucky-egg.png",
-            description: "Trứng may mắn mang lại cảm giác bình an cho người nắm giữ.",
+            description: "Trang bị trước khi vào trận để tăng 5% tổng EXP Pokémon nhận khi thắng, trước khi chia cho các Pokémon đủ điều kiện.",
             shop: { buyable: true, buyPrice: 300, sellable: true, sellPrice: 150 },
             isUsable: false,
             isEquipment: true,
@@ -217,7 +217,7 @@
         },
         "repel": {
             id: "repel",
-            name: "Repel",
+            name: "Bình xua Pokémon",
             category: CATEGORIES.OTHER,
             icon: "🧴",
             sprite: "/res/items/other-item/repel.png",
@@ -235,7 +235,7 @@
         // --- 5. RECOVERY ITEMS (BỔ SUNG) ---
         "max_potion": {
             id: "max_potion",
-            name: "Max Potion",
+            name: "Thuốc hồi đầy máu",
             category: CATEGORIES.RECOVERY,
             icon: "🧪",
             sprite: "/res/items/medicine/max-potion.png",
@@ -251,7 +251,7 @@
         },
         "paralyze_heal": {
             id: "paralyze_heal",
-            name: "Paralyze Heal",
+            name: "Thuốc chữa tê liệt",
             category: CATEGORIES.RECOVERY,
             icon: "⚡",
             sprite: "/res/items/medicine/paralyze-heal.png",
@@ -268,7 +268,7 @@
         },
         "awakening": {
             id: "awakening",
-            name: "Awakening",
+            name: "Thuốc đánh thức",
             category: CATEGORIES.RECOVERY,
             icon: "🔔",
             sprite: "/res/items/medicine/awakening.png",
@@ -285,7 +285,7 @@
         },
         "burn_heal": {
             id: "burn_heal",
-            name: "Burn Heal",
+            name: "Thuốc chữa bỏng",
             category: CATEGORIES.RECOVERY,
             icon: "🔥",
             sprite: "/res/items/medicine/burn-heal.png",
@@ -302,7 +302,7 @@
         },
         "ice_heal": {
             id: "ice_heal",
-            name: "Ice Heal",
+            name: "Thuốc rã đông",
             category: CATEGORIES.RECOVERY,
             icon: "❄️",
             sprite: "/res/items/medicine/ice-heal.png",
@@ -319,7 +319,7 @@
         },
         "full_heal": {
             id: "full_heal",
-            name: "Full Heal",
+            name: "Thuốc giải trạng thái",
             category: CATEGORIES.RECOVERY,
             icon: "✨",
             sprite: "/res/items/medicine/full-heal.png",
@@ -336,7 +336,7 @@
         },
         "revive": {
             id: "revive",
-            name: "Revive",
+            name: "Thuốc hồi sinh",
             category: CATEGORIES.RECOVERY,
             icon: "💎",
             sprite: "/res/items/medicine/revive.png",
@@ -348,7 +348,7 @@
         },
         "max_revive": {
             id: "max_revive",
-            name: "Max Revive",
+            name: "Thuốc hồi sinh toàn phần",
             category: CATEGORIES.RECOVERY,
             icon: "🌟",
             sprite: "/res/items/medicine/max-revive.png",
@@ -360,33 +360,33 @@
         },
         "ether": {
             id: "ether",
-            name: "Ether",
+            name: "Thuốc hồi PP một chiêu",
             category: CATEGORIES.RECOVERY,
             icon: "🧪",
             sprite: "/res/items/medicine/ether.png",
             description: "Thuốc hồi phục 10 PP cho một kỹ năng của Pokémon.",
             shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
-            isUsable: false,
-            unusableReason: "Hệ thống kỹ năng và điểm PP (Power Points) chưa ra mắt.",
+            isUsable: true,
+            effect: { type: "RESTORE_PP", amount: 10, target: "move" },
             isEquipment: false
         },
         "elixir": {
             id: "elixir",
-            name: "Elixir",
+            name: "Thuốc hồi PP mọi chiêu",
             category: CATEGORIES.RECOVERY,
             icon: "⚗️",
             sprite: "/res/items/medicine/elixir.png",
             description: "Thuốc hồi phục 10 PP cho toàn bộ kỹ năng của Pokémon.",
             shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
-            isUsable: false,
-            unusableReason: "Hệ thống kỹ năng và điểm PP (Power Points) chưa ra mắt.",
+            isUsable: true,
+            effect: { type: "RESTORE_PP", amount: 10, target: "pokemon" },
             isEquipment: false
         },
 
         // --- 6. OTHER ITEMS & EVOLUTION STONES (BỔ SUNG) ---
         "escape_rope": {
             id: "escape_rope",
-            name: "Escape Rope",
+            name: "Dây thoát hiểm",
             category: CATEGORIES.OTHER,
             icon: "🪢",
             sprite: "/res/items/other-item/escape-rope.png",
@@ -398,74 +398,85 @@
         },
         "rare_candy": {
             id: "rare_candy",
-            name: "Rare Candy",
+            name: "Kẹo hiếm",
             category: CATEGORIES.OTHER,
             icon: "🍬",
             sprite: "/res/items/other-item/rare-candy.png",
             description: "Viên kẹo kỳ diệu tràn đầy năng lượng giúp Pokémon tăng ngay 1 cấp độ.",
             shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
-            isUsable: false,
-            unusableReason: "Kẹo tăng cấp đang chờ cơ chế thăng cấp trực tiếp.",
+            isUsable: true,
+            effect: { type: "RARE_CANDY" },
+            isEquipment: false
+        },
+        "exp_candy": {
+            id: "exp_candy",
+            name: "Kẹo EXP",
+            category: CATEGORIES.OTHER,
+            icon: "🍭",
+            description: "Cộng 200 EXP cho một Pokémon trong đội hình khi dùng ngoài trận.",
+            shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
+            isUsable: true,
+            effect: { type: "EXP_CANDY", amount: 200 },
             isEquipment: false
         },
         "fire_stone": {
             id: "fire_stone",
-            name: "Fire Stone",
+            name: "Đá Lửa",
             category: CATEGORIES.OTHER,
             icon: "🔥",
             sprite: "/res/items/other-item/fire-stone.png",
-            description: "Viên đá phát ra hơi ấm kỳ lạ, có thể kích hoạt sự tiến hóa của một số loài Pokémon.",
+            description: "Dùng ngoài trận để tiến hóa Vulpix, Growlithe hoặc Eevee.",
             shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
-            isUsable: false,
-            unusableReason: "Hệ thống tiến hóa Pokémon bằng đá nguyên tố chưa sẵn sàng.",
+            isUsable: true,
+            effect: { type: "EVOLUTION_STONE" },
             isEquipment: false
         },
         "water_stone": {
             id: "water_stone",
-            name: "Water Stone",
+            name: "Đá Nước",
             category: CATEGORIES.OTHER,
             icon: "💧",
             sprite: "/res/items/other-item/water-stone.png",
-            description: "Viên đá trong vắt như làn nước xanh, có thể kích hoạt sự tiến hóa của một số loài Pokémon.",
+            description: "Dùng ngoài trận để tiến hóa Poliwhirl, Shellder, Staryu hoặc Eevee.",
             shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
-            isUsable: false,
-            unusableReason: "Hệ thống tiến hóa Pokémon bằng đá nguyên tố chưa sẵn sàng.",
+            isUsable: true,
+            effect: { type: "EVOLUTION_STONE" },
             isEquipment: false
         },
         "thunder_stone": {
             id: "thunder_stone",
-            name: "Thunder Stone",
+            name: "Đá Sấm",
             category: CATEGORIES.OTHER,
             icon: "⚡",
             sprite: "/res/items/other-item/thunder-stone.png",
-            description: "Viên đá mang hình tia sét đặc trưng, có thể kích hoạt sự tiến hóa của một số loài Pokémon.",
+            description: "Dùng ngoài trận để tiến hóa Pikachu thành Raichu.",
             shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
-            isUsable: false,
-            unusableReason: "Hệ thống tiến hóa Pokémon bằng đá nguyên tố chưa sẵn sàng.",
+            isUsable: true,
+            effect: { type: "EVOLUTION_STONE" },
             isEquipment: false
         },
         "leaf_stone": {
             id: "leaf_stone",
-            name: "Leaf Stone",
+            name: "Đá Lá",
             category: CATEGORIES.OTHER,
             icon: "🍃",
             sprite: "/res/items/other-item/leaf-stone.png",
-            description: "Viên đá in hình chiếc lá cây cổ xưa, có thể kích hoạt sự tiến hóa của một số loài Pokémon.",
+            description: "Dùng ngoài trận để tiến hóa Gloom, Weepinbell hoặc Exeggcute.",
             shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
-            isUsable: false,
-            unusableReason: "Hệ thống tiến hóa Pokémon bằng đá nguyên tố chưa sẵn sàng.",
+            isUsable: true,
+            effect: { type: "EVOLUTION_STONE" },
             isEquipment: false
         },
         "moon_stone": {
             id: "moon_stone",
-            name: "Moon Stone",
+            name: "Đá Mặt Trăng",
             category: CATEGORIES.OTHER,
             icon: "🌙",
             sprite: "/res/items/other-item/moon-stone.png",
-            description: "Viên đá đen bóng như màn đêm huyền ảo, có thể kích hoạt sự tiến hóa của một số loài Pokémon.",
+            description: "Dùng ngoài trận để tiến hóa Nidorina, Nidorino, Clefairy hoặc Jigglypuff.",
             shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
-            isUsable: false,
-            unusableReason: "Hệ thống tiến hóa Pokémon bằng đá nguyên tố chưa sẵn sàng.",
+            isUsable: true,
+            effect: { type: "EVOLUTION_STONE" },
             isEquipment: false
         }
     };
@@ -485,6 +496,7 @@
     });
 
     const ItemCatalog = {
+        CAPTURE_BALL_IDS: Object.freeze(["poke_ball", "great_ball", "ultra_ball"]),
         CATEGORIES,
         CATEGORY_NAMES,
         EQUIPMENT_SLOTS,
