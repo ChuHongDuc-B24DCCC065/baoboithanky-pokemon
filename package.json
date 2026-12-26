@@ -4,7 +4,8 @@
   "description": "Poke-Engine Server",
   "main": "app.js",
   "scripts": {
-    "start": "node app.js"
+    "start": "node app.js",
+    "test:playwright": "firebase emulators:exec --project demo-poke-engine --only auth,firestore \"node server/tests/playwright/run.cjs\""
   },
   "author": "Ivopc <ivoopc@gmail.com>",
   "license": "MIT",
@@ -13,5 +14,8 @@
     "express": "^4.17.1",
     "firebase-admin": "^14.5.0",
     "socket.io": "^2.3.0"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
   }
 }

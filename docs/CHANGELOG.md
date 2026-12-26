@@ -1,5 +1,11 @@
 # Changelog
 
+## Chạy lại 18 ca Playwright bằng một lệnh
+
+- Chạy `npm ci` một lần trên checkout mới. Từ thư mục gốc, dùng `npm run test:playwright` để bật Auth, Firestore, server game và trình duyệt. Cần Firebase CLI, Java và Chrome hoặc Chromium. Xem .agents/skills/poke-engine-test/SKILL.md để chuẩn bị môi trường.
+- package.json và package-lock.json khai báo Playwright cho phát triển. server/tests/playwright/run.cjs xác minh Emulator demo và quản lý server, trình duyệt. flows.cjs chạy 18 ca tuần tự trong hai phiên và đối chiếu trạng thái game với Firestore. Các fixture đặt sẵn đội hình, vật phẩm, cấp quái hoang dã và vị trí trước trận đấu.
+- Đã chạy npm ci và npm run test:playwright trên checkout riêng, cả hai trả 0, PASS 18/18. Khi thử cấu hình trình duyệt không tồn tại, lệnh trả 1 và dừng Emulator. Bước tiếp theo khi có lỗi là xem tên ca và ảnh tạm được in trong log rồi chạy lại cả bộ sau khi sửa.
+
 ## Tự đồng bộ Túi đồ sau xung đột tiến hóa
 
 - Khi máy chủ báo xung đột revision trong lượt dùng đá tiến hóa, client cập nhật đội hình rồi đọc lại Túi đồ theo UID hiện tại, bỏ qua cache HTTP. Túi đồ cập nhật trong chính lượt xử lý xung đột.
