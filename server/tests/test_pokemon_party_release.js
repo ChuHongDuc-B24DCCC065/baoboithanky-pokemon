@@ -21,6 +21,7 @@ class FakeElement {
     getAttribute(name) { return this.attributes[name] || null; }
     setAttribute(name, value) { this.attributes[name] = String(value); }
     querySelector(selector) {
+        if (selector === "[data-open-pokemon-box]") return new FakeElement();
         if (selector.indexOf("rpg-modal-close-btn") >= 0 || selector.indexOf("rpg-pokedex-open-btn") >= 0) return new FakeElement();
         return null;
     }
@@ -47,6 +48,7 @@ const previousClearInterval = global.clearInterval;
 const previousDocument = global.document;
 const previousWindow = global.window;
 global.localStorage = {
+    removeItem(key) { storageValues.delete(key); },
     getItem(key) { return storageValues.has(key) ? storageValues.get(key) : null; },
     setItem(key, value) { storageValues.set(key, String(value)); }
 };
@@ -85,6 +87,7 @@ function makePartyServer(initialSnapshot) {
 
 function makeService(uid, count, state = "NORMAL") {
     const progress = new PokedexProgressService(uid);
+    progress._postEntries = async entries => ({ data: { entries } });
     const pokemon = [];
     for (let index = 0; index < count; index++) {
         const instance = new PokemonInstance(species[index], 5);

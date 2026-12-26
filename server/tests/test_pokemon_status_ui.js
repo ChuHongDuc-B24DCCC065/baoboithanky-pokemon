@@ -134,12 +134,12 @@ function run() {
 
         // Verify Battle Engine getBattleDamage uses specialAttack vs specialDefense for special moves
         const MiniBattleUI = require("../../public/js/engine/ui/miniBattleUI");
-        const attacker = { stats: { attack: 50, defense: 40, specialAttack: 120, specialDefense: 60 } };
+        const attacker = { level: 20, stats: { attack: 50, defense: 40, specialAttack: 120, specialDefense: 60 } };
         const defender = { stats: { attack: 40, defense: 100, specialAttack: 60, specialDefense: 50 } };
-        const physDmg = MiniBattleUI.prototype.getBattleDamage(attacker, defender, "physical");
-        const specDmg = MiniBattleUI.prototype.getBattleDamage(attacker, defender, "special");
-        assert.strictEqual(physDmg, Math.max(1, Math.floor((50 * 5) / 100)));
-        assert.strictEqual(specDmg, Math.max(1, Math.floor((120 * 5) / 50)));
+        const physDmg = MiniBattleUI.prototype.getBattleDamage(attacker, defender, { category: "physical", power: 25 }, 1, 1);
+        const specDmg = MiniBattleUI.prototype.getBattleDamage(attacker, defender, { category: "special", power: 25 }, 1, 1);
+        assert.strictEqual(physDmg, Math.max(1, Math.floor((50 * 5) / 100) + 2));
+        assert.strictEqual(specDmg, Math.max(1, Math.floor((120 * 5) / 50) + 2));
 
         console.log("Pokémon Status UI tests: 1 PASS, 0 FAIL");
     } finally {

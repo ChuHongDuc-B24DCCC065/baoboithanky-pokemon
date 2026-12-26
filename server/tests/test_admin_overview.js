@@ -49,17 +49,17 @@ async function itAsync(desc, fn) {
 
   // Mock Firestore data
   const mockUsers = [
-    { uid: 'u1', username: 'alice', character: 'red', isActive: true, createdAt: new Date('2026-11-20T01:00:00Z') },
-    { uid: 'u2', username: 'bob', character: 'blue', isActive: false, createdAt: new Date('2026-11-19T02:00:00Z') },
-    { uid: 'u3', username: 'carol', character: 'yellow', isActive: true, createdAt: new Date('2026-11-18T03:00:00Z') },
-    { uid: 'u4', username: 'dave', character: 'green', isActive: true, createdAt: new Date('2026-11-17T04:00:00Z') },
-    { uid: 'u5', username: 'eve', character: 'purple', isActive: false, createdAt: new Date('2026-11-16T05:00:00Z') },
-    { uid: 'u6', username: 'frank', character: 'red', isActive: true, createdAt: new Date('2026-11-15T06:00:00Z') }
+    { uid: 'u1', username: 'alice', character: 'red', isActive: true, createdAt: new Date(Date.now() - 0 * 86400000) },
+    { uid: 'u2', username: 'bob', character: 'blue', isActive: false, createdAt: new Date(Date.now() - 1 * 86400000) },
+    { uid: 'u3', username: 'carol', character: 'yellow', isActive: true, createdAt: new Date(Date.now() - 2 * 86400000) },
+    { uid: 'u4', username: 'dave', character: 'green', isActive: true, createdAt: new Date(Date.now() - 3 * 86400000) },
+    { uid: 'u5', username: 'eve', character: 'purple', isActive: false, createdAt: new Date(Date.now() - 4 * 86400000) },
+    { uid: 'u6', username: 'frank', character: 'red', isActive: true, createdAt: new Date(Date.now() - 5 * 86400000) }
   ];
 
   // Stub Firestore methods used by getOverviewDashboard
-  function createMockCollection(data) {
-  const state = { filters: [], order: null, limitNum: null };
+  function createMockCollection(data, filters = []) {
+  const state = { filters, order: null, limitNum: null };
   const applyFilters = (arr) => {
     return arr.filter(doc => {
       return state.filters.every(f => {
@@ -76,8 +76,7 @@ async function itAsync(desc, fn) {
   };
   const collection = {
     where: (field, op, value) => {
-      state.filters.push({ field, op, value });
-      return collection;
+      return createMockCollection(data, [...filters, { field, op, value }]);
     },
     orderBy: (field, dir) => {
       state.order = { field, dir };
@@ -116,28 +115,12 @@ async function itAsync(desc, fn) {
   return collection;
 }
 
-const mockCollection = createMockCollection(mockUsers);
-
-  const mockDb = { collection: () => mockCollection };
-
-  // Stub firebaseConfig.getFirestore
-  firebaseConfig.getFirestore = () => mockDb;
-
-    where: () => mockCollection,
-    orderBy: () => mockCollection,
-    limit: () => mockCollection,
-    get: async () => {
-      // return an object mimicking Firestore QuerySnapshot
-      return {
-        size: mockUsers.length,
-        docs: mockUsers.map(u => ({ id: u.uid, data: () => u })),
-        forEach(cb) { mockUsers.forEach(u => cb({ id: u.uid, data: () => u })); }
-      };
-    },
-    count: () => ({ get: async () => ({ data: () => ({ count: mockUsers.length }) }) })
+  const mockDb = {
+    collection: () => ({
+      ...createMockCollection(mockUsers),
+      doc: uid => ({ get: async () => ({ exists: true, data: () => ({ uid, isActive: true }) }) })
+    })
   };
-  const mockDb = { collection: () => mockCollection };
-
   // Stub firebaseConfig.getFirestore
   firebaseConfig.getFirestore = () => mockDb;
 
@@ -189,9 +172,9 @@ const mockCollection = createMockCollection(mockUsers);
     });
     const { statusCode, jsonBody } = getResponse();
     assert.strictEqual(statusCode, 200);
-    assert.ok(jsonBody.stats);
-    assert.ok(jsonBody.registrationChart);
-    assert.ok(jsonBody.recentPlayers);
+    assert.ok(jsonBody.data.stats);
+    assert.ok(jsonBody.data.registrationChart);
+    assert.ok(jsonBody.data.recentPlayers);
   });
 
   console.log('=== ALL ADMIN OVERVIEW TESTS PASSED ===');
