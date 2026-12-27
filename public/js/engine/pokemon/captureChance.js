@@ -20,6 +20,7 @@
         if (!ballFactor || !Number.isFinite(pokemon?.currentHp) || pokemon.currentHp <= 0 ||
             !Number.isFinite(pokemon.maxHp) || pokemon.maxHp <= 0) return null;
 
+        if(pokemon.shared?.tier>=2)return pokemon.shared.rates[Array.from(ballFactors.keys()).indexOf(ballId)]/10000;
         const hpRatio = Math.min(1, pokemon.currentHp / pokemon.maxHp);
         const baseChance = 0.15 + (1 - hpRatio) * 0.70;
         const speciesFactor = speciesFactors.get(pokemon.speciesId) ?? 1;

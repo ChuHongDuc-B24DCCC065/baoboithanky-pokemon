@@ -1,5 +1,23 @@
 # Kiến trúc kỹ thuật Poké-Engine
 
+### Pokémon hoang dã dùng chung
+
+Khi chạy app.js với FIREBASE_ENV=emulator, mặc định bật WILD_SHARED=1. WILD_SHARED=0 giữ luồng cũ dùng wildPokemon.json để đối chiếu. Ngoài Emulator, tính năng mới chỉ bật khi cấu hình rõ WILD_SHARED=1. Chỉ chạy một tiến trình điều phối cho mỗi cơ sở dữ liệu.
+
+- public/res/pokemon/wildShared.json chứa 16 map và 79 mã loài dạng gốc. Mỗi mã trỏ đến chỉ số trong tiers. Mỗi hàng lần lượt ghi xác suất xuất hiện tính theo phần vạn, số giây mở suất, số người và ngưỡng bắt bằng Poké Ball, Great Ball, Ultra Ball nếu áp dụng. Hàng 0 lấp chỗ trống bằng các loài thường đồng trọng số. Nhóm 1 dùng 5%. Nhóm 2–4 luôn Lv.1 và có 5 lần ném riêng mỗi người.
+- server/services/wildSpawnService.js tính trước ô đặt hợp lệ và làm mới mỗi 30 giây kể cả khi map trống. server/socket/wildSync.js gửi ảnh trạng thái qua wild:sync và thay đổi theo phiên bản qua wild:delta trên phòng map hiện có. Khi phiên bản bị nhảy, client tải lại trạng thái. Không truyền danh sách UID.
+- wildEncounterService.js xếp yêu cầu theo mã cá thể, kiểm tra vị trí máy chủ và giữ suất theo UID. Nhiều người đứng cùng ô. Một người thất bại không trả lại suất. Hết thời hạn chỉ dừng cấp mới. Trận đã nhận tiếp tục cho tới khi có người bắt hoặc hết người tham gia.
+- POST /api/party/wild/throw kiểm tra phiên, CSRF và X-Expected-Uid. wildCaptureService.js xác nhận chủ, bóng, đội hình, Pokédex và tiến độ bắt trong giao dịch Firestore. Gửi lại cùng captureId trả biên nhận cũ. Mọi nhóm đều lưu kết quả giao dịch. Chiến đấu thường vẫn do trình duyệt mô phỏng, bao gồm báo HP khi ném bóng. Đây chưa phải cơ chế xác minh toàn bộ trận trên server.
+- wildRecoveryService.js lưu 11 loài đặc biệt tại wildEncounters/{spawnId} và participants/{uid}. Mất kết nối có 300 giây để trở lại khi cá thể chưa có chủ. Sau sự cố tiến trình, dùng mốc gần nhất giữa checkpoint và wildRuntime/clock, sai số theo nhịp ghi 10 giây. Không xét bù trong lúc tắt server. Cá thể thường và hiếm tạo lại từ RAM.
+
+Khi quay lại bản cũ, ngừng nhận trận mới, đợi kết thúc hoặc đối soát các giao dịch, sau đó khởi động với WILD_SHARED=0 và tải lại client. Giữ dữ liệu Firestore và biên nhận để không mất Pokémon đã nhận.
+
+### HUD và hộp thoại trong game
+
+`boot.js` tính `--map-fit` theo vùng trống giữa các thanh HUD. Khi đổi breakpoint trong `rpg-theme.css`, cập nhật điều kiện tương ứng trong `applyGameScale`. Tỷ lệ thủ công chỉ là giới hạn trên để bản đồ không lấn vào menu.
+
+`await window.gameDialog(message, title, action, danger)` trả về true khi người chơi bấm nút xác nhận. Hủy và Esc trả về false. Bỏ qua action để hiện thông báo một nút. Nội dung động dùng textContent.
+
 ### Khôi phục vị trí và di chuyển theo ô
 
 Login, kiểm tra phiên và Socket.IO dùng chung `worldRegistryService.normalizeSavedPosition`. Server giữ lớp collision và ô NPC chặn trong bộ nhớ theo map. Khởi động lại server sau khi đổi tài nguyên. Nếu ô lưu cũ bị chặn, server tìm ô đất gần nhất theo chiều rộng, loại cổng ra khỏi các ô thay thế. Bộ kiểm tra bản đồ xác nhận các ô đi được nối với spawn mặc định. Tọa độ ngoài biên dùng spawn của map, map lạ dùng điểm đầu thế giới. Việc đọc không ghi đè bản lưu.

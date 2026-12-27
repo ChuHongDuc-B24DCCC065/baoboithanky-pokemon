@@ -28,6 +28,10 @@
         // Khởi tạo bản đồ trước nhật ký vì khi đồng bộ nhiệm vụ, nhật ký cần vẽ lại dấu mục tiêu và khu vực khóa.
         this.game.atlas = new WorldAtlas(this.game);
         this.game.quests = new window.QuestJournal(this.game);
+        const sidebar = document.createElement("aside");
+        sidebar.className = "rpg-sidebar";
+        sidebar.append(this.$root.querySelector("#rpg-status-panel"), this.game.atlas.root, this.game.quests.tracker);
+        this.$root.append(sidebar);
         this.registerSettingsModal();
     };
 
@@ -90,12 +94,12 @@
         panel.id = "rpg-status-panel";
 
         panel.innerHTML = `
-            <div class="rpg-avatar-box" title="Nhân vật: ${characterSkin}">
-                <span>🧢</span>
+            <div class="rpg-avatar-box">
+                <span aria-hidden="true"></span>
             </div>
             <div class="rpg-status-info">
                 <div class="rpg-status-header">
-                    <span class="rpg-player-name" id="rpg-status-username">${username}</span>
+                    <span class="rpg-player-name" id="rpg-status-username"></span>
                     <span class="rpg-player-level" id="rpg-player-level">Cấp ${characterLevel}</span>
                 </div>
                 <div class="rpg-bar-container">
@@ -119,6 +123,11 @@
             </div>
         `;
 
+        const avatar = panel.querySelector(".rpg-avatar-box");
+        avatar.title = "Nhân vật: " + characterSkin;
+        avatar.querySelector("span").className = characterSkin + " " + characterSkin + "_down";
+        const name = panel.querySelector("#rpg-status-username");
+        name.textContent = name.title = username;
         // Click on status panel opens Character Profile
         panel.addEventListener("click", () => {
             this.modalManager.openModal("character");
@@ -199,6 +208,10 @@
             toolbar.appendChild(btn);
         });
 
+        const logout = document.getElementById("btn-logout");
+        logout.classList.add("rpg-toolbar-btn");
+        logout.innerHTML = '<span class="btn-icon" aria-hidden="true"></span><span class="btn-label">Thoát</span>';
+        toolbar.append(logout);
         this.$root.appendChild(toolbar);
     };
 
@@ -283,7 +296,7 @@
                 const container = document.createElement("div");
                 container.className = "rpg-modal-container";
 
-                const currentScale = getComputedStyle(document.documentElement).getPropertyValue("--game-scale").trim() || "2";
+                const currentScale = document.documentElement.dataset.zoom || "auto";
 
                 container.innerHTML = `
                     <div class="rpg-modal-header">
@@ -354,17 +367,15 @@
                 if (scaleSelect) {
                     scaleSelect.addEventListener("change", (e) => {
                         const val = e.target.value;
+                        const root = document.documentElement;
+                        root.dataset.zoom = val;
                         if (val === "auto") {
                             // Re-trigger viewport manager
-                            const BASE_WIDTH = 272;
-                            const BASE_HEIGHT = 240;
-                            const rawScale = Math.min(window.innerWidth / BASE_WIDTH, window.innerHeight / BASE_HEIGHT);
-                            const finalScale = rawScale >= 1 ? Math.floor(rawScale) : Math.max(0.2, rawScale);
-                            document.documentElement.style.setProperty("--game-scale", finalScale);
-                            this.modalManager.showToast(`Đã chuyển tỷ lệ: Tự động (${finalScale}x)`);
+                            root.style.setProperty("--game-scale", root.style.getPropertyValue("--map-fit"));
+                            this.modalManager.showToast("Đã chuyển tỷ lệ về tự động");
                         } else {
                             document.documentElement.style.setProperty("--game-scale", val);
-                            this.modalManager.showToast(`Đã đặt tỷ lệ màn hình: ${val}x`);
+                            this.modalManager.showToast(`Tỷ lệ tối đa: ${val}x`);
                         }
                     });
                 }

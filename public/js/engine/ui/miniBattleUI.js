@@ -706,6 +706,15 @@
         })).filter(({ count }) => count > 0);
     };
 
+    MiniBattleUI.prototype.throwLabel = function (count) {
+        const balls=this.getCaptureBalls();
+        if(this.wildPokemon?.shared && balls.length===1){
+            const rate=getCaptureChance(this.wildPokemon,balls[0].id);
+            if(rate!==null)return 'Ném ('+count+') · '+(rate*100).toLocaleString('vi-VN',{maximumFractionDigits:2})+'%';
+        }
+        return '🔴 Ném bóng ('+count+')';
+    };
+
     MiniBattleUI.prototype.chooseCaptureBall = function () {
         if (!this.canTakeBattleTurn() || this.partyService?.isPartyFull()) return;
         const balls = this.getCaptureBalls();
@@ -746,6 +755,7 @@
         const battleId = this._activeBattleId;
         const battleToken = this._activeBattleToken;
         const captureId = battleToken + "_capture_" + (++this._captureSequence);
+        if(target.shared)return global.WildBattle.submit(this,ballId);
         const outcome = Math.random() < chance ? "hit" : "miss";
         const result = await this.captureRecovery.start({ captureId, battleToken, pokemon: target, outcome, ballId });
         this.showCaptureResult(result, battleId, battleToken, captureId);
@@ -907,6 +917,7 @@
      * Sync disabled/enabled state of battle action buttons without re-rendering (preserves battle log)
      */
     MiniBattleUI.prototype.syncActionButtons = function () {
+        if(this.wildPokemon?.shared)global.WildBattle.checkpoint(this);
         if (typeof document === "undefined") return;
         const rootEl = this.containerEl || document;
         if (!rootEl || typeof rootEl.querySelector !== "function") return;
@@ -934,7 +945,7 @@
 
         const throwBtn = rootEl.querySelector("#rpg-btn-throw-ball");
         if (throwBtn) {
-            throwBtn.textContent = `🔴 Ném bóng (${ballCount})`;
+            throwBtn.textContent = this.throwLabel(ballCount);
             throwBtn.disabled = disabled || ballCount <= 0 || isPartyFull;
             throwBtn.style.opacity = throwBtn.disabled ? "0.5" : "1";
         }
@@ -1238,6 +1249,7 @@
     };
 
     MiniBattleUI.prototype.render = function () {
+        if(this.wildPokemon?.shared)global.WildBattle.checkpoint(this);
         if (!this.containerEl || !this.wildPokemon) return;
 
         const wild = this.wildPokemon;
@@ -1578,7 +1590,7 @@
                         <img class="rpg-battle-sprite" src="${wild.sprite}" alt="${wild.name}">
                         <div class="rpg-battle-info">
                             <div style="display: flex; justify-content: space-between;">
-                                <span class="rpg-battle-name">${wild.name}</span>
+                                <span class="rpg-battle-name">${wild.name}${wild.shared?.tier>=2&&!wild.shared.caught?' · '+(5-wild.shared.throws)+'/5 lượt':''}</span>
                                 <span style="color: #38d9a9; font-size: 11px;">Cấp ${wild.level}</span>
                             </div>
                             <div style="font-size: 10px; color: #aaa; margin-top: 2px;">
@@ -1624,7 +1636,7 @@
                         🎒 Túi đồ ${totalBattleItemCount > 0 ? `(${totalBattleItemCount})` : ""}
                     </button>
                     <button type="button" id="rpg-btn-throw-ball" class="rpg-battle-btn" ${ballCount <= 0 || isPartyFull || this.isProcessing ? "disabled" : ""}>
-                        🔴 Ném bóng (${ballCount})
+                        ${this.throwLabel(ballCount)}
                     </button>
                     <button type="button" id="rpg-btn-run" class="rpg-battle-btn" ${this.isProcessing ? "disabled" : ""}>
                         🏃 Bỏ chạy

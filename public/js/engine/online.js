@@ -1,4 +1,21 @@
 Game.prototype.socketListener = function () {
+    this.socket.on("disconnect",()=>{this.wildJoining=false;});
+    this.socket.on("wild:ended",id=>{
+        if(this.miniBattleUI?.wildPokemon?.overworldSpawnInstanceId!==id)return;
+        this.miniBattleUI.endBattle("CANCELLED");
+        this.modalManager?.showToast("Pokémon đã có người bắt được.");
+    });
+    this.socket.on("wild:delta", packet=>this.applyWildPacket?.(packet));
+    this.socket.on("connect", ()=>this.syncWild?.());
+    this.socket.on("wild:position", p=>{
+        if(p.mapId!==this.savedData.map || !this.player) return;
+        const actor=this.player;
+        actor.motion=null;
+        actor.walkInProgress=false;
+        Object.assign(actor.position,{x:p.x,y:p.y,facing:p.facing});
+        actor.$el.style.left=p.x*this.tileSize+"px";
+        actor.$el.style.top=p.y*this.tileSize+"px";
+    });
     this.socket.on(
         Game.EVENTS.PLAYER_MOVE,
         data => this.dispatchOnlinePlayer(data)

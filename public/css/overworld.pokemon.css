@@ -19,3 +19,16 @@
     image-rendering: pixelated;
     image-rendering: crisp-edges;
 }
+.wild-info {
+    white-space:pre-line;
+    padding:6px;
+    font:600 12px/1.45 "Segoe UI",sans-serif;
+    background:#102337;
+    color:#ffdb80;
+    border:2px solid #59dfca;
+    border-radius:5px;
+    overflow-wrap:anywhere;
+}
+@media(max-width:759px) and (max-aspect-ratio:3/2), (max-width:499px){
+    .rpg-sidebar:has(.wild-info) .world-mini {display:none}
+}

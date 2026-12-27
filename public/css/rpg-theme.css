@@ -1,0 +1,292 @@
+/* Bảng màu chung. Giữ chữ có dấu ở cỡ đọc được, chỉ dùng nét pixel cho hình và viền. */
+:root {
+    --ink: #080f20;
+    --night: #102035;
+    --panel: #182e46;
+    --tile: #213d57;
+    --edge: #466780;
+    --paper: #f1f6ff;
+    --mist: #bfd1e1;
+    --mint: #70ecc9;
+    --gold: #ffcf79;
+    --rose: #ffb0a4;
+    --type: "Segoe UI", Tahoma, Arial, sans-serif;
+    --frame: 0 0 0 2px var(--ink), 0 5px 0 1px #070e1d99, inset 0 2px #ffffff0d;
+    --rail: clamp(124px,16vw,200px);
+}
+body { background:var(--ink) radial-gradient(#ffffff0a 1px,transparent 1px) 0 0 / 20px 20px; }
+#game {
+    background: radial-gradient(ellipse at 50% 45%, #24465d77, #0a1426b8 85%);
+}
+#level {
+    transform:scale(min(var(--map-fit,2),var(--game-scale,2)));
+    box-shadow:0 0 0 1px var(--ink),0 0 0 2px var(--mint),0 0 0 5px #25465a,0 0 0 6px var(--ink);
+}
+#modern-hud-root, body #rpg-battle-container, #game-dialog {
+    --rpg-text-gold: var(--gold);
+    --rpg-border-cyan: var(--mint);
+    --rpg-text-cyan: var(--mint);
+    --rpg-text-primary: var(--paper);
+    --rpg-text-secondary: var(--mist);
+    --rpg-text-muted: var(--mist);
+    --rpg-bg-card: var(--tile);
+    --rpg-bg-secondary: var(--panel);
+    --rpg-border-subtle: var(--edge);
+    color:var(--paper);
+    font: 14px/1.4 var(--type);
+    font-variant-numeric:tabular-nums;
+    text-shadow:none;
+}
+#game button, #game-dialog button, #rpg-battle-container button {
+    font-family:var(--type);
+    cursor:pointer;
+    overflow-wrap:anywhere;
+    white-space:normal;
+}
+#game button:disabled, #rpg-battle-container button:disabled {cursor:not-allowed}
+body :is(button,summary,input,select):focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+#trainer-hud:not(:has(> :not([hidden]))) {display:none}
+
+/* Vùng chơi luôn ở giữa. Hai cột độc lập không nằm trong phần tử bị phóng to. */
+.rpg-sidebar, #rpg-bottom-toolbar {
+    position:absolute;
+    inset:50% auto auto 14px;
+    transform:translateY(-50%);
+    width:var(--rail);
+    max-height:calc(100% - 24px);
+    display:grid;
+    gap:14px;
+    box-sizing:border-box;
+    pointer-events:auto;
+    overflow:auto;
+    scrollbar-width:thin;
+}
+.rpg-sidebar {padding:4px 3px 7px; grid-auto-rows:max-content}
+#rpg-status-panel, .rpg-sidebar .world-mini, #rpg-bottom-toolbar,
+#modern-hud-root .rpg-modal-container, #game-dialog, #rpg-battle-container .rpg-battle-panel {
+    box-sizing:border-box;
+    background:var(--panel);
+    border:1px solid var(--edge);
+    border-top:3px solid var(--mint);
+    border-radius:5px;
+    box-shadow:var(--frame);
+}
+#rpg-status-panel, .rpg-sidebar .world-mini, .rpg-sidebar .quest-tracker {
+    position:static;
+    width:100%;
+    min-width:0;
+    max-width:none;
+    max-height:none;
+    transform:none;
+    overflow-wrap:anywhere;
+}
+#rpg-status-panel {display:grid;grid-template-columns:1fr;padding:10px;gap:8px}
+#rpg-status-panel .rpg-avatar-box {
+    width:42px;height:42px;border:1px solid #7393aa;background:#112237;
+    image-rendering:pixelated;border-radius:4px;display:grid;place-items:center;
+}
+.rpg-avatar-box span {transform:scale(1.5)}
+#rpg-status-panel .rpg-status-info {min-width:0;gap:6px}
+#rpg-status-panel .rpg-status-header {gap:4px}
+#rpg-status-panel .rpg-player-name {color:var(--paper);font-size:14px}
+.rpg-player-level {flex:none}
+#rpg-status-panel .rpg-bar-text {font:600 11px/1.3 var(--type);color:var(--paper);min-width:0}
+#rpg-status-panel .rpg-bar-label {font-size:10px;width:22px}
+#rpg-status-panel .rpg-bar-track {min-width:12px;height:7px;background:var(--ink)}
+#rpg-status-panel .rpg-currency-badge {color:var(--gold);font-size:13px;max-width:100%;white-space:normal}
+.rpg-sidebar .world-mini {padding:10px;font-size:13px;border-top-color:var(--gold)}
+.world-mini summary {color:var(--gold)}
+.world-mini small {font-size:11px;color:var(--mist)}
+.mini-terrain {outline:2px solid var(--ink)}
+.quest-tracker:empty {display:none}
+.rpg-sidebar .quest-tracker p {margin:0 0 4px;background:var(--panel)}
+#rpg-bottom-toolbar {
+    inset:50% 16px auto auto;
+    grid-template-columns:minmax(0,1fr);
+    padding:8px;
+    gap:5px;
+    background:var(--night);
+}
+#rpg-bottom-toolbar .rpg-toolbar-btn {
+    display:flex;align-items:center;justify-content:flex-start;flex-direction:row;
+    width:100%;height:auto;min-width:0;min-height:42px;
+    gap:10px;padding:5px 9px;background:var(--panel);
+    color:var(--paper);border:1px solid #304c65;border-radius:3px;
+    text-transform:none;letter-spacing:0;
+    box-shadow:inset 0 -2px #08162766;
+}
+#rpg-bottom-toolbar .btn-label {font:600 14px/1.2 var(--type);color:inherit}
+#rpg-bottom-toolbar .btn-icon {
+    font-size:0;width:22px;height:22px;flex:none;
+    background:url(../img/hud-tools.svg) no-repeat;
+    background-size:1000% 100%;background-position:calc(var(--icon,0) * 100% / 9) 0;
+    image-rendering:pixelated;filter:none;
+}
+[data-modal-target="inventory"] {--icon:1}
+[data-modal-target="shop"] {--icon:2}
+[data-modal-target="equipment"] {--icon:3}
+[data-modal-target="pokemon"] {--icon:4}
+[data-modal-target="map"] {--icon:5}
+[data-modal-target="mailbox"] {--icon:6}
+[data-modal-target="quests"] {--icon:7}
+[data-modal-target="settings"] {--icon:8}
+#rpg-bottom-toolbar #btn-logout {--icon:9;color:var(--rose);background:#342737;border-color:#67404a}
+#rpg-bottom-toolbar .rpg-toolbar-btn:is(:hover,.active,:focus-visible) {
+    border-color:var(--mint);background:#225355;color:var(--mint);
+}
+#rpg-bottom-toolbar #btn-logout:hover {background:#693140}
+@media(max-height:550px) {
+    #rpg-bottom-toolbar {grid-template-columns:repeat(2,minmax(0,1fr));padding:4px;gap:3px}
+    #rpg-bottom-toolbar .rpg-toolbar-btn {flex-direction:column;justify-content:center;padding:4px 0;gap:3px}
+    #rpg-bottom-toolbar .btn-label {font-size:11px}
+    #rpg-status-panel .rpg-avatar-box {display:none}
+}
+@media(max-width:759px) and (max-aspect-ratio:3/2), (max-width:499px) {
+    .rpg-sidebar {inset:8px 8px auto;transform:none;width:auto;grid-template-columns:1.25fr 1fr;
+        max-height:121px;gap:8px;align-items:start}
+    .rpg-sidebar .world-mini {padding:6px}
+    .world-mini .mini-terrain {max-width:104px;margin:5px auto}
+    .world-mini small {display:none}
+    .rpg-sidebar .quest-tracker {grid-column:1/-1}
+    #rpg-status-panel {padding:7px}
+    #rpg-status-panel .rpg-avatar-box {display:none}
+    #rpg-bottom-toolbar {inset:auto 10px 10px;width:auto;max-width:none;transform:none;
+        grid-template-columns:repeat(5,minmax(0,1fr));padding:5px;gap:4px;max-height:118px}
+    #rpg-bottom-toolbar .rpg-toolbar-btn {flex-direction:column;gap:3px;padding:4px 1px;justify-content:center;min-height:47px}
+    #rpg-bottom-toolbar .btn-label {font-size:clamp(10px,2.9vw,13px)}
+}
+@media(max-width:900px) {
+    #rpg-status-panel .rpg-player-name {font-size:12px}
+    #rpg-status-panel .rpg-player-level {font-size:10px;padding:2px 4px}
+    #rpg-status-panel .rpg-bar-container {gap:3px}
+}
+
+/* Bảng điều khiển và xác nhận dùng chung hệ màu, kích thước nút và phản hồi bàn phím. */
+#modern-hud-root .rpg-modal-backdrop {background:#050d1dd1; padding:12px;box-sizing:border-box}
+#modern-hud-root .rpg-modal-container {
+    width:min(100%,790px); max-height:calc(100dvh - 32px);
+    font:14px/1.45 var(--type); overflow-wrap:anywhere;
+}
+#modern-hud-root .rpg-modal-header, #modern-hud-root #rpg-shop-modal .rpg-shop-header {
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--night);
+    padding:13px 16px;border-color:var(--edge);flex:none;
+}
+#modern-hud-root .rpg-modal-title {font-size:18px;line-height:1.3;font-weight:700;color:var(--paper);min-width:0}
+#modern-hud-root .rpg-modal-body {min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) var(--night)}
+#modern-hud-root .rpg-modal-footer {gap:6px;flex-wrap:wrap;color:var(--mist);font-size:12px;background:var(--night)}
+#modern-hud-root :is(.rpg-btn-primary,.rpg-pokedex-open-btn,.mail-action),
+#modern-hud-root #rpg-shop-modal :is(.rpg-shop-sell,.rpg-shop-buy), #game-dialog button {
+    min-height:36px;padding:7px 12px;border:1px solid #60caae;border-radius:3px;
+    background:#1c5656;color:#edfff7;font:650 13px/1.3 var(--type);
+    box-shadow:inset 0 -3px #08162744;
+}
+#modern-hud-root :is(.rpg-modal-close-btn,.rpg-shop-close) {min-width:34px;min-height:34px;flex:none}
+#modern-hud-root .rpg-modal-container button:hover:not(:disabled),#game-dialog button:hover {filter:brightness(1.2)}
+#modern-hud-root #rpg-toast {top:12px;bottom:auto;width:max-content;max-width:90%;white-space:normal;overflow-wrap:anywhere;font:600 13px/1.4 var(--type)}
+#game-dialog {width:min(400px,calc(100vw - 32px));padding:0;max-height:90dvh;margin:auto}
+#game-dialog::backdrop {background:#040c1bd9}
+#game-dialog h2 {margin:0;background:var(--night);color:var(--mint);font-size:18px;padding:16px 20px;border-bottom:1px solid var(--edge)}
+#game-dialog h2::before {content:"◆";font-size:13px;margin-right:10px}
+#game-dialog p {margin:0;padding:20px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+#game-dialog form {display:flex;gap:12px;padding:0 20px 20px}
+#game-dialog button {flex:1;min-height:42px}
+#game-dialog [value="cancel"] {background:var(--tile);border-color:#7390aa}
+#game-dialog.danger {border-top-color:var(--rose)}
+#game-dialog.danger h2 {color:var(--rose)}
+#game-dialog.danger [value="accept"] {background:#853948;color:white;border-color:#fe9487}
+
+/* Đội hình. Khối chọn thành viên chiếm một hàng, hai thao tác phụ nằm cạnh nhau. */
+#rpg-pokemon-modal .rpg-party-member {grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+#rpg-pokemon-modal .occupied {grid-column:1/-1;min-height:90px}
+#modern-hud-root #rpg-pokemon-modal [aria-pressed="true"] {background:#184648!important;border-color:var(--mint)!important}
+#rpg-pokemon-modal .occupied img {width:52px!important;height:52px!important}
+#rpg-pokemon-modal .occupied > div > div:not(:first-child) {font-size:12px!important;color:var(--mist)!important;line-height:1.35}
+#rpg-pokemon-modal .occupied > div > div:first-child span:first-child {font-size:15px!important;color:var(--gold)!important}
+#rpg-pokemon-modal .occupied > div > div:first-child span:last-child {font-size:12px!important;flex:none}
+#rpg-pokemon-modal .rpg-party-member button:not(.occupied) {
+    background:var(--night)!important;color:var(--paper)!important;border-color:var(--edge)!important;
+    min-height:36px;font:600 13px/1.25 var(--type)!important;
+}
+#rpg-pokemon-modal .rpg-party-member [data-pokemon-release-index]:not(.occupied) {
+    color:var(--rose)!important;background:#392a3a!important;border-color:#854556!important;
+}
+#modern-hud-root #rpg-pokemon-modal .rpg-pokemon-slot:not(.occupied) {background:#10243a!important;min-height:50px}
+#modern-hud-root .rpg-inventory-layout {grid-template-columns:minmax(0,1fr) minmax(245px,38%);gap:16px;min-height:0}
+#rpg-inventory-modal .rpg-items-grid {grid-template-columns:repeat(auto-fill,minmax(92px,1fr));max-height:340px}
+#rpg-inventory-modal .rpg-item-card {min-height:100px;gap:6px;padding:14px 6px 8px}
+#rpg-inventory-modal .rpg-item-card.selected {border-color:var(--gold);background:#334858;box-shadow:inset 0 -3px var(--gold)}
+#rpg-inventory-modal .rpg-item-name {white-space:normal;line-height:1.3;font-size:13px;color:var(--paper);height:auto}
+#rpg-inventory-modal .rpg-item-detail {min-width:0;line-height:1.5;overflow-wrap:anywhere}
+#rpg-inventory-modal .rpg-item-detail :is(p,select,button) {max-width:100%}
+#rpg-reward-code {height:36px;box-sizing:border-box;font:14px var(--type)}
+#rpg-inventory-modal .rpg-tabs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#rpg-inventory-modal .rpg-tab-btn {min-height:40px;font-size:13px;padding:6px 4px}
+#modern-hud-root #rpg-shop-modal {width:min(100%,760px);max-width:760px;max-height:calc(100dvh - 32px)}
+#modern-hud-root #rpg-shop-modal .rpg-shop-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-height:0;padding:14px}
+#modern-hud-root #rpg-shop-modal .rpg-shop-entry {min-width:0;line-height:1.4;border-radius:4px;gap:9px}
+#rpg-shop-modal .rpg-shop-entry > div {min-width:0}
+#rpg-shop-modal .rpg-shop-entry button {flex:none}
+#modern-hud-root #rpg-shop-modal .rpg-shop-detail {font-size:12px;color:var(--mist);margin-top:3px}
+#modern-hud-root #rpg-shop-modal .rpg-shop-balance {color:var(--gold);font-weight:700}
+#rpg-shop-modal .rpg-shop-icon {image-rendering:pixelated}
+@media(max-width:700px) {
+    #modern-hud-root :is(#rpg-pokemon-modal,#rpg-inventory-modal) .rpg-modal-header {position:relative}
+    #modern-hud-root :is(#rpg-pokemon-modal,#rpg-inventory-modal) .rpg-modal-title {
+        flex:1 0 100%;box-sizing:border-box;padding-right:44px;min-height:34px
+    }
+    #modern-hud-root :is(#rpg-pokemon-modal,#rpg-inventory-modal) .rpg-modal-close-btn {position:absolute;top:10px;right:10px}
+    #modern-hud-root :is(#rpg-pokemon-modal,#rpg-inventory-modal) :is(.rpg-btn-primary,.rpg-pokedex-open-btn) {flex:1 1 0;min-width:0}
+    #modern-hud-root .rpg-modal-backdrop {padding:9px}
+    #modern-hud-root .rpg-modal-header {padding:10px;gap:6px}
+    #modern-hud-root .rpg-modal-header .rpg-modal-title {flex:1 1 calc(100% - 42px);order:0;font-size:16px}
+    #modern-hud-root .rpg-modal-header .rpg-modal-close-btn {order:1;margin-left:auto}
+    #modern-hud-root .rpg-modal-header :is(.rpg-btn-primary,.rpg-pokedex-open-btn) {order:2;flex:1 1 auto;padding:6px}
+    #modern-hud-root .rpg-modal-body {padding:10px}
+    #modern-hud-root .rpg-modal-footer {padding:8px 10px;font-size:11px}
+    #modern-hud-root .rpg-inventory-layout,#modern-hud-root #rpg-shop-modal .rpg-shop-list {grid-template-columns:minmax(0,1fr);gap:8px;padding:0}
+    #modern-hud-root #rpg-shop-modal .rpg-shop-list {padding:8px}
+    #rpg-inventory-modal .rpg-tabs {grid-template-columns:repeat(2,minmax(0,1fr))}
+    #rpg-inventory-modal .rpg-tab-btn {min-height:35px}
+    #rpg-inventory-modal .rpg-items-grid {max-height:165px}
+    #rpg-inventory-modal .rpg-item-card {min-height:80px}
+    #modern-hud-root #rpg-pokemon-modal .rpg-party-grid {grid-template-columns:minmax(0,1fr)!important}
+}
+
+/* Trận đấu. Giữ thanh máu ở hai góc, đặt kỹ năng và lệnh phụ thành hai nhóm. */
+#rpg-battle-container .rpg-battle-panel {width:min(95vw,640px);max-width:640px;max-height:calc(100dvh - 20px);padding:16px}
+#rpg-battle-container .rpg-battle-panel > div:first-child {gap:6px;flex-wrap:wrap}
+#rpg-battle-container .rpg-battle-panel > div:first-child span:first-child {color:var(--gold)!important}
+#rpg-battle-container .rpg-battle-panel > div:first-child span:last-child {font-size:12px!important;color:var(--mist)!important}
+#rpg-battle-container .rpg-battle-arena {
+    background:radial-gradient(ellipse 14% 9% at 13% 42%,#448e77 70%,#255d59 72% 96%,transparent 99%),
+        radial-gradient(ellipse 14% 9% at 87% 91%,#448e77 70%,#255d59 72% 96%,transparent 99%),
+        linear-gradient(#245273 0 30%,#357182 30% 34%,#3c9280 34% 38%,#246359 38% 100%);
+    padding:12px 4%;border:2px solid var(--ink);border-radius:4px;
+}
+#rpg-battle-container .rpg-battle-actor-row {gap:8px}
+#rpg-battle-container .rpg-battle-sprite {width:20%;height:80px;object-fit:contain;image-rendering:pixelated}
+#rpg-battle-container .rpg-battle-info {min-width:0;max-width:68%;margin:0!important;background:var(--night);padding:10px;box-shadow:0 3px var(--ink)}
+#rpg-battle-container .rpg-battle-info > div:first-child {gap:5px;flex-wrap:wrap}
+#rpg-battle-container .rpg-battle-info > div:nth-child(2) {color:var(--mist)!important;font-size:12px!important}
+#rpg-battle-container .rpg-battle-name {font-size:15px;color:var(--gold)}
+#rpg-battle-container .rpg-battle-msg-box {font-size:14px;line-height:1.4;background:var(--night);border-left:4px solid var(--mint);overflow-wrap:anywhere}
+#rpg-battle-container .rpg-battle-actions {grid-template-columns:repeat(4,minmax(0,1fr))}
+#rpg-battle-container .rpg-battle-btn {padding:9px 6px;font:600 13px/1.35 var(--type);min-height:42px;background:#25465c;color:var(--paper);border-color:var(--edge)}
+#rpg-battle-container .rpg-move-action {grid-column:span 2;text-align:left;padding:9px 12px;background:#205151;border-color:#55bda6}
+#rpg-battle-container .rpg-move-action small {display:block;font-size:12px;line-height:1.4;color:#ccede7}
+#rpg-battle-container .rpg-battle-btn:disabled {background:#1a3047;opacity:1;color:#a1b2c4;border-color:#354f68}
+#rpg-battle-container .rpg-battle-btn:disabled small {color:#a1b2c4}
+#rpg-battle-container .rpg-battle-btn:only-child {grid-column:1/-1}
+@media(max-width:560px) {
+    #rpg-battle-container .rpg-battle-panel {padding:10px}
+    #rpg-battle-container .rpg-battle-actions {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    #rpg-battle-container .rpg-move-action {grid-column:span 1;padding:7px}
+    #rpg-battle-container .rpg-battle-sprite {height:64px}
+}
+@media(min-width:740px) and (max-height:510px) {
+    #rpg-battle-container .rpg-battle-panel {display:grid;width:96vw;max-width:940px;grid-template-columns:38% minmax(0,1fr);gap:10px;padding:12px}
+    #rpg-battle-container .rpg-battle-panel > div:first-child, #rpg-battle-container .rpg-battle-bag-container {grid-column:1/-1}
+    #rpg-battle-container .rpg-battle-arena {grid-row:2/4;margin:0;align-content:center}
+    #rpg-battle-container .rpg-battle-msg-box,#rpg-battle-container .rpg-battle-actions {grid-column:2;margin:0}
+    #rpg-battle-container .rpg-battle-btn {padding:6px}
+}

@@ -155,4 +155,17 @@ async function evolve(req, res) {
     }
 }
 
-module.exports = { getSnapshot, getCaptureStatus, mutate, migrate, restorePp, useRareCandy, useExpCandy, getBox, transferBox, evolve, evolveWithStone };
+async function throwWild(req,res){
+    const uid=getSessionUid(req);
+    const service=req.app.locals.wildCapture;
+    if(!service || !uid || req.get("X-Expected-Uid")!==uid) return res.sendStatus(403);
+    try{
+        const data=await service.submit(uid,req.body||{});
+        return res.json({success:true,data});
+    }catch(err){
+        const known=['INPUT','PARTY','BALL','CLOSED','REUSED','HP'].includes(err.message);
+        return res.status(known?409:503).json({success:false,code:known?err.message:'PENDING'});
+    }
+}
+
+module.exports = { throwWild, getSnapshot, getCaptureStatus, mutate, migrate, restorePp, useRareCandy, useExpCandy, getBox, transferBox, evolve, evolveWithStone };

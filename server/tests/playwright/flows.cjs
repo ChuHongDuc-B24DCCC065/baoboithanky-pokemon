@@ -54,6 +54,7 @@ async function register(browser, base) {
 }
 
 module.exports = async function run(browser, base) {
+  if(process.argv.includes('--wild')) return require('./wild.cjs')(browser,base,register);
   const { page: p } = await register(browser, base);
   const peer = await register(browser, base);
   const db = getFirestore();
@@ -191,6 +192,30 @@ module.exports = async function run(browser, base) {
     await p.waitForFunction(() => window._pokeGameInstance.state === 'NORMAL');
   };
   const online = () => p.evaluate(() => Object.keys(window._pokeGameInstance.onlinePlayers).length);
+  async function captureUI(name) {
+    const dir = process.env.POKE_UI_DIR;
+    if (!dir) return;
+    await p.locator('#load_layer').waitFor({state:'hidden'});
+    await p.locator('.rpg-toast.show').first().waitFor({state:'hidden'});
+    for (const [width,height] of [[1280,720],[390,844],[844,390],[1024,768]]) {
+      await p.setViewportSize({width,height});
+      await delay(220);
+      await p.screenshot({path:join(dir,name+'-'+width+'.png'),animations:'disabled'});
+      const overflow=await p.evaluate(()=>[...document.querySelectorAll('button,.rpg-modal-body,.rpg-modal-container,dialog[open]')]
+        .filter(el=>el.offsetWidth && el.scrollWidth>el.clientWidth+2).map(el=>el.className));
+      assert.deepEqual(overflow, [], name + ' overflow @' + width);
+      if (name === 'hud') {
+        const map = await p.locator('#level').boundingBox();
+        for (const selector of ['.rpg-sidebar', '#rpg-bottom-toolbar']) {
+          const bar = await p.locator(selector).boundingBox();
+          assert(bar.x + bar.width <= map.x || map.x + map.width <= bar.x ||
+            bar.y + bar.height <= map.y || map.y + map.height <= bar.y, selector + ' overlaps map @' + width);
+        }
+      }
+    }
+    await p.setViewportSize({width:1280,height:720});
+  }
+  await captureUI('hud');
 
   if (process.env.POKE_WORLD_UI === '1') try {
     await check(async () => (await online()) === 1);
@@ -287,6 +312,7 @@ module.exports = async function run(browser, base) {
   await test('logout', async () => {
     await check(async () => (await online()) === 1);
     await peer.page.click('#btn-logout');
+    await peer.page.click('#game-dialog [value="accept"]');
     await peer.page.waitForURL('**/login**');
     await check(async () => (await online()) === 0);
   });
@@ -303,6 +329,7 @@ module.exports = async function run(browser, base) {
     try{
       const adminUid=await page.evaluate(()=>window._pokeGameInstance.savedData.userId);
       await page.click('#btn-logout');
+      await page.click('#game-dialog [value="accept"]');
       await page.waitForURL('**/login**');
       await require('../../config/firebase').getAuth().setCustomUserClaims(adminUid,{admin:true});
       await admin.login();
@@ -364,6 +391,7 @@ module.exports = async function run(browser, base) {
     const before = (await read(eco)).items.potion_standard;
     await open('Túi đồ');
     await p.click('[data-item-id="potion_standard"]');
+    await captureUI('bag');
     await p.click('#rpg-btn-use-item');
     await check(async () => (await read(party)).pokemon[0].currentHp > 2);
     assert.equal((await read(eco)).items.potion_standard,before-1);
@@ -371,6 +399,7 @@ module.exports = async function run(browser, base) {
   });
   await test('sell', async () => {
     await open('Cửa hàng');
+    await captureUI('shop');
     await p.locator('.rpg-shop-tab').last().click();
     await p.locator('.rpg-shop-sell:enabled').filter({ hasText: 'Bán' }).last().click();
     await check(async () => (await read(eco)).balance > 600);
@@ -415,7 +444,11 @@ module.exports = async function run(browser, base) {
   });
   await test('release', async () => {
     await open('Pokémon');
+    await captureUI('party');
     await p.click('[data-pokemon-release-index="2"]');
+    await p.getByRole('dialog').getByText('Hủy').waitFor();
+    await captureUI('confirm');
+    await p.click('#game-dialog [value="accept"]');
     await check(async () => (await read(party)).pokemon.length === 2);
     assert.deepEqual(
       (await read(party)).pokemon.map((m) => m.instanceId),
@@ -427,6 +460,7 @@ module.exports = async function run(browser, base) {
     await open('Pokémon');
     await p.click('[data-pokemon-status-index="0"]');
     await p.getByRole('button', { name: /Tiến hóa thành/ }).click();
+    await p.click('#game-dialog [value="accept"]');
     await check(async () => (await read(party)).pokemon[0].speciesId === '005');
     await close();
   });
@@ -448,6 +482,23 @@ module.exports = async function run(browser, base) {
   });
   // 5 battle cases. Fixture the encounter only. The game still processes Space and every battle action.
   async function encounter(speciesId, level) {
+    if(process.env.WILD_SHARED!=='0'){
+      // Cùng tọa độ trên cả socket lẫn trình duyệt. Không ghi đè cấp của cá thể máy chủ.
+      for(let attempt=0;attempt<3;attempt++){
+        await p.waitForFunction(()=>window._pokeGameInstance.overworldPokemon?.length>0);
+        const target=await p.evaluate(()=>window._pokeGameInstance.overworldPokemon
+          .filter(s=>s.until-Date.now()>3500).map(({id,x,y})=>({id,x,y}))[0]);
+        if(!target){await delay(4000);continue;}
+        await db.doc('users/'+uid).update({position:{map:'test',x:target.x,y:target.y+1,facing:'up'}});
+        await reload();
+        await p.locator('#load_layer').waitFor({state:'hidden'});
+        if(!await p.evaluate(id=>window._pokeGameInstance.overworldPokemon?.some(s=>s.id===id),target.id))continue;
+        await p.keyboard.press('Space');
+        await p.waitForSelector('#rpg-btn-run');
+        return;
+      }
+      throw Error('No shared encounter');
+    }
     await p.waitForFunction(
       (id) => window._pokeGameInstance.overworldPokemon?.some((m) => m.speciesId === id),
       speciesId,
@@ -465,7 +516,8 @@ module.exports = async function run(browser, base) {
     await p.waitForSelector('#rpg-btn-run');
   }
   async function fight(result, move) {
-    for (let turn = 0; turn < 7; turn++) {
+    // Starter ở Làng Bình Minh có nhiều HP hơn Caterpie cấp 1 trong fixture cũ.
+    for (let turn = 0; turn < 25; turn++) {
       await p.waitForSelector('.btn-finish, .rpg-move-action:enabled');
       if (await p.locator('.btn-finish').count()) break;
       await move.click();
@@ -481,6 +533,7 @@ module.exports = async function run(browser, base) {
     await party.set({ ...data, revision: data.revision + 1 });
     await reload();
     await encounter('010', 1);
+    await captureUI('battle');
     await p.click('#rpg-btn-toggle-bag');
     await p.click('.rpg-battle-bag-use-btn[data-item-id="potion_standard"]');
 
@@ -541,11 +594,14 @@ module.exports = async function run(browser, base) {
   });
   await test('releaseCancel', async () => {
     await open('Pokémon');
-    p.removeAllListeners('dialog');
-    const cancelled = p.waitForEvent('dialog');
-    p.once('dialog', (d) => d.dismiss());
     await p.click('[data-pokemon-release-index="2"]');
-    assert.equal((await cancelled).type(), 'confirm');
+    const dialog=p.getByRole('dialog',{name:'Thả Pokémon'});
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('[value="cancel"]').evaluate(el=>document.activeElement===el),true);
+    await p.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    await p.click('[data-pokemon-release-index="2"]');
+    await dialog.getByRole('button',{name:'Hủy'}).click();
     await p.waitForSelector('[data-party-index="2"]');
     await p.waitForFunction(
       () => Object.keys(window._pokeGameInstance.pokedexProgressService._pendingMap).length === 0,

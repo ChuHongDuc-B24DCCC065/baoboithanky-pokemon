@@ -1,5 +1,25 @@
 # Changelog
 
+## Pokémon hoang dã trên 16 map
+
+- M1–M2. Thêm public/res/pokemon/wildShared.json và server/services/wildSpawnService.js. Danh mục 79 ID, giới hạn 3–10 cá thể, vòng xét 30 giây trên toàn thế giới. Giữ wildPokemon.json cho chế độ cũ.
+- M3–M4. app.js, server/socket/wildSync.js, server/core/move.js và wildEncounterService.js quản lý thay đổi theo phòng, vị trí, suất và việc đứng cùng ô. Sửa lỗi đọc sai số phiên bản khiến client bỏ qua cập nhật sau phiên bản đầu tiên.
+- M5–M6. wildCaptureService.js, wildRecoveryService.js, pokemonPartyRoutes/Controller/Service, economyService.js và registrationSagaService.js xử lý quyền sở hữu, trừ bóng, cập nhật đội, Pokédex, nhiệm vụ và phục hồi trận. Xóa loại bóng khỏi túi khi dùng hết quả cuối. Khởi tạo đội rỗng đã chuyển đổi đối với tài khoản mới trong chế độ chung.
+- M7. public/index.html, css/overworld.pokemon.css, gameobjects.js, online.js, overworldPokemon.js, captureChance.js, miniBattleUI.js và wildBattle.js hiển thị mật độ, thời hạn, tỷ lệ và số lượt. Đặt lại trạng thái khi người khác bắt được.
+- M8. Thêm server/tests/test_wild_*.js, playwright/wild.cjs, wild-server.cjs và lệnh npm run test:wild. Cập nhật flows.cjs, run.cjs để kiểm tra đúng vị trí server. Ca thắng trận cho phép đến 25 lượt vì starter hiện có nhiều HP hơn fixture Caterpie cũ. Vẫn kiểm tra kết quả thắng và tiền nhận được.
+- PASS npm run test:wild trên Firebase Emulator demo-poke-engine. Mô phỏng 24 giờ, 17 phiên tranh 16 suất, 2/4/8 suất, một chủ, 5 lần trượt, F5 và nhận Mewtwo. Tỷ lệ trúng được điều khiển riêng trong tiến trình test. Dùng trình duyệt đầy đủ cho luồng chính và các phiên Playwright chỉ tải Socket.IO cho đối thủ tranh suất.
+- PASS npm run test:world gồm 18/18 ca và 38 cổng. PASS test_capture_expected_uid_emulator, test_pokemon_party_api_emulator, test_battle_turn, test_mini_battle_economy, test_pokemon_party_client_integration và test_pokemon_party_release. Đo 3 giây trên Chrome cùng máy với POKE_PROFILE_WORLD=1 cho trung vị 144,9 FPS ở cả hai chế độ, p95 cũ 7,2 ms và mới 7,1 ms. Đây là mẫu ngắn, không dùng để suy ra tải production.
+- Trong môi trường kiểm thử, đặt POKE_TEST_PORT=3109 và cung cấp Playwright bằng NODE_PATH do node_modules của checkout thiếu devDependency. Dự án khai báo Playwright trong package.json. Đối chiếu hoặc quay lại luồng cũ theo docs/ARCHITECTURE.md.
+- Giới hạn kiểm chứng. Mô phỏng khởi động lại bằng dựng dịch vụ mới trên cùng Emulator. Chưa thử ngắt tiến trình thật giữa giao dịch hay chạy liên tục 24 giờ thực. Chưa triển khai nhiều máy chủ hoặc kiểm thử bên ngoài local.
+
+## Giao diện RPG trên máy tính và điện thoại
+
+- `public/index.html`, `css/rpg-theme.css`, `img/hud-tools.svg`, `boot.js` và `ui/hud.js` bố trí HUD ngoài bản đồ, thống nhất menu, túi đồ, cửa hàng, đội hình và chiến đấu.
+- `ui/gameDialog.js` thay hộp thoại trình duyệt trong boot, pokemonUI, quests và starterSelectionUI. Cập nhật mock của hai test đội hình và trạng thái.
+- Playwright `run.cjs` và `flows.cjs` hỗ trợ cổng local qua `POKE_TEST_PORT`. Đặt `POKE_UI_DIR` để chụp ảnh và kiểm tra tràn ngang, HUD đè bản đồ ở bốn kích thước.
+- Firebase demo local chạy `npm run test:world` PASS, gồm 38 cổng. Chrome báo ERR_NO_BUFFER_SPACE một lần với icon.game.css. Chạy lại `npm run test:playwright` PASS 18/18, không lặp lại lỗi. Các test Node HUD/túi đồ (78), thả Pokémon (8), trạng thái, kinh tế chiến đấu và lượt đánh đều PASS.
+- Ảnh di động dùng viewport Chrome. Chưa kiểm tra thiết bị cảm ứng thật.
+
 ## Kiểm tra trước khi đưa lên main
 
 - Sau khi bổ sung chú thích, chạy lại `npm run test:world` trên Firebase Emulator `demo-poke-engine` với Playwright 1.62.1. Lệnh trả mã 0. Đạt 18/18 ca hồi quy, 38/38 lượt qua cổng và các kiểm tra mở rộng về nhiệm vụ, Admin, hộp thư và mã thưởng. HTTP 409 khi túi đầy là kết quả dự kiến. Sau khi bán bớt đồ, nhận quà thành công.

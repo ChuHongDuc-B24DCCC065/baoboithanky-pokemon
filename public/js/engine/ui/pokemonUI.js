@@ -187,8 +187,10 @@
                 if (!partyService || typeof partyService.releasePokemon !== "function" || !canReleasePokemon) return;
                 const index = Number(button.getAttribute("data-pokemon-release-index"));
                 const member = party[index];
-                if (!member || typeof window === "undefined" || typeof window.confirm !== "function") return;
-                const confirmed = window.confirm(`Bạn có chắc muốn thả ${member.name || "Pokémon"} khỏi đội hình không?`);
+                if (!member) return;
+                const confirmed = await window.gameDialog(
+                    `Bạn muốn thả ${member.name || "Pokémon"} khỏi đội hình? Không thể hoàn tác sau khi thả.`,
+                    "Thả Pokémon", "Thả Pokémon", true);
                 if (!confirmed) return;
                 button.disabled = true;
                 const result = await partyService.releasePokemon(member.instanceId);
@@ -464,8 +466,8 @@
                 pending ? "Xác nhận lại lượt tiến hóa" : target ? `Tiến hóa thành ${target.name}` : "Chưa có dữ liệu dạng tiến hóa");
             button.type = "button";
             button.disabled = Boolean(this._evolutionBusy || (!pending && !target));
-            button.addEventListener("click", () => {
-                if (pending || (target && global.confirm(`Tiến hóa ${pokemon.name} thành ${target.name}?`))) {
+            button.addEventListener("click", async () => {
+                if (pending || (target && await global.gameDialog(`Tiến hóa ${pokemon.name} thành ${target.name}?`, "Tiến hóa", "Tiến hóa"))) {
                     this.submitEvolution(selection);
                 }
             });

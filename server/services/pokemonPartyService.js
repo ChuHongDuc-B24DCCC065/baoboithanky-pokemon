@@ -388,7 +388,7 @@ async function getCaptureStatus(uid, captureId, db = getFirestore()) {
             throw createPartyError("Capture attempt was not found.", "CAPTURE_NOT_FOUND", 404);
         }
         const { status } = attemptData;
-        if (status !== "consumed" && status !== "refunded") {
+        if (status !== "consumed" && status !== "refunded" && status !== "missed") {
             throw createPartyError("Stored capture attempt is invalid.", "CAPTURE_ATTEMPT_INVALID", 500);
         }
         return { captureId, status, receipt: null, ...ball };
@@ -480,6 +480,13 @@ async function mutateParty(uid, payload, db = getFirestore()) {
             throw createPartyError("Capture must append exactly one Pokémon to the current Party.", "INVALID_CAPTURE_PARTY", 409);
         }
         const existingById = new Map(current.pokemon.map((member) => [member.instanceId, member]));
+        if(process.env.WILD_SHARED==='1' && !isCapture){
+            const added=normalized.pokemon.filter(m=>!existingById.has(m.instanceId));
+            if(added.length && (current.starterChosen || current.pokemon.length || added.length!==1 ||
+                !normalized.starterChosen || added[0].level!==5 || !['001','004','007'].includes(added[0].speciesId))){
+                throw createPartyError("Cần biên nhận bắt Pokémon.", "WILD_REQUIRED", 409);
+            }
+        }
         for (const member of normalized.pokemon) {
             const existing = existingById.get(member.instanceId);
             if (existing && existing.speciesId !== member.speciesId) {

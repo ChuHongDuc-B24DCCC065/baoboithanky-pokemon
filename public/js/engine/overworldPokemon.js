@@ -152,7 +152,7 @@
         });
         if (!species || typeof PokemonInstance !== "function") return false;
 
-        const instanceId = nextInstanceId(game);
+        const instanceId = speciesConfig.tier !== undefined ? spawnId : nextInstanceId(game);
         const element = document.createElement("img");
         element.className = "overworld-pokemon";
         element.src = resolveSpriteUrl(game, speciesConfig.speciesId);
@@ -169,7 +169,7 @@
             instanceId: instanceId,
             mapId: prepared.mapId,
             speciesId: speciesConfig.speciesId,
-            level: chooseLevel(speciesConfig),
+            level: speciesConfig.level ?? chooseLevel(speciesConfig),
             x: position.x,
             y: position.y,
             facing: facing || "down",
@@ -375,6 +375,7 @@
 
                 const record = this.getOverworldPokemonAt(target.x, target.y);
                 if (!record) return;
+                if(this.wildVersion)return global.WildBattle.join(this,record);
                 const species = (this.speciesCatalog || []).find(function (entry) {
                     return entry && entry.id === record.speciesId;
                 });
@@ -394,7 +395,47 @@
             proto._overworldPokemonInteractionInstalled = true;
         }
 
+        proto.syncWild = function () {
+            const token=this._overworldPokemonSetupToken;
+            if(!this.socket?.connected || !this._overworldPokemonPrepared || !this.speciesCatalog?.length) return;
+            this.socket.emit("wild:sync", packet=>{
+                if(token===this._overworldPokemonSetupToken && !packet.legacy) this.applyWildPacket(packet);
+            });
+        };
+
+        proto.applyWildPacket = function (packet) {
+            const prepared=this._overworldPokemonPrepared;
+            if(!prepared || prepared.mapId!==packet.mapId || !this.speciesCatalog?.length) return;
+            const prev=this.wildVersion;
+            if(prev?.epoch===packet.epoch && prev.revision>=packet.revision){
+                if(packet.items)global.WildBattle.resume(this);
+                return;
+            }
+            // Bỏ bản tin cũ. Nếu thiếu một phiên bản thì lấy lại toàn map.
+            if(!packet.items && (prev?.epoch!==packet.epoch || prev.revision+1!==packet.revision)){
+                this.syncWild();
+                return;
+            }
+            this.wildVersion={epoch:packet.epoch,revision:packet.revision};
+            this.wildClockOffset=packet.now-Date.now();
+            if(!this.wildHintTimer)this.wildHintTimer=setInterval(()=>global.WildBattle.hint(this),300);
+            if(packet.items) clearSpawnElements(this);
+            for(let i=this.overworldPokemon.length-1;i>=0;i--){
+                if(packet.removed?.includes(this.overworldPokemon[i].id)) removeSpawnRecord(this,i);
+            }
+            for(const s of packet.items||packet.changed){
+                let record=this.overworldPokemon.find(r=>r.id===s.id);
+                if(!record && addSpawn(this,prepared,s,s,"down",s.id)) record=this.overworldPokemon.at(-1);
+                if(record) Object.assign(record,s);
+            }
+            if(packet.items)global.WildBattle.resume(this);
+        };
+
         proto.clearOverworldPokemon = function () {
+            clearInterval(this.wildHintTimer);
+            this.wildHintTimer=null;
+            if(typeof document!=="undefined")document.querySelector?.(".wild-info")?.remove();
+            this.wildVersion=null;
             if (this._overworldPokemonTimer) clearTimeout(this._overworldPokemonTimer);
             this._overworldPokemonTimer = null;
             this._wildPokemonResetPending = false;
@@ -421,7 +462,15 @@
                 speciesPromise = this.speciesCatalogPromise = this.loadSpeciesCatalog();
             }
             if (!speciesPromise) speciesPromise = Promise.resolve();
-            Promise.all([loadWildPokemonConfig(this), speciesPromise]).then(function () {
+            const mode=this.socket?.emit ? new Promise(resolve=>this.socket.emit("wild:sync",resolve)) : Promise.resolve({legacy:true});
+            Promise.all([mode, speciesPromise]).then(async function ([packet]) {
+                if(setupToken!==game._overworldPokemonSetupToken) return;
+                if(!packet.legacy){
+                    if(packet.mapId===mapId) game.applyWildPacket(packet);
+                    else game.syncWild();
+                    return;
+                }
+                await loadWildPokemonConfig(game);
                 if (setupToken !== game._overworldPokemonSetupToken ||
                     game._overworldPokemonMapId !== mapId || !game.savedData || game.savedData.map !== mapId) return;
                 const config = game._wildPokemonConfig;
@@ -450,6 +499,10 @@
         };
 
         proto.resolveOverworldPokemonBattle = function (result, wildPokemon) {
+            if(wildPokemon?.shared){
+                if(result!=="CAUGHT")this.socket.emit("wild:leave",wildPokemon.overworldSpawnInstanceId);
+                return;
+            }
             // Match the concrete spawn instance, never just its species ID.
             if (result === "WIN" || result === "CAUGHT") {
                 const spawnId = wildPokemon && wildPokemon.overworldSpawnInstanceId;

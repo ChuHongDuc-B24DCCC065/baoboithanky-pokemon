@@ -38,6 +38,10 @@ Move.prototype.walk = function (input) {
         return;
     }
 
+    if(this.socket.wild?.world.list(this.socket.mapId).some(s=>s.x===x&&s.y===y)){
+        this.socket.emit("wild:position",{mapId:this.socket.mapId,...this.socket.position});
+        return;
+    }
     const expected = { x: this.socket.position.x, y: this.socket.position.y };
     if (direction === "up") expected.y--;
     else if (direction === "down") expected.y++;

@@ -27,21 +27,15 @@ function setupViewportManager () {
     var resizeTicking = false;
 
     function applyGameScale () {
-        var BASE_WIDTH = 272;
-        var BASE_HEIGHT = 240;
-
-        var scaleX = window.innerWidth / BASE_WIDTH;
-        var scaleY = window.innerHeight / BASE_HEIGHT;
-        var rawScale = Math.min(scaleX, scaleY);
-
-        var finalScale;
-        if (rawScale >= 1) {
-            finalScale = Math.floor(rawScale);
-        } else {
-            finalScale = Math.max(0.2, rawScale);
-        }
-
-        document.documentElement.style.setProperty("--game-scale", finalScale);
+        // Chừa hai cột cho HUD khi màn hình ngang, hai dải trên dưới khi màn hình dọc.
+        const wide = !window.matchMedia("(max-width:759px) and (max-aspect-ratio:3/2), (max-width:499px)").matches;
+        const rail = Math.min(200, Math.max(124, window.innerWidth * 0.16));
+        // Tính cả viền của bản đồ khi phóng to.
+        const fit = Math.max(.2, Math.min((window.innerWidth - (wide ? 2 * rail + 52 : 24)) / 284,
+            (window.innerHeight - (wide ? 20 : 274)) / 252));
+        const root = document.documentElement;
+        root.style.setProperty("--map-fit", fit);
+        root.style.setProperty("--game-scale", Number(root.dataset.zoom) || fit);
         resizeTicking = false;
     }
 
@@ -67,19 +61,20 @@ function setupLogoutHandler () {
     var logoutBtn = document.getElementById("btn-logout");
     if (!logoutBtn) return;
 
-    logoutBtn.addEventListener("click", function () {
+    logoutBtn.addEventListener("click", async function () {
         // Chống gửi nhiều request logout đồng thời
         if (isLoggingOut) return;
 
-        if (!window.confirm("Bạn có chắc chắn muốn đăng xuất khỏi Poké-Engine?")) {
+        if (!await window.gameDialog("Bạn muốn kết thúc phiên chơi này?", "Đăng xuất", "Đăng xuất")) {
             logoutBtn.blur();
             return;
         }
 
         isLoggingOut = true;
         logoutBtn.disabled = true;
-        var originalText = logoutBtn.textContent;
-        logoutBtn.textContent = "...";
+        const label = logoutBtn.querySelector(".btn-label") || logoutBtn;
+        var originalText = label.textContent;
+        label.textContent = "...";
 
         function getCsrfToken() {
             var match = document.cookie.match(/(?:^|;\s*)poke\.csrf=([^;]+)/);
@@ -134,10 +129,10 @@ function setupLogoutHandler () {
                     var errMsg = (result.data && typeof result.data.message === "string" && result.data.message.trim().length > 0)
                         ? result.data.message.trim()
                         : ("Đăng xuất thất bại từ máy chủ (HTTP " + result.status + "). Vui lòng thử lại.");
-                    alert(errMsg);
+                    window.gameDialog(errMsg);
                     isLoggingOut = false;
                     logoutBtn.disabled = false;
-                    logoutBtn.textContent = originalText;
+                    label.textContent = originalText;
                 }
             })
             .catch(function (err) {
@@ -146,10 +141,10 @@ function setupLogoutHandler () {
                 var netMsg = isTimeout
                     ? "Yêu cầu đăng xuất quá thời gian chờ (10s). Vui lòng thử lại."
                     : ("Không thể kết nối đến máy chủ khi đăng xuất: " + (err ? err.message : "Lỗi mạng"));
-                alert(netMsg);
+                window.gameDialog(netMsg);
                 isLoggingOut = false;
                 logoutBtn.disabled = false;
-                logoutBtn.textContent = originalText;
+                label.textContent = originalText;
             });
         }
 

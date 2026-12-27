@@ -398,6 +398,13 @@ async function executeRegistration({ username, password, character = "red", idem
 
             // Khởi tạo economy cùng profile trong transaction đăng ký.
             transaction.create(economyRef, createInitialEconomyData());
+            // Tài khoản vừa tạo không cần nhập đội hình cũ từ trình duyệt.
+            if(process.env.WILD_SHARED==='1'){
+                const party=require('./pokemonPartyService');
+                transaction.create(party.getPartyDocumentRef(db,userRecord.uid),{
+                    ...party.createInitialPartyData(),migration:{status:'completed',result:'skipped_existing_data'}
+                });
+            }
 
             // Chốt quyền sở hữu username vĩnh viễn (xóa toàn bộ trường lease tạm)
             transaction.set(usernameRef, {

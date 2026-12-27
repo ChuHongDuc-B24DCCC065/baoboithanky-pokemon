@@ -1,4 +1,6 @@
 require("dotenv").config();
+// Bật thế giới chung trên Emulator. Có thể chọn WILD_SHARED=0 để đối chiếu bản cũ.
+if(process.env.FIREBASE_ENV==='emulator')process.env.WILD_SHARED ??= '1';
 
 const path = require("path");
 const fs = require("fs");
@@ -32,7 +34,10 @@ app.set("port", process.env.PORT || 3000);
 // Bảo tồn nguyên vẹn Socket.io 2.3.0 và hệ thống movement relay
 // Kết hợp theo dõi Active Sockets cho người dùng phục vụ Logout-All
 const core = new Core();
+let wildSync;
 io.on("connection", (socket) => {
+    if(wildSync) wildSync.connect(socket);
+    else socket.on("wild:sync", ack => { if(typeof ack==="function") ack({legacy:true}); });
     if (socket.userId) {
         registerSocket(socket.userId, socket);
         socket.once("disconnect", () => {
@@ -247,6 +252,23 @@ const startServer = async () => {
         }));
 
         // 8. Mở cổng HTTP an toàn với cơ chế bắt lỗi EADDRINUSE
+        if(process.env.WILD_SHARED==="1"){
+            const WildSync=require("./server/socket/wildSync");
+            wildSync=new WildSync(io);
+            const Encounters=require('./server/services/wildEncounterService');
+            const Recovery=require('./server/services/wildRecoveryService');
+            const {Capture}=require('./server/services/wildCaptureService');
+            const encounters=new Encounters(wildSync);
+            const db=getFirestore();
+            const species=await require('./server/services/pokemonCatalogService').getEffectiveSpecies(db);
+            const catalog=require('./server/services/pokemonMoveCatalogService').getCatalogData(species);
+            const PI=require('./public/js/engine/pokemon/pokemonInstance');
+            PI.configureMoveCatalog(catalog.moves,catalog.learnsets,PI.MOVE_VERSION_GROUP);
+            app.locals.wildCapture=new Capture(encounters,db,species);
+            await new Recovery(encounters,db).restore();
+            await wildSync.start();
+            http.once("close",()=>clearInterval(wildSync.timer));
+        }
         await listenHttpServer(app.get("port"));
         console.log("Server listening on :" + app.get("port"));
     } catch (err) {

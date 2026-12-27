@@ -665,6 +665,9 @@ async function awardBattleReward(uid, payload, db = getFirestore()) {
 }
 
 async function resolveCaptureBall(uid, payload, db = getFirestore()) {
+    if(process.env.WILD_SHARED==='1' && payload?.action==='consume'){
+        throw createEconomyError("Hãy cập nhật phiên chơi.", "WILD_REQUIRED", 409);
+    }
     const hasBallId = Boolean(payload && Object.hasOwn(payload, "ballId"));
     const fields = ["operationId", "captureId", "action"];
     validateOperationPayload(payload, hasBallId ? [...fields, "ballId"] : fields);

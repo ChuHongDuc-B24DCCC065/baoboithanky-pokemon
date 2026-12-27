@@ -23,7 +23,7 @@ function walk(element, callback) {
     element.children.forEach((child) => walk(child, callback));
 }
 
-function run() {
+async function run() {
     const sourceSpecies = JSON.parse(fs.readFileSync(path.join(__dirname, "../../public/res/pokemon/species.json"), "utf8"));
     const pokemon = new PokemonInstance(sourceSpecies[0], 7);
     pokemon.exp = 42;
@@ -37,7 +37,7 @@ function run() {
     ui.selectedPokemonInstanceId = pokemon.instanceId;
 
     const previousDocument = global.document;
-    const previousConfirm = global.confirm;
+    const previousConfirm = global.gameDialog;
     global.document = { createElement: (tagName) => new FakeElement(tagName) };
     try {
         let closeCalls = 0;
@@ -107,7 +107,7 @@ function run() {
 
         const evolutionLabels = [];
         const evolutionSelections = [];
-        global.confirm = (message) => {
+        global.gameDialog = (message) => {
             evolutionLabels.push(message);
             return true;
         };
@@ -122,7 +122,7 @@ function run() {
                 if (element.textContent === `Tiến hóa thành ${targetLabel}`) evolveButton = element;
             });
             assert(evolveButton);
-            evolveButton.listeners.click();
+            await evolveButton.listeners.click();
             assert.strictEqual(evolutionLabels.at(-1), `Tiến hóa ${party[0].name} thành ${targetLabel}?`);
             assert.deepStrictEqual(evolutionSelections.at(-1), {
                 instanceId: party[0].instanceId, fromSpeciesId: from, expectedRevision: 12
@@ -170,14 +170,12 @@ function run() {
     } finally {
         if (previousDocument === undefined) delete global.document;
         else global.document = previousDocument;
-        if (previousConfirm === undefined) delete global.confirm;
-        else global.confirm = previousConfirm;
+        if (previousConfirm === undefined) delete global.gameDialog;
+        else global.gameDialog = previousConfirm;
     }
 }
 
-try {
-    run();
-} catch (error) {
+run().catch(error => {
     console.error("Pokémon Status UI tests failed:", error);
     process.exitCode = 1;
-}
+});

@@ -74,7 +74,7 @@
             }
             g.atlas.refresh();
         }
-        talk(npc){
+        async talk(npc){
             const jobs=Object.values(this.data?.active||{}).filter(q=>q.map===this.game.savedData.map&&q.npc===npc.id&&q.progress<q.goal);
             // Khi trò chuyện chỉ cần mã NPC. Khi giao đồ, gửi thêm mã nhiệm vụ để server biết phải kiểm tra và trừ món nào.
             const send=quest=>this.game.socket.emit('quest:npc',{npc:npc.id,quest},async result=>{
@@ -84,7 +84,7 @@
             });
             if(jobs.some(q=>q.type==='talk'))send(null);
             const delivery=jobs.find(q=>q.type==='deliver');
-            if(delivery&&confirm(describe(this.game,delivery)+'?'))send(delivery.id);
+            if(delivery && await window.gameDialog(describe(this.game,delivery)+'?', 'Giao vật phẩm', 'Giao đồ'))send(delivery.id);
         }
         render(close){
             const el=document.createElement('div');

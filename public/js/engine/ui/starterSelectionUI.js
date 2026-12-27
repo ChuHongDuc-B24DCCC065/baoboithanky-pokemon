@@ -79,12 +79,12 @@
         const starterMeta = STARTERS.find(function (s) { return s.id === speciesId; });
         const name = starterMeta ? starterMeta.name : speciesId;
 
-        const confirmed = window.confirm(`Bạn có chắc chắn muốn chọn ${name} làm Pokémon đồng hành đầu tiên không?`);
+        const confirmed = await window.gameDialog(`Bạn có chắc chắn muốn chọn ${name} làm Pokémon đồng hành đầu tiên không?`, "Bạn đồng hành", "Chọn Pokémon");
         if (!confirmed) return;
 
         const speciesData = this.getSpeciesData(speciesId);
         if (!speciesData) {
-            window.alert("Không thể tải dữ liệu Pokémon mới nhất. Vui lòng tải lại game rồi thử lại.");
+            await window.gameDialog("Không thể tải dữ liệu Pokémon mới nhất. Vui lòng tải lại game rồi thử lại.");
             return;
         }
         const InstanceClass = (typeof PokePokemonInstance !== "undefined")
@@ -92,12 +92,12 @@
             : (typeof require !== "undefined" ? require("./pokemonInstance") : null);
 
         if (!InstanceClass) {
-            alert("Lỗi: Không tìm thấy lớp đối tượng Pokémon Instance.");
+            await window.gameDialog("Lỗi: Không tìm thấy lớp đối tượng Pokémon Instance.");
             return;
         }
 
         if (!this.partyService || typeof this.partyService.addPokemon !== "function") {
-            alert("Party chưa được đồng bộ với máy chủ. Vui lòng tải lại game trước khi chọn Pokémon.");
+            await window.gameDialog("Party chưa được đồng bộ với máy chủ. Vui lòng tải lại game trước khi chọn Pokémon.");
             return;
         }
 
@@ -107,18 +107,18 @@
         try {
             result = await this.partyService.addPokemon(instance, { isNewCapture: true, isStarter: true });
             if (!result || !result.success) {
-                alert("Không thể nhận Pokémon: " + ((result && (result.message || result.reason)) || "Lỗi không xác định"));
+                await window.gameDialog("Không thể nhận Pokémon: " + ((result && (result.message || result.reason)) || "Lỗi không xác định"));
                 return;
             }
             if (typeof this.partyService.setStarterChosen === "function" && !this.partyService.isStarterChosen()) {
                 const starterResult = await this.partyService.setStarterChosen(true);
                 if (!starterResult || !starterResult.success) {
-                    alert("Pokémon đã được lưu nhưng chưa thể xác nhận lựa chọn Pokémon khởi đầu. Vui lòng tải lại game.");
+                    await window.gameDialog("Pokémon đã được lưu nhưng chưa thể xác nhận lựa chọn Pokémon khởi đầu. Vui lòng tải lại game.");
                     return;
                 }
             }
         } catch (error) {
-            alert("Không thể lưu Pokémon lên máy chủ: " + (error && error.message ? error.message : "lỗi mạng"));
+            await window.gameDialog("Không thể lưu Pokémon lên máy chủ: " + (error && error.message ? error.message : "lỗi mạng"));
             return;
         } finally {
             this.isChoosing = false;

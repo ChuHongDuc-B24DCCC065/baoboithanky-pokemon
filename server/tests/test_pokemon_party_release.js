@@ -173,7 +173,7 @@ async function run() {
         let confirmResult = false;
         let confirmationCount = 0;
         let renderRefreshCount = 0;
-        global.window = { confirm: () => { confirmationCount++; return confirmResult; } };
+        global.window = { gameDialog: async () => { confirmationCount++; return confirmResult; } };
         const modalManager = {
             activeModal: "pokemon",
             registerModal() {},

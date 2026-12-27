@@ -6,7 +6,9 @@ const { createInterface } = require('node:readline');
 const { chromium } = require('playwright');
 
 const project = 'demo-poke-engine';
-const base = 'http://127.0.0.1:3000';
+const port = Number(process.env.POKE_TEST_PORT || 3000);
+assert(Number.isInteger(port) && port > 0 && port < 65536);
+const base = 'http://127.0.0.1:' + port;
 
 async function verifyEmulators() {
   const endpoints = { auth: '127.0.0.1:9099', firestore: '127.0.0.1:8080' };
@@ -43,12 +45,17 @@ async function main() {
   Object.assign(process.env, {
     FIREBASE_ENV: 'emulator',
     FIREBASE_PROJECT_ID: project,
-    PORT: '3000',
+    PORT: String(port),
+    ALLOWED_ORIGINS: base,
     NODE_ENV: 'test',
     CSRF_SECRET: randomBytes(32).toString('hex'),
     IDEMPOTENCY_SECRET: randomBytes(32).toString('hex'),
   });
-  const server = fork('app.js', [], { stdio: ['ignore', 'pipe', 'inherit', 'ipc'] });
+  if(process.argv.includes('--wild')){
+    process.env.WILD_SHARED='1';
+    await require('./wild.cjs').seed();
+  }
+  const server = fork(process.argv.includes('--wild')?'server/tests/playwright/wild-server.cjs':'app.js', [], { stdio: ['ignore', 'pipe', 'inherit', 'ipc'] });
   const stopped = new Promise((resolve) => server.once('close', resolve));
   let browser;
   try {
@@ -63,7 +70,7 @@ async function main() {
       });
       lines.on('line', (line) => {
         console.log(line);
-        if (line === 'Server listening on :3000') {
+        if (line === 'Server listening on :' + port) {
           clearTimeout(timer);
           resolve();
         }

@@ -27,6 +27,7 @@ Character.prototype.addToScene = function () {
     if (this.type == 1)
         this.$el.setAttribute("online", true);
 
+    if(this.isPlayer) this.$el.style.zIndex="5";
     this.game.$world.append(this.$el);
 };
 
