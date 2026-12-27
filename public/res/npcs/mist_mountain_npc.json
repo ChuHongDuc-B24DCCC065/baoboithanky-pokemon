@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "mapId": "mist_mountain",
+  "npcs": [
+    {
+      "id": "guide-mist_mountain",
+      "name": "Người dẫn đường Sơn",
+      "position": {
+        "x": 14,
+        "y": 12
+      },
+      "sprite": "leaf",
+      "facing": "down",
+      "collision": true,
+      "dialogue": [
+        "Sương tan dần khi đến gần đỉnh băng."
+      ],
+      "questIds": []
+    }
+  ]
+}

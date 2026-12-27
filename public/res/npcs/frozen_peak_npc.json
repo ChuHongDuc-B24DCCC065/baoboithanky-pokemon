@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "mapId": "frozen_peak",
+  "npcs": [
+    {
+      "id": "guide-frozen_peak",
+      "name": "Nhà nghiên cứu Tuyết",
+      "position": {
+        "x": 14,
+        "y": 12
+      },
+      "sprite": "leaf",
+      "facing": "down",
+      "collision": true,
+      "dialogue": [
+        "Các cột băng giữ lại những bọt khí từ thời xa xưa."
+      ],
+      "questIds": []
+    }
+  ]
+}

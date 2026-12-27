@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "mapId": "crystal_cave",
+  "npcs": [
+    {
+      "id": "guide-crystal_cave",
+      "name": "Thợ đá An",
+      "position": {
+        "x": 14,
+        "y": 12
+      },
+      "sprite": "leaf",
+      "facing": "down",
+      "collision": true,
+      "dialogue": [
+        "Ánh xanh trên vách đá dẫn về phía thung lũng."
+      ],
+      "questIds": []
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "mapId": "emerald_island",
+  "npcs": [
+    {
+      "id": "guide-emerald_island",
+      "name": "Người giữ đèn Vân",
+      "position": {
+        "x": 14,
+        "y": 12
+      },
+      "sprite": "leaf",
+      "facing": "down",
+      "collision": true,
+      "dialogue": [
+        "Đứng trên đảo có thể nhìn thấy ánh đèn thành phố lúc chiều tà."
+      ],
+      "questIds": []
+    }
+  ]
+}

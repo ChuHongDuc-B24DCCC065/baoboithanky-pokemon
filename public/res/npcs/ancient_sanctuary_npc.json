@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "mapId": "ancient_sanctuary",
+  "npcs": [
+    {
+      "id": "guide-ancient_sanctuary",
+      "name": "Người giữ đền Minh",
+      "position": {
+        "x": 14,
+        "y": 12
+      },
+      "sprite": "leaf",
+      "facing": "down",
+      "collision": true,
+      "dialogue": [
+        "Những ngọn đèn này đã cháy suốt hàng trăm năm."
+      ],
+      "questIds": []
+    }
+  ]
+}

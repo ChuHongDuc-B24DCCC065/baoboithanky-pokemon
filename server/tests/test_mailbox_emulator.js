@@ -1,0 +1,53 @@
+const assert=require('node:assert/strict');
+const {randomUUID}=require('node:crypto');
+assert.equal(process.env.GCLOUD_PROJECT,'demo-poke-engine');
+assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080');
+assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9099');
+Object.assign(process.env,{FIREBASE_ENV:'emulator',FIREBASE_PROJECT_ID:'demo-poke-engine',NODE_ENV:'test'});
+const config=require('../config/firebase');
+const mail=require('../services/mailboxService');
+const eco=require('../services/economyService');
+async function run(){
+    const db=config.getFirestore(),uid=randomUUID(),ref=eco.getEconomyDocumentRef(db,uid);
+    await ref.set({...eco.createInitialEconomyData(),migration:{status:'completed'},items:{poke_ball:999}});
+    const gift={items:{poke_ball:1},gold:7};
+    const batch=db.batch();
+    for(let i=0;i<23;i++)mail.deliver(batch,uid,'m'+i,'quest','Test','',i?{gold:2,items:{}}:gift);
+    await batch.commit();
+    const page=await mail.list(uid);
+    assert.equal(page.unread,23);
+    assert.equal(page.letters.length,20);
+    assert.equal((await mail.list(uid,page.next)).letters.length,3);
+    const claim=()=>mail.change(uid,'m0','claim',1);
+    await assert.rejects(mail.change(randomUUID(),'m0','read'),{code:'MAIL_NOT_FOUND'});
+    await assert.rejects(mail.change(uid,'m0','revoke',1),{code:'MAIL_PROTECTED'});
+    await assert.rejects(mail.change(uid,'m0','delete'),{code:'MAIL_PROTECTED'});
+    await mail.change(uid,'m0','read');
+    await assert.rejects(claim(),{code:'INVENTORY_LIMIT_EXCEEDED'});
+    assert.equal((await ref.get()).data().balance,0);
+    await ref.update({'items.poke_ball':998});
+    await assert.rejects(mail.change(uid,'m0','claim',2),{code:'MAIL_CHANGED'});
+    // Giả lập hai tab cùng nhận một lá thư. Một yêu cầu phải được nhận diện là trùng và số dư chỉ tăng một lần.
+    const pair=await Promise.all([claim(),claim()]);
+    assert.equal(pair.filter(x=>x.duplicate).length,1);
+    assert.equal((await ref.get()).data().balance,7);
+    // Lùi thời điểm nhận để kiểm tra mốc dọn thư 30 ngày mà không phải chờ thật. Biên nhận phải còn sau khi xóa thư.
+    await mail.inbox(uid).doc('m0').update({claimedAt:Date.now()-31*86400000});
+    await mail.list(uid);
+    assert.equal((await mail.inbox(uid).doc('m0').get()).exists,false);
+    assert((await mail.receipt(uid,'m0').get()).exists);
+    assert.equal((await mail.claimAll(uid)).length,22);
+    assert.equal((await ref.get()).data().balance,51);
+    const campaigns=require('../services/mailCampaignService');
+    const other=randomUUID();
+    for(const id of [uid,other])await db.collection('users').doc(id).set({isActive:true});
+    const broadcast={id:randomUUID(),source:'admin',targets:'all',title:'Test',body:'',reward:{gold:1,items:{}}};
+    await campaigns.send('test-admin',broadcast);
+    await campaigns.send('test-admin',broadcast);
+    await assert.rejects(campaigns.send('test-admin',{...broadcast,title:'changed'}),{code:'CAMPAIGN_CONFLICT'});
+    for(const id of [uid,other])assert.equal((await mail.list(id)).pending,1);
+    await campaigns.revoke('test-admin',broadcast.id);
+    for(const id of [uid,other])assert.equal((await mail.list(id)).pending,0);
+    console.log('PASS mailbox');
+}
+run().catch(e=>{console.error(e);process.exitCode=1}).finally(config.cleanupFirebase);

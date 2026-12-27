@@ -69,20 +69,26 @@ Game.prototype.cancelCameraMotion = function () {
 Game.prototype.cameraResetToPlayer = function () {
     if (!this.player || !this.player.position || !this.$world) return;
     this.cancelCameraMotion();
+    const { left, top } = this.cameraOffset(this.player.position.x, this.player.position.y);
+    this.$world.css({ left: left + "px", top: top + "px", transform: "" });
+};
 
+// Đặt nhân vật gần tâm màn hình bằng cách dịch thế giới ngược hướng di chuyển.
+// Map nhỏ hơn khung nhìn thì căn giữa. Map lớn hơn thì giới hạn độ dịch tại hai mép để không lộ khoảng trống.
+Game.prototype.cameraOffset = function (x, y) {
     const mapWidth = this.mapData.width * this.tileSize;
     const mapHeight = this.mapData.height * this.tileSize;
     const maxLeft = Math.max(0, mapWidth - this.level.size.width);
     const maxTop = Math.max(0, mapHeight - this.level.size.height);
-    let left = this.level.scale.x - (this.player.position.x * this.tileSize);
-    let top = this.level.scale.y - (this.player.position.y * this.tileSize);
+    let left = this.level.scale.x - x * this.tileSize;
+    let top = this.level.scale.y - y * this.tileSize;
 
     if (mapWidth <= this.level.size.width) left = (this.level.size.width - mapWidth) / 2;
     else left = Math.max(-maxLeft, Math.min(0, left));
     if (mapHeight <= this.level.size.height) top = (this.level.size.height - mapHeight) / 2;
     else top = Math.max(-maxTop, Math.min(0, top));
 
-    this.$world.css({ left: left + "px", top: top + "px" });
+    return { left, top };
 };
 
 // need to be refactored

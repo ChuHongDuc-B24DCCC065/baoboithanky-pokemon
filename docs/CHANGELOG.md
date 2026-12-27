@@ -1,5 +1,32 @@
 # Changelog
 
+## Kiểm tra trước khi đưa lên main
+
+- Sau khi bổ sung chú thích, chạy lại `npm run test:world` trên Firebase Emulator `demo-poke-engine` với Playwright 1.62.1. Lệnh trả mã 0. Đạt 18/18 ca hồi quy, 38/38 lượt qua cổng và các kiểm tra mở rộng về nhiệm vụ, Admin, hộp thư và mã thưởng. HTTP 409 khi túi đầy là kết quả dự kiến. Sau khi bán bớt đồ, nhận quà thành công.
+
+## Chú thích thuật toán bằng tiếng Việt
+
+- Thêm 128 cụm chú thích trong 39 file mã nguồn và kiểm thử. Các ví dụ giải thích nội suy bước đi, chỉ số ô, BFS tìm đường, DFS kiểm tra nhiệm vụ, chọn nhiệm vụ ngày, đồng bộ nhiều tab và chống nhận thưởng trùng.
+- Đối chiếu nội dung trước và sau khi loại các chú thích mới, giữ nguyên mã thực thi. Kiểm tra cú pháp JS/CJS và `git diff --check` đạt. Chạy bằng Node các file `server/tests/test_grid_motion.js` (6/6), `test_world_map_validation.js` (16 map), `test_shop_purchase_service.js` và `test_hud_inventory_system.js` (78/78) đều đạt. Không chạy lại Playwright hoặc Emulator trong lượt chỉ thêm chú thích này.
+
+## M0–M3 · Kiểm tra thế giới và di chuyển
+
+- M0. Lần đầu `npm run test:playwright` trên demo-poke-engine đạt 17/18. Ca releaseCancel chờ Pokédex, Emulator báo transaction lock timeout. Xếp hàng ghi trong pokedexProgressService.js và chờ trước reload ở flows.cjs. Chạy lại đạt 18/18. Playwright 1.62.1 lấy qua NODE_PATH từ runtime local.
+- M1. `node server/tests/world_preview.cjs` tạo HTML tạm có lưới 16 px, NPC, quái ban đầu, cổng và spawn. Đã mở 6 map bằng Chrome Playwright. `node server/tests/test_world_map_validation.js` kiểm tra ảnh, liên thông và đường về.
+- M2. Giữ PNG, sửa forest_route_info.json, thống nhất authController.js và worldRegistryService.js. Kiểm tra 7.690 tọa độ đạt, Playwright đạt 18/18. Bốn ô cô lập phát hiện trong lần sửa đầu đã được xử lý.
+- M3. gameobjects.js, camera.js, index.js, keyboard.js chuyển nhân vật chính sang nội suy theo thời gian. `node server/tests/test_grid_motion.js` đạt 6 tổ hợp 60/120/144 Hz mô phỏng. Chạy riêng với POKE_PROFILE_WORLD=1 và POKE_PROFILE_MS=300000 để đo 5 phút hoặc POKE_WORLD_UI=1 để thử di chuyển hai phiên.
+- Đo 5 phút ở M3 đạt 1.112 bước, p95 7,2 ms. Sửa fixture dùng thuốc do Pokémon tự hồi đầy HP trong lúc đo. Kiểm tra số thuốc giảm đúng một. Ca hai phiên xác nhận chặn NPC, đồng bộ vị trí, chuyển map hai chiều và khôi phục.
+
+## M4–M11 · 16 khu vực, nhiệm vụ RPG và thư thưởng
+
+- M4–M5. Thêm `scripts/build-regions.cjs`, atlas, PNG và JSON cho 10 khu vực, giữ ảnh cũ. `worldAtlas.js` và HUD có bản đồ thế giới, lộ trình, điểm đã ghé, cổng khóa, bản đồ nhỏ thu gọn. Kiểm tra liên thông, NPC, ảnh nền, spawn, quái và 38 cổng. Chỉnh tổng cộng 95 ô tại forest_route sau đối chiếu lưới.
+- M6–M8. Thêm mailboxService, mailCampaignService, tuyến hộp thư, giao diện Admin và người chơi. Mã thưởng chuyển sang thư, giữ lịch sử đổi mã và giao dịch thưởng chiến đấu. Emulator kiểm tra phân trang, nhận đồng thời, túi đầy, bán và thử lại, xóa thư giữ biên nhận, mốc 30 ngày, gửi một/nhiều/toàn bộ, quyền và thu hồi đồng thời.
+- M9–M10. Thêm questService, questCatalogService, route, form Admin và nhật ký J. Kết nối auth, Socket.IO, economyService và pokemonPartyService. Xử lý đồng bộ nhật ký tuần tự, sửa trường item trong form Admin. Kiểm tra 50 nhiệm vụ chính/phụ bằng fixture dịch vụ, 5 nhiệm vụ ngày cá nhân, chuyển ngày, bản cũ, mở cổng và chống cấp quà trùng.
+- M11. `npm run test:playwright` giữ 18 ca hồi quy với luồng đổi mã mới. `npm run test:world` bật thêm kiểm tra Node, Admin, nhật ký, bản đồ, hộp thư, Shift và 38 cổng trên demo-poke-engine. Dùng `$env:POKE_PROFILE_WORLD='1'` và `$env:POKE_PROFILE_MS='300000'` trước lệnh để đo 5 phút. Cần npm ci ở checkout mới, Firebase CLI, Java và Chrome hoặc Chromium. Lần chạy profile dùng nhân vật đi qua lại tự động hai ô. Thử từng cổng dùng fixture vị trí và quyền mở cổng, thao tác Space và đối chiếu bản lưu trên Emulator.
+- Các suite kiểm tra riêng đã đạt gồm HUD 78/78, Auth phase 2 27/27, Auth tích hợp 11/11, di chuyển mô phỏng, cửa hàng, di chuyển dữ liệu túi và đội, chiến đấu, API economy, party, evolution, box, capture, Pokédex, mã quà, hộp thư và nhiệm vụ. Chỉ dùng dữ liệu demo.
+- Lượt tích hợp cuối `npm run test:world` kèm profile 300.000 ms trả mã 0. Đạt 18/18 ca cũ và 38/38 lượt qua cổng. Chrome ghi 43.137 khung hình, 1.112 bước, trung vị khoảng 145 FPS, p95 7,1 ms. HTTP 409 ở thao tác nhận khi túi đầy là phản hồi dự kiến. Kiểm tra giao diện ở chiều rộng 390, 1.024 và 1.280 px xác nhận minimap không đè bảng trạng thái. Chưa đo hiệu năng thiết bị di động thật hay thử tải đông người.
+- Hoàn tác theo thứ tự giao diện và route mới, hook nghiệp vụ, thay đổi world và tài nguyên mới, cuối cùng là di chuyển. Khôi phục đồng bộ luồng mã quà với UI. Giữ nguyên biên nhận, thư và tiến độ đã ghi để tránh phát thưởng hai lần. Nếu từng lưu tại khu vực mới cần đưa người chơi về map cũ hợp lệ trước khi gỡ registry mới. Không dùng reset toàn repo.
+
 ## Chạy lại 18 ca Playwright bằng một lệnh
 
 - Chạy `npm ci` một lần trên checkout mới. Từ thư mục gốc, dùng `npm run test:playwright` để bật Auth, Firestore, server game và trình duyệt. Cần Firebase CLI, Java và Chrome hoặc Chromium. Xem .agents/skills/poke-engine-test/SKILL.md để chuẩn bị môi trường.

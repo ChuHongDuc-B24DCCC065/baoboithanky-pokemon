@@ -35,6 +35,11 @@ async function verifyEmulators() {
 
 async function main() {
   await verifyEmulators();
+  // Chỉ bật các luồng mở rộng sau khi đã xác minh đúng Emulator demo. Lệnh kiểm thử thông thường vẫn dùng 18 ca gốc.
+  if(process.argv.includes('--world')){
+    process.env.POKE_WORLD_UI='1';
+    process.env.POKE_ALL_PORTALS='1';
+  }
   Object.assign(process.env, {
     FIREBASE_ENV: 'emulator',
     FIREBASE_PROJECT_ID: project,

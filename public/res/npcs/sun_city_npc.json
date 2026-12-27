@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "mapId": "sun_city",
+  "npcs": [
+    {
+      "id": "guide-sun_city",
+      "name": "Kiến trúc sư Hạ",
+      "position": {
+        "x": 14,
+        "y": 12
+      },
+      "sprite": "leaf",
+      "facing": "down",
+      "collision": true,
+      "dialogue": [
+        "Từ quảng trường, sáu con đường tỏa đi khắp miền."
+      ],
+      "questIds": []
+    }
+  ]
+}

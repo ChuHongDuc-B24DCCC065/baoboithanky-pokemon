@@ -26,6 +26,8 @@
         pokemon: "Quản lý Pokémon",
         items: "Quản lý vật phẩm",
         "reward-codes": "Mã thưởng",
+        mail: "Hộp thư",
+        quests: "Nhiệm vụ",
         maps: "Quản Lý Bản Đồ (Sắp Ra Mắt)",
         settings: "Cài Đặt Hệ Thống (Sắp Ra Mắt)"
     };
@@ -970,6 +972,10 @@
             fetchPokemonCatalog();
         } else if (targetTab === "items" && !catalogState.itemsLoaded) {
             fetchItemCatalog();
+        } else if(targetTab==="quests"){
+            window.loadQuestEditor(adminApi);
+        } else if (targetTab === "mail") {
+            document.getElementById("mail-refresh").click();
         } else if (targetTab === "reward-codes") {
             document.getElementById("reward-code-refresh").click();
         }
@@ -1355,6 +1361,71 @@
         if (btnRecheck) btnRecheck.addEventListener("click", checkAdminAuth);
     }
 
+    async function adminApi(url,body) {
+        const options=body?{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":getCsrfToken()},body:JSON.stringify(body)}:{};
+        const response=await fetch("/api/admin/"+url,options);
+        const result=await response.json();
+        if(!result.success)throw new Error(result.code||"Lỗi máy chủ");
+        return result.data;
+    }
+    function initMail(){
+        const form=document.getElementById("mail-create"), status=document.getElementById("mail-status");
+        const table=document.getElementById("mail-history");
+        // Giữ ID khi gửi lại cùng nội dung sau lỗi mạng. Sửa biểu mẫu thì tạo ID mới để phân biệt hai đợt quà khác nhau.
+        let id=crypto.randomUUID(),busy=false;
+        form.oninput=()=>{id=crypto.randomUUID()};
+        const more=document.getElementById("mail-more");
+        async function refresh(after){
+            // Lấy tiếp từ đợt gửi cuối trang trước. Tải lại từ đầu thì thay cả bảng, tránh hiển thị trùng.
+            const rows=await adminApi(after?"mail?after="+encodeURIComponent(after):"mail");
+            if(!after)table.replaceChildren();
+            more.hidden=rows.length<30;
+            more.onclick=()=>refresh(rows.at(-1).id).catch(e=>{status.textContent=e.message});
+            for(const row of rows){
+                const tr=table.insertRow(),s=row.spec,c=row.counts;
+                appendTextCell(tr,s.title+" · "+s.source+" · "+new Date(row.createdAt).toLocaleString("vi-VN")+" · "+s.actor);
+                const details=document.createElement("details"),summary=document.createElement("summary");
+                summary.textContent=row.status;
+                details.append(summary,s.body);
+                tr.firstChild.append(details);
+                appendTextCell(tr,s.targets==="all"?"Tất cả":s.targets.join(", "));
+                appendTextCell(tr,JSON.stringify(s.reward));
+                appendTextCell(tr,[c.pending,c.claimed,c.revoked].join(" / "));
+                const actions=tr.insertCell();
+                for(const action of ["resume","revoke"]){
+                    if(action==="resume"?row.status!=="sending":!c.pending)continue;
+                    const btn=document.createElement("button");
+                    btn.className="btn btn-secondary";
+                    btn.textContent=action==="resume"?"Tiếp tục gửi":"Thu hồi quà chưa nhận";
+                    btn.onclick=()=>{if(confirm(btn.textContent+"?"))run(()=>adminApi("mail/"+row.id+"/"+action,{}))};
+                    actions.append(btn);
+                }
+            }
+        }
+        async function run(fn){
+            if(busy)return;
+            busy=true;
+            try{await fn();await refresh();status.textContent="Đã cập nhật."}
+            catch(e){status.textContent=e.message}
+            finally{busy=false}
+        }
+        document.getElementById("mail-refresh").onclick=()=>run(()=>{});
+        form.onsubmit=e=>{
+            e.preventDefault();
+            const data=Object.fromEntries(new FormData(form));
+            data.id=id;
+            data.gold=Number(data.gold);
+            // Dấu * biểu thị toàn bộ người chơi. Các trường hợp khác chuyển chuỗi nhập thành danh sách UID cho server kiểm tra.
+            data.targets=data.targets.trim()==="*"?"all":data.targets.split(",").map(s=>s.trim());
+            data.items=Object.fromEntries(data.items.trim().split(/\n/).filter(Boolean).map(line=>{
+                const [name,n]=line.trim().split(/\s+/);
+                return [name,Number(n)];
+            }));
+            data.reward={gold:data.gold,items:data.items};
+            if(!confirm([data.title,data.body,data.source,data.targets==="all"?"TẤT CẢ":data.targets.join(", "),JSON.stringify(data.reward),"Xác nhận gửi?"].join("\n")))return;
+            run(async()=>{await adminApi("mail",data);form.reset();id=crypto.randomUUID()});
+        };
+    }
     function initRewardCodes() {
         const endpoint = "/api/admin/reward-codes";
         const form = document.getElementById("reward-code-create");
@@ -1542,6 +1613,7 @@
         initItemEditor();
         initPokemonEditor();
         initRewardCodes();
+        initMail();
         const refreshPokemon = document.getElementById("btn-refresh-pokemon-catalog");
         if (refreshPokemon) refreshPokemon.addEventListener("click", fetchPokemonCatalog);
         const refreshItems = document.getElementById("btn-refresh-item-catalog");

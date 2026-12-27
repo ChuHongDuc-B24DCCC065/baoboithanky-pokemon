@@ -16,6 +16,7 @@ async function register(browser, base) {
   p.on('dialog', (d) => d.accept());
   p.on('pageerror', (e) => console.error('Browser:', e.message));
   p.on('console', (m) => {
+    if (m.text().startsWith('Quest update failed')) console.warn(m.text());
     if (m.type() === 'error') console.warn('Console:', m.text().slice(0, 160));
   });
   p.on('response', (r) => {
@@ -92,6 +93,10 @@ module.exports = async function run(browser, base) {
   await seedTeam(mons);
   await eco.update({ balance: 100 });
   async function reload() {
+    // Let outstanding Pokédex transactions finish before destroying this document.
+    await p.evaluate(async () => {
+      await window._pokeGameInstance.pokedexProgressService?._mergeQueue;
+    });
     await p.reload({ waitUntil: 'domcontentloaded' });
     await p.waitForFunction(
       () =>
@@ -101,6 +106,57 @@ module.exports = async function run(browser, base) {
     );
   }
   await reload();
+
+  if (process.env.POKE_PROFILE_WORLD === '1') {
+    const requests = [];
+    const record = (r) => requests.push(new URL(r.url()).pathname);
+    p.on('request', record);
+    const profile = await p.evaluate(async (duration) => {
+      const game = window._pokeGameInstance;
+      const frames = [];
+      let last = performance.now();
+      const start = last;
+      const player = game.player;
+      const startX = player.position.x;
+      let steps = 0;
+      const original = game.onPlayerStep;
+      game.onPlayerStep = function (direction) {
+        steps++;
+        original.call(this, direction);
+        if (performance.now() - start < duration || player.position.x !== startX) {
+          player.walk(player.position.x === startX ? 'right' : 'left');
+        }
+      };
+      player.walk('right');
+      await new Promise((resolve) => {
+        function sample(now) {
+          if (now > last) frames.push(now - last);
+          last = now;
+          if (now - start < duration || player.walkInProgress) requestAnimationFrame(sample);
+          else resolve();
+        }
+        requestAnimationFrame(sample);
+      });
+      game.onPlayerStep = original;
+      // Sắp thời gian khung hình từ ngắn tới dài. p95 là mốc mà khoảng 95% khung hình có thời gian không vượt quá nó.
+      frames.sort((a, b) => a - b);
+      const preparationMs = {};
+      for (const id of Object.keys(game.worldRegistry.maps)) {
+        const before = performance.now();
+        await game.prepareMap(id);
+        preparationMs[id] = Math.round(performance.now() - before);
+      }
+      return { frames: frames.length, steps, medianFPS: 1000 / frames[Math.floor(frames.length / 2)],
+        p95: frames[Math.floor(frames.length * .95)], preparationMs };
+    }, Number(process.env.POKE_PROFILE_MS || 3000));
+    p.off('request', record);
+    console.log('World profile', profile, requests.length, requests.filter(r => r.startsWith('/api/')));
+    assert(profile.steps >= Math.floor(Number(process.env.POKE_PROFILE_MS || 3000) / 285));
+    assert(profile.medianFPS >= 58 && profile.p95 <= 20);
+    // Passive recovery during profiling can fill the lead's HP before the potion case.
+    await seedTeam(mons);
+    await reload();
+  }
 
   const passed = new Set();
   // Cases share a party and economy. Stop on failure instead of testing a corrupt fixture.
@@ -136,6 +192,97 @@ module.exports = async function run(browser, base) {
   };
   const online = () => p.evaluate(() => Object.keys(window._pokeGameInstance.onlinePlayers).length);
 
+  if (process.env.POKE_WORLD_UI === '1') try {
+    await check(async () => (await online()) === 1);
+    await p.keyboard.press('j');
+    await btn('Hằng ngày');
+    assert.equal(await p.locator('article.rpg-map-info-card').count(),5);
+    await btn('Cốt truyện');
+    await btn('Nhận nhiệm vụ');
+    await btn('Ghim');
+    await p.locator('.quest-tracker').filter({hasText:'Bức thư lúc bình minh'}).waitFor();
+    await close();
+    await p.waitForSelector('.mini-terrain span[title="Bạn"]');
+    for(const width of [390,1024,1280]){
+      await p.setViewportSize({width,height:720});
+      // Hai hình chữ nhật chỉ chồng nhau khi phần chiếu của chúng giao nhau trên cả trục ngang và trục dọc.
+      const overlap=await p.evaluate(()=>{
+        const [a,b]=['.rpg-status-panel','.world-mini'].map(s=>document.querySelector(s).getBoundingClientRect());
+        return a.left<b.right && b.left<a.right && a.top<b.bottom && b.top<a.bottom;
+      });
+      assert.equal(overlap,false,'Status overlaps minimap at '+width);
+    }
+    await open('Bản đồ');
+    assert.equal(await p.locator('.atlas-grid button').count(),16);
+    assert.equal(await p.locator('.atlas-grid polyline').count(),19);
+    await p.locator('.atlas-grid button').filter({hasText:'Thung Lũng Gió'}).click();
+    await p.locator('.atlas-grid + p').filter({hasText:'Thung Lũng Gió'}).waitFor();
+    await p.screenshot({path:join(tmpdir(),'poke-world-ui.png'),mask:[p.locator('#username')]});
+    await close();
+    await p.locator('.world-mini summary').click();
+    assert.equal(await p.locator('.mini-terrain').isVisible(),false);
+    await p.locator('.world-mini summary').click();
+    const step = async (key, x, y) => {
+      await p.keyboard.down(key);
+      try {
+        await p.waitForFunction(([x,y]) => {
+          const player = window._pokeGameInstance.player;
+          return player.walkInProgress && player.position.x === x && player.position.y === y;
+        }, [x,y]);
+      } finally {
+        await p.keyboard.up(key);
+      }
+      await p.waitForFunction(() => !window._pokeGameInstance.player.walkInProgress);
+      await peer.page.waitForFunction(([x,y]) => {
+        const other = Object.values(window._pokeGameInstance.onlinePlayers)[0];
+        return other?.position.x === x && other.position.y === y;
+      }, [x,y]);
+    };
+    await step('ArrowRight',2,1);
+    await p.keyboard.press('Space');
+    await p.waitForFunction(()=>window._pokeGameInstance.state==='DIALOGUE');
+    for(let i=0;i<3;i++)await p.keyboard.press('Space');
+    await p.waitForFunction(()=>window._pokeGameInstance.quests.data.done.main01===1);
+    await open('Nhiệm vụ');
+    await btn('Gửi quà vào thư');
+    await check(async()=> (await db.doc('users/'+uid+'/mailbox/quest:main01').get()).exists);
+    await close();
+    console.log('PASS daily 5, journal, pin, NPC, quest mail');
+    await p.keyboard.down('ArrowRight');
+    await delay(350);
+    await p.keyboard.up('ArrowRight');
+    assert.equal(await p.evaluate(() => window._pokeGameInstance.player.position.x),2);
+    await step('ArrowUp',2,0);
+    for (let x=3;x<=7;x++) await step('ArrowRight',x,0);
+    await step('ArrowDown',7,1);
+    const enter = async (map) => {
+      const start = Date.now();
+      await p.keyboard.press('Space');
+      await p.waitForFunction(id => {
+        const g = window._pokeGameInstance;
+        return g.savedData.map === id && g.state === 'NORMAL';
+      },map);
+      console.log('PASS transition',map,Date.now()-start,'ms');
+    };
+    await enter('forest_route');
+    await p.locator('.world-mini summary').filter({hasText:'Đồng Cỏ Xanh'}).waitFor();
+    await check(async () => (await online()) === 0);
+    await p.keyboard.down('ArrowLeft');
+    await p.waitForFunction(() => window._pokeGameInstance.player.position.x === 0);
+    await p.keyboard.up('ArrowLeft');
+    await p.waitForFunction(() => !window._pokeGameInstance.player.walkInProgress);
+    await enter('test');
+    await check(async () => (await online()) === 1);
+    await reload();
+    assert.deepEqual(await p.evaluate(() => {
+      const { x,y } = window._pokeGameInstance.player.position;
+      return [x,y];
+    }),[25,28]);
+  } catch(error) {
+    await p.screenshot({path:join(tmpdir(),'poke-world-failure.png'),mask:[p.locator('input'),p.locator('#username')]});
+    throw error;
+  }
+
   // 2 multiplayer cases, with a second isolated account.
   await test('logout', async () => {
     await check(async () => (await online()) === 1);
@@ -150,17 +297,57 @@ module.exports = async function run(browser, base) {
     await peer.page.close();
     await check(async () => (await online()) === 0);
   });
+  if(process.env.POKE_WORLD_UI==='1'){
+    const admin=await register(browser,base);
+    const page=admin.page;
+    try{
+      const adminUid=await page.evaluate(()=>window._pokeGameInstance.savedData.userId);
+      await page.click('#btn-logout');
+      await page.waitForURL('**/login**');
+      await require('../../config/firebase').getAuth().setCustomUserClaims(adminUid,{admin:true});
+      await admin.login();
+      await page.goto(base+'/admin',{waitUntil:'domcontentloaded'});
+      await page.click('[data-tab="quests"]');
+      await page.waitForFunction(()=>document.querySelector('#quest-list').options.length===61);
+      await page.selectOption('#quest-list','side01');
+      await page.fill('#quest-form [name="title"]','QA phiên bản mới');
+      await page.click('#quest-form [value="draft"]');
+      await page.waitForFunction(()=>document.querySelector('#quest-list').selectedOptions[0].text.includes('(nháp)'));
+      await page.click('#quest-form [value="publish"]');
+      await page.waitForFunction(()=>document.querySelector('#quest-list').selectedOptions[0].text.endsWith('v2'));
+      await page.fill('#quest-form [name="version"]','1');
+      await page.click('#quest-form [value="rollback"]');
+      await page.waitForFunction(()=>document.querySelector('#quest-list').selectedOptions[0].text.endsWith('v3'));
+      await page.click('[data-tab="mail"]');
+      await page.fill('#mail-create [name="targets"]',uid);
+      await page.fill('#mail-create [name="title"]','QA quà thử');
+      await page.fill('#mail-create [name="gold"]','50');
+      await page.click('#mail-create .btn-primary');
+      const campaign=page.locator('#mail-history tr').filter({hasText:'QA quà thử'});
+      await campaign.getByText('Thu hồi quà chưa nhận').click();
+      await campaign.getByText('0 / 0 / 1').waitFor();
+      console.log('PASS Admin 60 quests, draft, publish, rollback, send, revoke');
+    }catch(e){
+      await page.screenshot({path:join(tmpdir(),'poke-admin-failure.png'),mask:[page.locator('input')]});
+      throw e;
+    }finally{await page.close()}
+  }
 
   // 5 economy and inventory cases.
   await test('reward', async () => {
     await open('Túi đồ');
     await p.fill('#rpg-reward-code', code);
     await btn('Nhận thưởng');
+    await p.locator('#rpg-reward-code-status').filter({ hasText: 'Đã gửi vào Hộp thư' }).waitFor();
+    assert.equal((await read(eco)).balance,100);
+    await close();
+    await open('Hộp thư');
+    await p.locator('article').filter({hasText:code}).getByRole('button',{name:'Nhận quà'}).click();
     await check(async () => {
       const e = await read(eco);
       return e.balance === 600 && e.items.running_shoes === 1;
     });
-    await p.locator('#rpg-reward-code-status').filter({ hasText: 'Đã nhận' }).waitFor();
+    await p.getByText('Đã nhận quà',{exact:true}).waitFor();
     await close();
   });
   await test('duplicate', async () => {
@@ -174,10 +361,12 @@ module.exports = async function run(browser, base) {
     await close();
   });
   await test('heal', async () => {
+    const before = (await read(eco)).items.potion_standard;
     await open('Túi đồ');
     await p.click('[data-item-id="potion_standard"]');
     await p.click('#rpg-btn-use-item');
     await check(async () => (await read(party)).pokemon[0].currentHp > 2);
+    assert.equal((await read(eco)).items.potion_standard,before-1);
     await close();
   });
   await test('sell', async () => {
@@ -192,6 +381,18 @@ module.exports = async function run(browser, base) {
     await p.click('[data-slot="shoes"]');
     await btn('Trang Bị');
     await check(async () => (await read(eco)).equipment.shoes === 'running_shoes');
+    if(process.env.POKE_WORLD_UI==='1'){
+      await close();
+      await p.keyboard.down('Shift');
+      await p.keyboard.down('ArrowRight');
+      await p.waitForFunction(()=>window._pokeGameInstance.player.motion?.duration===180);
+      await p.keyboard.up('ArrowRight');
+      await p.keyboard.up('Shift');
+      await p.waitForFunction(()=>!window._pokeGameInstance.player.walkInProgress);
+      assert.equal(await p.evaluate(()=>window._pokeGameInstance.player.position.x),26);
+      await open('Trang bị');
+      await p.click('[data-slot="shoes"]');
+    }
     await p.click('#rpg-btn-unequip');
     await check(async () => (await read(eco)).equipment.shoes === null);
     await close();
@@ -357,4 +558,86 @@ module.exports = async function run(browser, base) {
   });
   assert.equal(passed.size, 18);
   console.log('PASS 18/18');
+  if(process.env.POKE_WORLD_UI==='1'){
+    const fullCode='FULL'+Date.now();
+    await createRewardCode({code:fullCode,gold:7,items:{potion_standard:1}},db);
+    await eco.update({'items.potion_standard':999});
+    await reload();
+    const balance=(await read(eco)).balance;
+    try{
+      await open('Túi đồ');
+      await p.fill('#rpg-reward-code',fullCode);
+      await btn('Nhận thưởng');
+      await p.locator('#rpg-reward-code-status').filter({hasText:'Đã gửi vào Hộp thư'}).waitFor();
+      await close();
+      const card=p.locator('article').filter({hasText:fullCode});
+      await open('Hộp thư');
+      await card.getByText('Đánh dấu đã đọc').click();
+      await card.getByText('Đánh dấu đã đọc').waitFor({state:'hidden'});
+      await card.getByText('Nhận quà').click();
+      await p.getByText(/Túi đầy\. Hãy bán/).waitFor();
+      assert.equal((await read(eco)).balance,balance);
+      await close();
+      await open('Cửa hàng');
+      await p.locator('.rpg-shop-tab').last().click();
+      await p.locator('.rpg-shop-entry').filter({hasText:'Đang có: 999'}).locator('.rpg-shop-sell').click();
+      await check(async()=> (await read(eco)).items.potion_standard===998);
+      // Bán đồ cũng làm tăng vàng. Lấy số dư sau khi bán làm mốc để kiểm tra đúng phần vàng do lá thư cấp.
+      const afterSale=(await read(eco)).balance;
+      await close();
+      await open('Hộp thư');
+      await card.getByText('Nhận quà').click();
+      await p.getByText('Đã nhận quà',{exact:true}).waitFor();
+      assert.equal((await read(eco)).balance,afterSale+7);
+      assert.equal((await read(eco)).items.potion_standard,999);
+      await card.getByText('Xóa thư đã nhận').click();
+      await card.waitFor({state:'hidden'});
+      assert((await db.doc('users/'+uid+'/mailReceipts/code:'+fullCode).get()).exists);
+      await close();
+      console.log('PASS full bag, read, sell, retry claim, delete retaining receipt');
+    }catch(e){
+      await p.screenshot({path:join(tmpdir(),'poke-mail-failure.png'),mask:[p.locator('input')]});
+      throw e;
+    }
+  }
+  if(process.env.POKE_ALL_PORTALS==='1'){
+    const {maps}=require('../../../public/res/world.json');
+    const {gates}=require('../../services/questService');
+    const user=db.collection('users').doc(uid);
+    const state=user.collection('gameState').doc('quests');
+    // Đặt vị trí thử trên Emulator rồi tải lại để cả trình duyệt và socket bắt đầu từ cùng tọa độ. Sau đó dùng phím Space thật để thử cổng.
+    const place=async(map,tile)=>{
+      await user.update({position:{map,...tile,facing:'down'}});
+      await reload();
+      await p.waitForFunction(()=>window._pokeGameInstance.socket.connected && window._pokeGameInstance.quests.data);
+    };
+    try{
+      await place('crystal_cave',maps.crystal_cave.spawnPoints.default);
+      assert.equal(await p.evaluate(()=>window._pokeGameInstance.savedData.map),'test');
+      const locked=maps.cave_entrance.transitions.find(t=>t.target.mapId==='crystal_cave');
+      await place('cave_entrance',locked.tile);
+      assert.equal(await p.evaluate(id=>window._pokeGameInstance.transitionMap(id),locked.id),false);
+      await state.update({done:Object.fromEntries(Object.values(gates).map(id=>[id,1]))});
+      let total=0;
+      for(const [id,m] of Object.entries(maps)){
+        for(const t of m.transitions){
+          await place(id,t.tile);
+          assert.equal(await p.evaluate(()=>window._pokeGameInstance.savedData.map),id);
+          await p.keyboard.press('Space');
+          await p.waitForFunction(map=>window._pokeGameInstance.savedData.map===map && window._pokeGameInstance.state==='NORMAL',t.target.mapId);
+          const expected=maps[t.target.mapId].spawnPoints[t.target.spawnId];
+          await check(async()=>{
+            const pos=(await read(user)).position;
+            return pos.map===t.target.mapId && pos.x===expected.x && pos.y===expected.y;
+          });
+          total++;
+        }
+      }
+      assert.equal(total,38);
+      console.log('PASS locked restore, locked transition, 38 portals with saved spawns');
+    }catch(error){
+      await p.screenshot({path:join(tmpdir(),'poke-portal-failure.png'),mask:[p.locator('#username')]});
+      throw error;
+    }
+  }
 };

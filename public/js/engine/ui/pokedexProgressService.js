@@ -152,7 +152,17 @@
         }
     };
 
-    PokedexProgressService.prototype._postEntries = async function (entries, expectedUid) {
+    PokedexProgressService.prototype._postEntries = function (entries, expectedUid) {
+        // Party updates can discover several species in the same tick.
+        // Nối các lần ghi thành hàng đợi để tránh nhiều giao dịch cùng tranh quyền cập nhật một hồ sơ Pokédex.
+        const write = (this._mergeQueue || Promise.resolve()).then(() =>
+            this._mergeEntriesOnServer(entries, expectedUid));
+        // Chỉ xử lý lỗi trên nhánh hàng đợi để lần sau vẫn chạy. Trả về write gốc để nơi gọi biết lần ghi này thất bại.
+        this._mergeQueue = write.catch(() => undefined);
+        return write;
+    };
+
+    PokedexProgressService.prototype._mergeEntriesOnServer = async function (entries, expectedUid) {
         const response = await this._fetchJson("/api/auth/csrf-token", undefined, expectedUid);
         const token = response.data && response.data.csrfToken || response.csrfToken;
         if (typeof token !== "string" || !token) throw new Error("CSRF token is unavailable.");

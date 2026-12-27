@@ -362,6 +362,8 @@ async function runInventoryMutation(uid, operationId, operationType, operationDa
             equipment: normalized.equipment,
             updatedAt: FieldValue.serverTimestamp()
         });
+        // Trang bị và tháo đồ cũng đi qua hàm này. Chỉ tăng tiến độ khi người chơi dùng vật phẩm.
+        if(operationType==="use-item")require("./questService").record(transaction,db,uid,"use");
         transaction.create(operationRef, {
             type: operationType,
             fingerprint: operationFingerprint,
@@ -485,6 +487,8 @@ async function buyShopItem(uid, payload, db = getFirestore()) {
             items: normalized.items,
             updatedAt: FieldValue.serverTimestamp()
         });
+        // Mua 3 món một lần tính 3 đơn vị tiến độ. Yêu cầu trùng đã được trả về trước đoạn này.
+        require("./questService").record(transaction,db,uid,"buy",payload.quantity);
         transaction.create(operationRef, {
             type: "shop-buy",
             fingerprint: operationFingerprint,
@@ -648,6 +652,8 @@ async function awardBattleReward(uid, payload, db = getFirestore()) {
             items: normalized.items,
             updatedAt: FieldValue.serverTimestamp()
         });
+        // Tính chiến thắng theo giao dịch thưởng mới. Bộ đếm và biên nhận cùng được ghi để gửi lại battleToken không tăng lần hai.
+        require("./questService").record(transaction,db,uid,"win");
         transaction.create(operationRef, {
             type: "battle-reward",
             fingerprint: operationFingerprint,
@@ -793,25 +799,13 @@ async function redeemRewardCode(uid, payload, db = getFirestore()) {
             throw createEconomyError("Reward code has no uses left.", "REWARD_CODE_EXHAUSTED", 409);
         }
         validateCodeReward(gold, rewardItems);
-        const balance = current.balance + gold;
-        if (!Number.isSafeInteger(balance)) {
-            throw createEconomyError("Economy balance limit exceeded.", "BALANCE_LIMIT_EXCEEDED", 409);
-        }
-        const items = { ...current.items };
-        for (const [itemId, quantity] of Object.entries(rewardItems)) {
-            items[itemId] = (items[itemId] || 0) + quantity;
-        }
-        const quantities = Object.values(items);
-        if (quantities.some((quantity) => quantity > MAX_ECONOMY_ITEM_QUANTITY) ||
-            quantities.reduce((total, quantity) => total + quantity, 0) > MAX_MIGRATION_TOTAL_QUANTITY) {
-            throw createEconomyError("Inventory quantity limit exceeded.", "INVENTORY_LIMIT_EXCEEDED", 409);
-        }
-
         const reward = { code, gold, items: rewardItems };
-        transaction.update(economyRef, { balance, items, updatedAt: FieldValue.serverTimestamp() });
+        // Đổi mã chỉ tạo thư và ghi nhận lượt dùng. Đến lúc nhận thư mới cộng vàng và vật phẩm, nên túi đầy vẫn đổi mã được.
+        require("./mailboxService").deliver(transaction, uid, "code:" + code, "code",
+            "Quà từ mã " + code, "Cảm ơn bạn đã tham gia!", { gold, items: rewardItems });
         transaction.update(codeRef, { redeemedCount: redeemedCount + 1 });
         transaction.create(operationRef, { type: "reward-code", reward, createdAt: FieldValue.serverTimestamp() });
-        return { ...current, balance, items, updatedAt: null, reward, alreadyProcessed: false };
+        return { ...current, reward, alreadyProcessed: false };
     });
 }
 
@@ -934,6 +928,8 @@ async function runPartyItemOperation(uid, payload, db, operationConfig) {
         else items[itemId] = quantity - 1;
         transaction.update(economyRef, { items, updatedAt: FieldValue.serverTimestamp() });
         transaction.update(partyRef, { pokemon, revision, updatedAt: FieldValue.serverTimestamp() });
+        // Tiến hóa bằng đá đi qua luồng dùng vật phẩm nhưng chỉ tính vào mục tiêu tiến hóa.
+        require("./questService").record(transaction,db,uid,type==="evolve-with-stone"?"evolve":"use");
         transaction.create(operationRef, {
             type, fingerprint, receipt, createdAt: FieldValue.serverTimestamp()
         });
@@ -943,6 +939,8 @@ async function runPartyItemOperation(uid, payload, db, operationConfig) {
 }
 
 module.exports = {
+    validateMutationState,
+    MAX_ECONOMY_ITEM_QUANTITY,
     restorePartyPp,
     useRareCandy,
     useExpCandy,

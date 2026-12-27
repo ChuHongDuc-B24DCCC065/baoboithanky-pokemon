@@ -6,146 +6,929 @@
       "displayName": "Làng Bình Minh",
       "data": "/res/test.json",
       "npcs": "/res/npcs/test.json",
-      "assets": { "background": "/img/maps/test.png", "overlay": "/img/maps/test_overlay.png" },
+      "assets": {
+        "background": "/img/maps/test.png",
+        "overlay": "/img/maps/test_overlay.png"
+      },
       "spawnPoints": {
-        "default":     { "x": 1,  "y": 1,  "facing": "down" },
-        "from_forest": { "x": 25, "y": 28, "facing": "up" }
+        "default": {
+          "x": 1,
+          "y": 1,
+          "facing": "down"
+        },
+        "from_forest": {
+          "x": 25,
+          "y": 28,
+          "facing": "up"
+        }
       },
       "transitions": [
         {
           "id": "test_to_forest",
-          "tile": { "x": 7, "y": 1 },
-          "target": { "mapId": "forest_route", "spawnId": "from_test" },
+          "tile": {
+            "x": 7,
+            "y": 1
+          },
+          "target": {
+            "mapId": "forest_route",
+            "spawnId": "from_test"
+          },
           "displayName": "Đồng Cỏ Xanh"
         }
       ]
     },
-
     "forest_route": {
       "displayName": "Đồng Cỏ Xanh",
       "data": "/res/forest_route_info.json",
       "npcs": "/res/npcs/forest_route_npc.json",
-      "assets": { "background": "/img/maps/forest_route.png", "overlay": "/img/maps/forest_route_overlay.png" },
+      "assets": {
+        "background": "/img/maps/forest_route.png",
+        "overlay": "/img/maps/forest_route_overlay.png"
+      },
       "spawnPoints": {
-        "default":      { "x": 1, "y": 6, "facing": "right" },
-        "from_test":    { "x": 1, "y": 6, "facing": "right" },
-        "from_village": { "x": 9, "y": 1, "facing": "down" }
+        "default": {
+          "x": 1,
+          "y": 6,
+          "facing": "right"
+        },
+        "from_test": {
+          "x": 1,
+          "y": 6,
+          "facing": "right"
+        },
+        "from_village": {
+          "x": 9,
+          "y": 1,
+          "facing": "down"
+        }
       },
       "transitions": [
         {
           "id": "forest_to_test",
-          "tile": { "x": 0, "y": 6 },
-          "target": { "mapId": "test", "spawnId": "from_forest" },
+          "tile": {
+            "x": 0,
+            "y": 6
+          },
+          "target": {
+            "mapId": "test",
+            "spawnId": "from_forest"
+          },
           "displayName": "Làng Bình Minh"
         },
         {
           "id": "forest_to_village",
-          "tile": { "x": 9, "y": 0 },
-          "target": { "mapId": "village_pine", "spawnId": "default" },
+          "tile": {
+            "x": 9,
+            "y": 0
+          },
+          "target": {
+            "mapId": "village_pine",
+            "spawnId": "default"
+          },
           "displayName": "Làng Thông"
         }
       ]
     },
-
     "village_pine": {
       "displayName": "Làng Thông",
       "data": "/res/village_pine_info.json",
       "npcs": "/res/npcs/village_pine_npc.json",
-      "assets": { "background": "/img/maps/village_pine.png", "overlay": "/img/maps/village_pine_overlay.png" },
+      "assets": {
+        "background": "/img/maps/village_pine.png",
+        "overlay": "/img/maps/village_pine_overlay.png"
+      },
       "spawnPoints": {
-        "default":          { "x": 19, "y": 2, "facing": "down" },
-        "from_forest_path": { "x": 19, "y": 2, "facing": "down" }
+        "default": {
+          "x": 19,
+          "y": 2,
+          "facing": "down"
+        },
+        "from_forest_path": {
+          "x": 19,
+          "y": 2,
+          "facing": "down"
+        }
       },
       "transitions": [
         {
           "id": "village_pine_to_forest",
-          "tile": { "x": 18, "y": 0 },
-          "target": { "mapId": "forest_route", "spawnId": "from_village" },
+          "tile": {
+            "x": 18,
+            "y": 0
+          },
+          "target": {
+            "mapId": "forest_route",
+            "spawnId": "from_village"
+          },
           "displayName": "Đồng Cỏ Xanh"
         },
         {
           "id": "village_pine_to_forest_path",
-          "tile": { "x": 19, "y": 0 },
-          "target": { "mapId": "forest_path", "spawnId": "from_village" },
+          "tile": {
+            "x": 19,
+            "y": 0
+          },
+          "target": {
+            "mapId": "forest_path",
+            "spawnId": "from_village"
+          },
           "displayName": "Rừng Thì Thầm"
         }
-        
       ]
     },
-
     "forest_path": {
       "displayName": "Rừng Thì Thầm",
       "data": "/res/forest_path_info.json",
       "npcs": "/res/npcs/forest_path_npc.json",
-      "assets": { "background": "/img/maps/forest_path.png", "overlay": "/img/maps/forest_path_overlay.png" },
+      "assets": {
+        "background": "/img/maps/forest_path.png",
+        "overlay": "/img/maps/forest_path_overlay.png"
+      },
       "spawnPoints": {
-        "default":      { "x": 6,  "y": 3, "facing": "down" },
-        "from_village": { "x": 6,  "y": 3, "facing": "down" },
-        "from_lake":    { "x": 32, "y": 3, "facing": "down" }
+        "default": {
+          "x": 6,
+          "y": 3,
+          "facing": "down"
+        },
+        "from_village": {
+          "x": 6,
+          "y": 3,
+          "facing": "down"
+        },
+        "from_lake": {
+          "x": 32,
+          "y": 3,
+          "facing": "down"
+        }
       },
       "transitions": [
         {
           "id": "forest_path_to_lake",
-          "tile": { "x": 32, "y": 0 },
-          "target": { "mapId": "lake_route", "spawnId": "from_forest" },
+          "tile": {
+            "x": 32,
+            "y": 0
+          },
+          "target": {
+            "mapId": "lake_route",
+            "spawnId": "from_forest"
+          },
           "displayName": "Thị Trấn Ven Hồ "
         },
-        
         {
           "id": "forest_path_to_village",
-          "tile": { "x": 6,  "y": 0 },
-          "target": { "mapId": "village_pine", "spawnId": "from_forest_path" },
+          "tile": {
+            "x": 6,
+            "y": 0
+          },
+          "target": {
+            "mapId": "village_pine",
+            "spawnId": "from_forest_path"
+          },
           "displayName": "Làng Thông "
         }
-        
       ]
     },
-
     "lake_route": {
       "displayName": "Thị Trấn Ven Hồ",
       "data": "/res/lake_route_info.json",
       "npcs": "/res/npcs/lake_route_npc.json",
-      "assets": { "background": "/img/maps/lake_route.png", "overlay": "/img/maps/lake_route_overlay.png" },
+      "assets": {
+        "background": "/img/maps/lake_route.png",
+        "overlay": "/img/maps/lake_route_overlay.png"
+      },
       "spawnPoints": {
-        "default":     { "x": 3,  "y": 17, "facing": "right" },
-        "from_forest": { "x": 3,  "y": 17, "facing": "right" },
-        "from_cave":   { "x": 36, "y": 17, "facing": "left" }
+        "default": {
+          "x": 3,
+          "y": 17,
+          "facing": "right"
+        },
+        "from_forest": {
+          "x": 3,
+          "y": 17,
+          "facing": "right"
+        },
+        "from_cave": {
+          "x": 36,
+          "y": 17,
+          "facing": "left"
+        },
+        "from_wind_valley": {
+          "x": 20,
+          "y": 4,
+          "facing": "down"
+        }
       },
       "transitions": [
         {
           "id": "lake_to_forest_path",
-          "tile": { "x": 1, "y": 17 },
-          "target": { "mapId": "forest_path", "spawnId": "from_lake" },
+          "tile": {
+            "x": 1,
+            "y": 17
+          },
+          "target": {
+            "mapId": "forest_path",
+            "spawnId": "from_lake"
+          },
           "displayName": "Rừng Thì Thầm"
         },
-        
         {
           "id": "lake_to_cave",
-          "tile": { "x": 38, "y": 17 },
-          "target": { "mapId": "cave_entrance", "spawnId": "from_lake" },
+          "tile": {
+            "x": 38,
+            "y": 17
+          },
+          "target": {
+            "mapId": "cave_entrance",
+            "spawnId": "from_lake"
+          },
           "displayName": "Hang Đá Cổ"
+        },
+        {
+          "id": "lake_route_to_wind_valley",
+          "tile": {
+            "x": 20,
+            "y": 2
+          },
+          "target": {
+            "mapId": "wind_valley",
+            "spawnId": "from_lake_route"
+          },
+          "displayName": "Thung Lũng Gió"
         }
-        
       ]
     },
-
     "cave_entrance": {
       "displayName": "Hang Đá Cổ",
       "data": "/res/cave_entrance_info.json",
       "npcs": "/res/npcs/cave_entrance_npc.json",
-      "assets": { "background": "/img/maps/cave_entrance.png", "overlay": "/img/maps/cave_entrance_overlay.png" },
+      "assets": {
+        "background": "/img/maps/cave_entrance.png",
+        "overlay": "/img/maps/cave_entrance_overlay.png"
+      },
       "spawnPoints": {
-        "default":   { "x": 19, "y": 16, "facing": "up" },
-        "from_lake": { "x": 3,  "y": 24, "facing": "right" }
+        "default": {
+          "x": 19,
+          "y": 16,
+          "facing": "up"
+        },
+        "from_lake": {
+          "x": 3,
+          "y": 24,
+          "facing": "right"
+        },
+        "from_crystal_cave": {
+          "x": 19,
+          "y": 14,
+          "facing": "down"
+        }
       },
       "transitions": [
         {
           "id": "cave_to_lake",
-          "tile": { "x": 1, "y": 24 },
-          "target": { "mapId": "lake_route", "spawnId": "from_cave" },
+          "tile": {
+            "x": 1,
+            "y": 24
+          },
+          "target": {
+            "mapId": "lake_route",
+            "spawnId": "from_cave"
+          },
           "displayName": "Thị Trấn Ven Hồ"
+        },
+        {
+          "id": "cave_entrance_to_crystal_cave",
+          "tile": {
+            "x": 19,
+            "y": 12
+          },
+          "target": {
+            "mapId": "crystal_cave",
+            "spawnId": "from_cave_entrance"
+          },
+          "displayName": "Động Pha Lê"
         }
-        
+      ]
+    },
+    "crystal_cave": {
+      "displayName": "Động Pha Lê",
+      "data": "/res/crystal_cave_info.json",
+      "npcs": "/res/npcs/crystal_cave_npc.json",
+      "assets": {
+        "background": "/img/maps/crystal_cave.png",
+        "overlay": "/img/maps/crystal_cave_overlay.png"
+      },
+      "spawnPoints": {
+        "default": {
+          "x": 16,
+          "y": 13,
+          "facing": "down"
+        },
+        "from_cave_entrance": {
+          "x": 3,
+          "y": 13,
+          "facing": "right"
+        },
+        "from_wind_valley": {
+          "x": 28,
+          "y": 13,
+          "facing": "left"
+        }
+      },
+      "transitions": [
+        {
+          "id": "crystal_cave_to_cave_entrance",
+          "tile": {
+            "x": 1,
+            "y": 13
+          },
+          "target": {
+            "mapId": "cave_entrance",
+            "spawnId": "from_crystal_cave"
+          },
+          "displayName": "Hang Đá Cổ"
+        },
+        {
+          "id": "crystal_cave_to_wind_valley",
+          "tile": {
+            "x": 30,
+            "y": 13
+          },
+          "target": {
+            "mapId": "wind_valley",
+            "spawnId": "from_crystal_cave"
+          },
+          "displayName": "Thung Lũng Gió"
+        }
+      ]
+    },
+    "wind_valley": {
+      "displayName": "Thung Lũng Gió",
+      "data": "/res/wind_valley_info.json",
+      "npcs": "/res/npcs/wind_valley_npc.json",
+      "assets": {
+        "background": "/img/maps/wind_valley.png",
+        "overlay": "/img/maps/wind_valley_overlay.png"
+      },
+      "spawnPoints": {
+        "default": {
+          "x": 16,
+          "y": 13,
+          "facing": "down"
+        },
+        "from_lake_route": {
+          "x": 3,
+          "y": 13,
+          "facing": "right"
+        },
+        "from_crystal_cave": {
+          "x": 28,
+          "y": 13,
+          "facing": "left"
+        },
+        "from_sun_city": {
+          "x": 16,
+          "y": 3,
+          "facing": "down"
+        }
+      },
+      "transitions": [
+        {
+          "id": "wind_valley_to_lake_route",
+          "tile": {
+            "x": 1,
+            "y": 13
+          },
+          "target": {
+            "mapId": "lake_route",
+            "spawnId": "from_wind_valley"
+          },
+          "displayName": "Thị Trấn Ven Hồ"
+        },
+        {
+          "id": "wind_valley_to_crystal_cave",
+          "tile": {
+            "x": 30,
+            "y": 13
+          },
+          "target": {
+            "mapId": "crystal_cave",
+            "spawnId": "from_wind_valley"
+          },
+          "displayName": "Động Pha Lê"
+        },
+        {
+          "id": "wind_valley_to_sun_city",
+          "tile": {
+            "x": 16,
+            "y": 1
+          },
+          "target": {
+            "mapId": "sun_city",
+            "spawnId": "from_wind_valley"
+          },
+          "displayName": "Thành Phố Mặt Trời"
+        }
+      ]
+    },
+    "sun_city": {
+      "displayName": "Thành Phố Mặt Trời",
+      "data": "/res/sun_city_info.json",
+      "npcs": "/res/npcs/sun_city_npc.json",
+      "assets": {
+        "background": "/img/maps/sun_city.png",
+        "overlay": "/img/maps/sun_city_overlay.png"
+      },
+      "spawnPoints": {
+        "default": {
+          "x": 16,
+          "y": 13,
+          "facing": "down"
+        },
+        "from_wind_valley": {
+          "x": 3,
+          "y": 13,
+          "facing": "right"
+        },
+        "from_coral_beach": {
+          "x": 28,
+          "y": 13,
+          "facing": "left"
+        },
+        "from_ancient_forest": {
+          "x": 16,
+          "y": 3,
+          "facing": "down"
+        },
+        "from_mist_mountain": {
+          "x": 16,
+          "y": 22,
+          "facing": "up"
+        },
+        "from_sunset_city": {
+          "x": 8,
+          "y": 3,
+          "facing": "down"
+        }
+      },
+      "transitions": [
+        {
+          "id": "sun_city_to_wind_valley",
+          "tile": {
+            "x": 1,
+            "y": 13
+          },
+          "target": {
+            "mapId": "wind_valley",
+            "spawnId": "from_sun_city"
+          },
+          "displayName": "Thung Lũng Gió"
+        },
+        {
+          "id": "sun_city_to_coral_beach",
+          "tile": {
+            "x": 30,
+            "y": 13
+          },
+          "target": {
+            "mapId": "coral_beach",
+            "spawnId": "from_sun_city"
+          },
+          "displayName": "Bãi San Hô"
+        },
+        {
+          "id": "sun_city_to_ancient_forest",
+          "tile": {
+            "x": 16,
+            "y": 1
+          },
+          "target": {
+            "mapId": "ancient_forest",
+            "spawnId": "from_sun_city"
+          },
+          "displayName": "Rừng Cổ Thụ"
+        },
+        {
+          "id": "sun_city_to_mist_mountain",
+          "tile": {
+            "x": 16,
+            "y": 24
+          },
+          "target": {
+            "mapId": "mist_mountain",
+            "spawnId": "from_sun_city"
+          },
+          "displayName": "Núi Sương"
+        },
+        {
+          "id": "sun_city_to_sunset_city",
+          "tile": {
+            "x": 8,
+            "y": 1
+          },
+          "target": {
+            "mapId": "sunset_city",
+            "spawnId": "from_sun_city"
+          },
+          "displayName": "Thành Phố Hoàng Hôn"
+        }
+      ]
+    },
+    "coral_beach": {
+      "displayName": "Bãi San Hô",
+      "data": "/res/coral_beach_info.json",
+      "npcs": "/res/npcs/coral_beach_npc.json",
+      "assets": {
+        "background": "/img/maps/coral_beach.png",
+        "overlay": "/img/maps/coral_beach_overlay.png"
+      },
+      "spawnPoints": {
+        "default": {
+          "x": 16,
+          "y": 13,
+          "facing": "down"
+        },
+        "from_sun_city": {
+          "x": 3,
+          "y": 13,
+          "facing": "right"
+        },
+        "from_emerald_island": {
+          "x": 28,
+          "y": 13,
+          "facing": "left"
+        }
+      },
+      "transitions": [
+        {
+          "id": "coral_beach_to_sun_city",
+          "tile": {
+            "x": 1,
+            "y": 13
+          },
+          "target": {
+            "mapId": "sun_city",
+            "spawnId": "from_coral_beach"
+          },
+          "displayName": "Thành Phố Mặt Trời"
+        },
+        {
+          "id": "coral_beach_to_emerald_island",
+          "tile": {
+            "x": 30,
+            "y": 13
+          },
+          "target": {
+            "mapId": "emerald_island",
+            "spawnId": "from_coral_beach"
+          },
+          "displayName": "Đảo Ngọc"
+        }
+      ]
+    },
+    "ancient_forest": {
+      "displayName": "Rừng Cổ Thụ",
+      "data": "/res/ancient_forest_info.json",
+      "npcs": "/res/npcs/ancient_forest_npc.json",
+      "assets": {
+        "background": "/img/maps/ancient_forest.png",
+        "overlay": "/img/maps/ancient_forest_overlay.png"
+      },
+      "spawnPoints": {
+        "default": {
+          "x": 16,
+          "y": 13,
+          "facing": "down"
+        },
+        "from_sun_city": {
+          "x": 3,
+          "y": 13,
+          "facing": "right"
+        },
+        "from_mist_mountain": {
+          "x": 28,
+          "y": 13,
+          "facing": "left"
+        }
+      },
+      "transitions": [
+        {
+          "id": "ancient_forest_to_sun_city",
+          "tile": {
+            "x": 1,
+            "y": 13
+          },
+          "target": {
+            "mapId": "sun_city",
+            "spawnId": "from_ancient_forest"
+          },
+          "displayName": "Thành Phố Mặt Trời"
+        },
+        {
+          "id": "ancient_forest_to_mist_mountain",
+          "tile": {
+            "x": 30,
+            "y": 13
+          },
+          "target": {
+            "mapId": "mist_mountain",
+            "spawnId": "from_ancient_forest"
+          },
+          "displayName": "Núi Sương"
+        }
+      ]
+    },
+    "emerald_island": {
+      "displayName": "Đảo Ngọc",
+      "data": "/res/emerald_island_info.json",
+      "npcs": "/res/npcs/emerald_island_npc.json",
+      "assets": {
+        "background": "/img/maps/emerald_island.png",
+        "overlay": "/img/maps/emerald_island_overlay.png"
+      },
+      "spawnPoints": {
+        "default": {
+          "x": 16,
+          "y": 13,
+          "facing": "down"
+        },
+        "from_coral_beach": {
+          "x": 3,
+          "y": 13,
+          "facing": "right"
+        },
+        "from_sunset_city": {
+          "x": 28,
+          "y": 13,
+          "facing": "left"
+        }
+      },
+      "transitions": [
+        {
+          "id": "emerald_island_to_coral_beach",
+          "tile": {
+            "x": 1,
+            "y": 13
+          },
+          "target": {
+            "mapId": "coral_beach",
+            "spawnId": "from_emerald_island"
+          },
+          "displayName": "Bãi San Hô"
+        },
+        {
+          "id": "emerald_island_to_sunset_city",
+          "tile": {
+            "x": 30,
+            "y": 13
+          },
+          "target": {
+            "mapId": "sunset_city",
+            "spawnId": "from_emerald_island"
+          },
+          "displayName": "Thành Phố Hoàng Hôn"
+        }
+      ]
+    },
+    "mist_mountain": {
+      "displayName": "Núi Sương",
+      "data": "/res/mist_mountain_info.json",
+      "npcs": "/res/npcs/mist_mountain_npc.json",
+      "assets": {
+        "background": "/img/maps/mist_mountain.png",
+        "overlay": "/img/maps/mist_mountain_overlay.png"
+      },
+      "spawnPoints": {
+        "default": {
+          "x": 16,
+          "y": 13,
+          "facing": "down"
+        },
+        "from_sun_city": {
+          "x": 3,
+          "y": 13,
+          "facing": "right"
+        },
+        "from_ancient_forest": {
+          "x": 28,
+          "y": 13,
+          "facing": "left"
+        },
+        "from_frozen_peak": {
+          "x": 16,
+          "y": 3,
+          "facing": "down"
+        }
+      },
+      "transitions": [
+        {
+          "id": "mist_mountain_to_sun_city",
+          "tile": {
+            "x": 1,
+            "y": 13
+          },
+          "target": {
+            "mapId": "sun_city",
+            "spawnId": "from_mist_mountain"
+          },
+          "displayName": "Thành Phố Mặt Trời"
+        },
+        {
+          "id": "mist_mountain_to_ancient_forest",
+          "tile": {
+            "x": 30,
+            "y": 13
+          },
+          "target": {
+            "mapId": "ancient_forest",
+            "spawnId": "from_mist_mountain"
+          },
+          "displayName": "Rừng Cổ Thụ"
+        },
+        {
+          "id": "mist_mountain_to_frozen_peak",
+          "tile": {
+            "x": 16,
+            "y": 1
+          },
+          "target": {
+            "mapId": "frozen_peak",
+            "spawnId": "from_mist_mountain"
+          },
+          "displayName": "Đỉnh Băng"
+        }
+      ]
+    },
+    "frozen_peak": {
+      "displayName": "Đỉnh Băng",
+      "data": "/res/frozen_peak_info.json",
+      "npcs": "/res/npcs/frozen_peak_npc.json",
+      "assets": {
+        "background": "/img/maps/frozen_peak.png",
+        "overlay": "/img/maps/frozen_peak_overlay.png"
+      },
+      "spawnPoints": {
+        "default": {
+          "x": 16,
+          "y": 13,
+          "facing": "down"
+        },
+        "from_mist_mountain": {
+          "x": 3,
+          "y": 13,
+          "facing": "right"
+        },
+        "from_sunset_city": {
+          "x": 28,
+          "y": 13,
+          "facing": "left"
+        }
+      },
+      "transitions": [
+        {
+          "id": "frozen_peak_to_mist_mountain",
+          "tile": {
+            "x": 1,
+            "y": 13
+          },
+          "target": {
+            "mapId": "mist_mountain",
+            "spawnId": "from_frozen_peak"
+          },
+          "displayName": "Núi Sương"
+        },
+        {
+          "id": "frozen_peak_to_sunset_city",
+          "tile": {
+            "x": 30,
+            "y": 13
+          },
+          "target": {
+            "mapId": "sunset_city",
+            "spawnId": "from_frozen_peak"
+          },
+          "displayName": "Thành Phố Hoàng Hôn"
+        }
+      ]
+    },
+    "sunset_city": {
+      "displayName": "Thành Phố Hoàng Hôn",
+      "data": "/res/sunset_city_info.json",
+      "npcs": "/res/npcs/sunset_city_npc.json",
+      "assets": {
+        "background": "/img/maps/sunset_city.png",
+        "overlay": "/img/maps/sunset_city_overlay.png"
+      },
+      "spawnPoints": {
+        "default": {
+          "x": 16,
+          "y": 13,
+          "facing": "down"
+        },
+        "from_sun_city": {
+          "x": 3,
+          "y": 13,
+          "facing": "right"
+        },
+        "from_emerald_island": {
+          "x": 28,
+          "y": 13,
+          "facing": "left"
+        },
+        "from_frozen_peak": {
+          "x": 16,
+          "y": 3,
+          "facing": "down"
+        },
+        "from_ancient_sanctuary": {
+          "x": 16,
+          "y": 22,
+          "facing": "up"
+        }
+      },
+      "transitions": [
+        {
+          "id": "sunset_city_to_sun_city",
+          "tile": {
+            "x": 1,
+            "y": 13
+          },
+          "target": {
+            "mapId": "sun_city",
+            "spawnId": "from_sunset_city"
+          },
+          "displayName": "Thành Phố Mặt Trời"
+        },
+        {
+          "id": "sunset_city_to_emerald_island",
+          "tile": {
+            "x": 30,
+            "y": 13
+          },
+          "target": {
+            "mapId": "emerald_island",
+            "spawnId": "from_sunset_city"
+          },
+          "displayName": "Đảo Ngọc"
+        },
+        {
+          "id": "sunset_city_to_frozen_peak",
+          "tile": {
+            "x": 16,
+            "y": 1
+          },
+          "target": {
+            "mapId": "frozen_peak",
+            "spawnId": "from_sunset_city"
+          },
+          "displayName": "Đỉnh Băng"
+        },
+        {
+          "id": "sunset_city_to_ancient_sanctuary",
+          "tile": {
+            "x": 16,
+            "y": 24
+          },
+          "target": {
+            "mapId": "ancient_sanctuary",
+            "spawnId": "from_sunset_city"
+          },
+          "displayName": "Thánh Địa Cổ"
+        }
+      ]
+    },
+    "ancient_sanctuary": {
+      "displayName": "Thánh Địa Cổ",
+      "data": "/res/ancient_sanctuary_info.json",
+      "npcs": "/res/npcs/ancient_sanctuary_npc.json",
+      "assets": {
+        "background": "/img/maps/ancient_sanctuary.png",
+        "overlay": "/img/maps/ancient_sanctuary_overlay.png"
+      },
+      "spawnPoints": {
+        "default": {
+          "x": 16,
+          "y": 13,
+          "facing": "down"
+        },
+        "from_sunset_city": {
+          "x": 3,
+          "y": 13,
+          "facing": "right"
+        }
+      },
+      "transitions": [
+        {
+          "id": "ancient_sanctuary_to_sunset_city",
+          "tile": {
+            "x": 1,
+            "y": 13
+          },
+          "target": {
+            "mapId": "sunset_city",
+            "spawnId": "from_ancient_sanctuary"
+          },
+          "displayName": "Thành Phố Hoàng Hôn"
+        }
       ]
     }
   }

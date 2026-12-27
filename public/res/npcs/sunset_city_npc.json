@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "mapId": "sunset_city",
+  "npcs": [
+    {
+      "id": "guide-sunset_city",
+      "name": "Thủ thư Chi",
+      "position": {
+        "x": 14,
+        "y": 12
+      },
+      "sprite": "leaf",
+      "facing": "down",
+      "collision": true,
+      "dialogue": [
+        "Cổng vào thánh địa nằm ở cuối con đường lát gạch."
+      ],
+      "questIds": []
+    }
+  ]
+}

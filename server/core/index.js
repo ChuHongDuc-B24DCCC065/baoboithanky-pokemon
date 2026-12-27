@@ -63,7 +63,14 @@ Core.prototype.conn = function (socket) {
         ack({ ok: true, mapId: socket.mapId, players: getRoomPlayers(socket) });
     });
 
-    socket.on(EVENTS.MAP_TRANSITION, (input, ack) => {
+    const quests=require("../services/questService");
+    // Client gửi mã NPC. Server dùng vị trí của socket để xác minh người chơi đang đứng cạnh NPC.
+    socket.on("quest:npc",async (input,ack)=>{
+        if(typeof ack!=="function")return;
+        try{await quests.interact(socket,input?.npc,input?.quest);ack({ok:true})}
+        catch(e){ack({ok:false,code:e.statusCode?e.code:"QUEST_ERROR"})}
+    });
+    socket.on(EVENTS.MAP_TRANSITION, async (input, ack) => {
         if (typeof ack !== "function") return;
         if (socket.mapTransitioning || !input || typeof input.transitionId !== "string") {
             ack({ ok: false, message: "Map transition request is invalid or already in progress." });
@@ -86,7 +93,14 @@ Core.prototype.conn = function (socket) {
             return;
         }
 
+        // Khóa di chuyển trước khi chờ Firestore để người chơi không thể rời cổng hoặc yêu cầu chuyển map lần nữa trong lúc chờ.
         socket.mapTransitioning = true;
+        try{
+            if(!await quests.allowed(socket.userId,transition.targetMapId))throw new Error("locked");
+        }catch{
+            socket.mapTransitioning=false;
+            return ack({ok:false,message:"Bản đồ chưa mở khóa."});
+        }
         const oldMapId = socket.mapId;
         const oldRoom = roomName(oldMapId);
         const newRoom = roomName(transition.targetMapId);
@@ -99,7 +113,7 @@ Core.prototype.conn = function (socket) {
 
             socket.broadcast.to(oldRoom).emit(EVENTS.PLAYER_LEAVE, { uid: socket.playerUid, mapId: oldMapId });
 
-            socket.join(newRoom, (joinError) => {
+            socket.join(newRoom, async (joinError) => {
                 if (joinError) {
                     socket.join(oldRoom, () => {
                         socket.broadcast.to(oldRoom).emit(EVENTS.PLAYER_JOIN, playerState(socket));
@@ -115,6 +129,9 @@ Core.prototype.conn = function (socket) {
                     y: transition.spawn.y,
                     facing: transition.spawn.facing
                 };
+                // Chờ xử lý nhiệm vụ ghé thăm trước khi báo chuyển map xong, vì client sắp tải lại nhật ký.
+                await quests.visit(socket.userId,socket.mapId).catch(()=>console.warn("Quest visit failed"));
+                if (!socket.connected) return;
                 const players = getRoomPlayers(socket);
                 socket.broadcast.to(newRoom).emit(EVENTS.PLAYER_JOIN, playerState(socket));
                 socket.mapTransitioning = false;

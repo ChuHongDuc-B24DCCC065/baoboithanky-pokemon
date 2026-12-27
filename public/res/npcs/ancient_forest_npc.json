@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "mapId": "ancient_forest",
+  "npcs": [
+    {
+      "id": "guide-ancient_forest",
+      "name": "Kiểm lâm Trúc",
+      "position": {
+        "x": 14,
+        "y": 12
+      },
+      "sprite": "leaf",
+      "facing": "down",
+      "collision": true,
+      "dialogue": [
+        "Tán cây dày nhất ở phía bắc. Nhớ để ý lối mòn."
+      ],
+      "questIds": []
+    }
+  ]
+}

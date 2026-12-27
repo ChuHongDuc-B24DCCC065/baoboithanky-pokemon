@@ -516,6 +516,8 @@ async function mutateParty(uid, payload, db = getFirestore()) {
             createdAt: FieldValue.serverTimestamp()
         };
         transaction.create(operationRef, operation);
+        // Chỉ tính khi ghi nhận bắt thành công. Ném bóng hoặc sắp xếp lại đội chưa đủ điều kiện.
+        if(isCapture)require("./questService").record(transaction,db,uid,"capture");
         if (isCapture) {
             return { receipt: getCaptureReceipt(captureId, operation), alreadyProcessed: false };
         }
@@ -693,6 +695,8 @@ async function evolvePartyPokemon(uid, payload, db = getFirestore()) {
         const { pokemon, fromSpeciesId, speciesId } = await calculateEvolution(party, instanceId, db);
         const revision = party.revision + 1;
         const receipt = { operationId, instanceId, fromSpeciesId, speciesId, revision };
+        // Tiến hóa bằng đá được tính riêng trong economyService vì thao tác đó còn phải trừ vật phẩm.
+        require("./questService").record(transaction,db,uid,"evolve");
         transaction.update(partyRef, { pokemon, revision, updatedAt: FieldValue.serverTimestamp() });
         transaction.create(operationRef, { fingerprint, receipt, createdAt: FieldValue.serverTimestamp() });
         return { party: { ...party, pokemon, revision, updatedAt: null }, receipt, alreadyProcessed: false };

@@ -266,12 +266,13 @@
                         ? "Chưa xác nhận được kết quả. Hãy thử lại cùng mã." : result.message);
                 return;
             }
+            // Đây là nội dung quà từ mã. Chỉ cập nhật số lượng trong túi khi người chơi nhận thư thành công.
             const reward = result.snapshot.reward;
             const parts = reward.gold > 0 ? [`${reward.gold.toLocaleString("vi-VN")} vàng`] : [];
             for (const [id, quantity] of Object.entries(reward.items)) {
                 parts.push(`${quantity} × ${Catalog.getItem(id)?.name || id}`);
             }
-            status.textContent = (result.alreadyProcessed ? "Mã này đã được ghi nhận. " : "Đã nhận ") + parts.join(", ") + ".";
+            status.textContent = (result.alreadyProcessed ? "Mã này đã được ghi nhận. " : "Đã gửi vào Hộp thư · ") + parts.join(", ") + ".";
             input.value = "";
         } catch (error) {
             status.textContent = "Chưa xác nhận được kết quả. Hãy thử lại cùng mã.";

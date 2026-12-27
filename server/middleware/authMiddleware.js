@@ -6,6 +6,9 @@ const EXPECTED_UID_PATHS = [
     "/api/auth/me",
     "/api/auth/csrf-token",
     "/api/economy",
+    // Nếu tab cũ gửi X-Expected-Uid, đối chiếu với phiên hiện tại để tránh nhận quà hoặc sửa nhiệm vụ nhầm tài khoản.
+    "/api/mailbox",
+    "/api/quests",
     "/api/party",
     "/api/pokedex"
 ];

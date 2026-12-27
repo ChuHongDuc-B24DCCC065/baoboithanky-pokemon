@@ -24,6 +24,10 @@
         this.renderStatusBar();
         this.renderBottomToolbar();
         this.registerMapModal();
+        this.modalManager.registerModal("mailbox", { render: close => window.renderMailbox(this.game,close) });
+        // Khởi tạo bản đồ trước nhật ký vì khi đồng bộ nhiệm vụ, nhật ký cần vẽ lại dấu mục tiêu và khu vực khóa.
+        this.game.atlas = new WorldAtlas(this.game);
+        this.game.quests = new window.QuestJournal(this.game);
         this.registerSettingsModal();
     };
 
@@ -170,6 +174,8 @@
             { id: "equipment", icon: "⚔️", label: "Trang bị" },
             { id: "pokemon",   icon: "⚡", label: "Pokémon" },
             { id: "map",       icon: "🗺️", label: "Bản đồ" },
+            { id: "mailbox",   icon: "✉", label: "Hộp thư" },
+            { id: "quests", icon: "📜", label: "Nhiệm vụ" },
             { id: "settings",  icon: "⚙️", label: "Cài đặt" }
         ];
 
@@ -260,6 +266,7 @@
                     </div>
                 `;
 
+                this.game.atlas.render(container.querySelector(".rpg-modal-body"));
                 container.querySelector(".rpg-modal-close-btn").addEventListener("click", onClose);
                 return container;
             }

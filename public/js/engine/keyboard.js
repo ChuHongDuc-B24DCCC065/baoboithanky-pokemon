@@ -3,6 +3,8 @@ Game.prototype.keyBoardListener = function () {
     this.keydown = e => this.key.onKeyDown(e);
     document.addEventListener("keyup", this.keyup, false);
     document.addEventListener("keydown", this.keydown, false);
+    // Nếu thả phím ở cửa sổ khác, game có thể không nhận được keyup. Xóa phím đang giữ để nhân vật không tự chạy khi quay lại.
+    window.addEventListener("blur", () => { this.key._pressed = {}; });
 };
 
 Game.prototype.key = {

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "mapId": "wind_valley",
+  "npcs": [
+    {
+      "id": "guide-wind_valley",
+      "name": "Người đưa thư Lam",
+      "position": {
+        "x": 14,
+        "y": 12
+      },
+      "sprite": "leaf",
+      "facing": "down",
+      "collision": true,
+      "dialogue": [
+        "Gió từ bờ hồ đưa hạt giống qua đèo."
+      ],
+      "questIds": []
+    }
+  ]
+}

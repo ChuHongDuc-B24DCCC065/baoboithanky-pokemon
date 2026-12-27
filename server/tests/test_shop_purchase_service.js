@@ -21,6 +21,10 @@ class FakeFirestore {
                 return { exists: value !== undefined, data: () => value };
             },
             update: (reference, value) => writes.push({ type: "update", reference, value }),
+            set: (reference, value, options) => {
+                assert.deepStrictEqual(options, { merge: true });
+                writes.push({type:"update",reference,value});
+            },
             create: (reference, value) => writes.push({ type: "create", reference, value })
         };
         const result = await callback(transaction);
@@ -87,9 +91,14 @@ async function run() {
     assert.strictEqual(first.balance, 1000 - price * 2);
     assert.strictEqual(first.items.potion_standard, 2);
     assert.strictEqual(first.alreadyProcessed, false);
+    const countPath = "users/"+uid+"/gameState/quests/counts/total";
+    // Giữ tham chiếu phép tăng đầu tiên. Nếu thử lại giao dịch mà ghi bộ đếm lần nữa thì tham chiếu sẽ đổi và kiểm thử thất bại.
+    const increment = db.documents.get(countPath).buy;
+    assert(increment.isEqual(require("../config/firebase").FieldValue.increment(2)));
 
     const retry = await economyService.buyShopItem(uid, request, db);
     assert.strictEqual(retry.alreadyProcessed, true);
+    assert.strictEqual(db.documents.get(countPath).buy,increment);
     assert.strictEqual((await economyService.getEconomySnapshot(uid, db)).balance, 1000 - price * 2);
     assert.strictEqual((await economyService.getEconomySnapshot(uid, db)).items.potion_standard, 2);
 

@@ -1,5 +1,20 @@
 # Kiến trúc kỹ thuật Poké-Engine
 
+### Khôi phục vị trí và di chuyển theo ô
+
+Login, kiểm tra phiên và Socket.IO dùng chung `worldRegistryService.normalizeSavedPosition`. Server giữ lớp collision và ô NPC chặn trong bộ nhớ theo map. Khởi động lại server sau khi đổi tài nguyên. Nếu ô lưu cũ bị chặn, server tìm ô đất gần nhất theo chiều rộng, loại cổng ra khỏi các ô thay thế. Bộ kiểm tra bản đồ xác nhận các ô đi được nối với spawn mặc định. Tọa độ ngoài biên dùng spawn của map, map lạ dùng điểm đầu thế giới. Việc đọc không ghi đè bản lưu.
+
+Client giữ vị trí logic theo ô. Mỗi bước hợp lệ phát một sự kiện di chuyển, nội suy nhân vật và camera trong cùng khung hình rồi gọi hook hoàn tất và hẹn lưu sau 2 giây. Shift khi trang bị giày chạy giảm thời lượng từ 270 xuống 180 ms. Người chơi từ xa tiếp tục dùng luồng Socket.IO cũ.
+
+### Thế giới, nhiệm vụ và hộp thư
+
+- `public/res/world.json` cung cấp liên kết hai chiều và tọa độ của 16 bản đồ. `scripts/build-regions.cjs` dùng Canvas trong trình duyệt Playwright để tạo atlas và tài nguyên cho 10 khu vực mới. Chỉ chạy lại khi cần tạo lại tài nguyên vì script ghi lại dữ liệu của 10 khu vực. Khi chơi, game đọc PNG và JSON trực tiếp. `worldAtlas.js` lưu các khu vực từng ghé theo UID trên trình duyệt, tìm đường qua các cổng đang mở và cập nhật vị trí trên bản đồ nhỏ. Quyền vào map do server kiểm tra độc lập.
+- `questCatalogService.js` khởi tạo 20 nhiệm vụ chính, 30 phụ và 10 ngày khi catalog chưa tồn tại trên demo-poke-engine. `questCatalog/published` chứa danh mục hiện hành và revision. Các collection con drafts, versions và audit lưu bản nháp, phiên bản đã thay thế và thao tác Admin. Khôi phục tạo phiên bản mới. Mã nhiệm vụ và loại nhiệm vụ đã xuất bản phải ổn định. Ngừng cấp mới bằng cờ disabled. Các nhiệm vụ mở cổng và phụ thuộc bắt buộc được kiểm tra trước khi xuất bản.
+- `users/{uid}/gameState/quests` chứa tiến độ, bản nhiệm vụ đã nhận, ghim, nhiệm vụ ngày và phiên bản đã hoàn thành. Bộ đếm counts/total và counts/YYYY-MM-DD dùng mốc giờ Việt Nam. Cập nhật bộ đếm trong giao dịch nghiệp vụ sau khi kiểm tra trùng. Chiến thắng dựa trên giao dịch thưởng battle-reward, server không tái hiện trận đấu. Tương tác NPC và ghé map lấy vị trí từ Socket.IO. Giao vật phẩm trừ hàng và cập nhật nhiệm vụ trong cùng giao dịch. Mở khóa theo main06, main10, main12, main15 và main18. Việc đọc hồ sơ cũ không yêu cầu xóa hay tạo lại tài khoản.
+- `POST /api/quests` đồng bộ nhật ký, nhận, ghim và lĩnh thưởng. Giao diện dùng J, hiển thị tối đa 3 ghim. Khi đổi ngày, lần đồng bộ tiếp theo gửi phần thưởng đã hoàn tất còn thiếu vào thư và bỏ nhiệm vụ ngày chưa xong. Trình duyệt đang hoạt động hẹn đồng bộ lúc nửa đêm. Tài khoản offline được xử lý khi quay lại. Không có tiến trình nền cho người chơi offline.
+- `users/{uid}/mailbox/{id}` lưu thư. Mã quà tạo thư cùng giao dịch với biên nhận đổi mã cũ. Nhiệm vụ tạo thư cùng cập nhật tiến độ. Nhận thư kiểm tra revision, giới hạn 999 mỗi loại và 5.000 tổng, cập nhật economy và tạo mailReceipts trong một giao dịch. Nhận tất cả xử lý độc lập từng thư. Thư đã nhận bị ẩn sau 30 ngày và được dọn từng đợt khi mở hộp thư. Thư chưa nhận không hết hạn. Xóa thư không xóa biên nhận. Vàng và kinh nghiệm chiến đấu vẫn theo đường hiện hữu.
+- `/api/admin/mail` và `/api/admin/quests` dùng quyền Admin và kiểm tra origin, CSRF cho các lệnh ghi. `mailCampaigns/{id}/recipients` lưu trạng thái phát theo UID. `mailAudit` lưu người thao tác. Chỉ thu hồi quà sự kiện và Admin chưa nhận. Đợt gửi đang dở có thể tiếp tục từ lịch sử với cùng ID.
+
 *Cập nhật: 09-12-2026. Source code là căn cứ chính. DONE/PARTIAL mô tả implementation trong source, không xác nhận runtime.*
 
 ## Mục lục

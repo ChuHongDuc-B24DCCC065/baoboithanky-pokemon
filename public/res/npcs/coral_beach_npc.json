@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "mapId": "coral_beach",
+  "npcs": [
+    {
+      "id": "guide-coral_beach",
+      "name": "Thợ lặn Hải",
+      "position": {
+        "x": 14,
+        "y": 12
+      },
+      "sprite": "leaf",
+      "facing": "down",
+      "collision": true,
+      "dialogue": [
+        "Qua dải cát phía đông là đảo Ngọc."
+      ],
+      "questIds": []
+    }
+  ]
+}

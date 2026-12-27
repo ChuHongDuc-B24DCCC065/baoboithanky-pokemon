@@ -111,6 +111,8 @@
                             <span class="nav-text">Mã thưởng</span>
                         </button>
                     </li>
+                    <li class="nav-item"><button class="nav-link" data-tab="mail">Hộp thư</button></li>
+                    <li class="nav-item"><button class="nav-link" data-tab="quests">Nhiệm vụ</button></li>
                     <li class="nav-item">
                         <button type="button" class="nav-link" data-tab="maps">
                             <span class="nav-icon" aria-hidden="true">🗺️</span>
@@ -521,6 +523,51 @@
                     <button type="button" id="btn-refresh-item-catalog" class="btn btn-secondary btn-sm">🔄 Tải lại</button>
                 </section>
 
+                <!-- Tên trường trong form được quests.js dùng để ghép dữ liệu mục tiêu, điều kiện và phần thưởng trước khi gửi lên server. -->
+                <section id="panel-quests" class="content-panel">
+                    <h2>Danh mục nhiệm vụ</h2>
+                    <select id="quest-list" aria-label="Chọn nhiệm vụ"></select>
+                    <form id="quest-form" class="reward-code-form">
+                        <div class="reward-code-fields">
+                            <label>Mã <input name="id" required pattern="[a-z][a-z0-9_-]{1,49}"></label>
+                            <label>Tên <input name="title" required maxlength="100"></label>
+                            <label>Nhóm <select name="kind"><option value="main">Chính</option><option value="side">Phụ</option><option value="daily">Ngày</option></select></label>
+                            <label>Bản đồ <select name="map"></select></label>
+                            <label>Mục tiêu <select name="type"></select></label>
+                            <label>Số lượng <input name="goal" type="number" required min="1" max="999"></label>
+                            <label>ID vật phẩm <input name="item" required></label>
+                            <label>Mã nhiệm vụ trước, cách nhau dấu phẩy <input name="requires"></label>
+                            <label>Vàng <input name="gold" type="number" required min="0"></label>
+                            <label>Quà vật phẩm JSON <input name="items" required></label>
+                            <label><input type="checkbox" name="disabledQuest"> Ngừng cấp mới</label>
+                            <label>Phiên bản muốn khôi phục <input type="number" min="1" name="version"></label>
+                        </div>
+                        <button class="btn btn-secondary" value="draft">Lưu nháp</button>
+                        <button class="btn btn-primary" value="publish">Xuất bản</button>
+                        <button class="btn btn-secondary" value="discard">Bỏ nháp</button>
+                        <button class="btn btn-secondary" value="rollback">Khôi phục</button>
+                        <p role="status"></p>
+                    </form>
+                </section>
+                <!-- Form chỉ soạn và xem trước quà. Sau khi Admin xác nhận, server mới tạo đợt gửi và theo dõi riêng từng người nhận. -->
+                <section id="panel-mail" class="content-panel">
+                    <form id="mail-create" class="reward-code-form">
+                        <h2>Gửi quà</h2>
+                        <div class="reward-code-fields">
+                            <label>Nguồn <select name="source"><option value="admin">Admin</option><option value="event">Sự kiện</option></select></label>
+                            <label>UID cách nhau bằng dấu phẩy hoặc * cho tất cả <input required name="targets"></label>
+                            <label>Tiêu đề <input required maxlength="100" name="title"></label>
+                            <label>Nội dung <textarea maxlength="1500" name="body"></textarea></label>
+                            <label>Vàng <input name="gold" type="number" min="0" value="0" required></label>
+                            <label>Vật phẩm, mỗi dòng gồm ID và số lượng <textarea name="items" placeholder="poke_ball 5"></textarea></label>
+                        </div>
+                        <button class="btn btn-primary">Xem trước và gửi</button>
+                        <button class="btn btn-secondary" id="mail-refresh" type="button">Tải lịch sử</button>
+                        <button class="btn btn-secondary" id="mail-more" type="button" hidden>Xem thêm</button>
+                        <p id="mail-status" role="status"></p>
+                    </form>
+                    <table class="data-table"><thead><tr><th>Đợt gửi</th><th>Người nhận</th><th>Quà</th><th>Chờ / nhận / thu hồi</th><th>Thao tác</th></tr></thead><tbody id="mail-history"></tbody></table>
+                </section>
                 <section id="panel-reward-codes" class="content-panel">
                     <div class="module-header-box"><h2>Mã thưởng</h2></div>
                     <form id="reward-code-create" class="reward-code-form">
@@ -746,6 +793,7 @@
 
     <!-- Client Script -->
     <script src="/js/engine/ui/vietnameseLabels.js" defer></script>
+    <script src="/admin/js/quests.js" defer></script>
     <script src="/admin/js/admin.js" defer></script>
 </body>
 </html>

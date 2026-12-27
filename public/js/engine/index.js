@@ -136,6 +136,7 @@ Game.prototype.start = function () {
     );
 
     this.player.addToScene();
+    this.atlas?.refresh();
     if (this.player.position.x * this.tileSize >= this.level.size.width ||
         this.player.position.y * this.tileSize >= this.level.size.height) {
         this.cameraResetToPlayer();
@@ -245,7 +246,8 @@ Game.prototype.updatePortalHint = function () {
 
     const portal = this.getTransitionAtPlayer();
     if (portal && portal.displayName) {
-        const next = "Đi đến " + portal.displayName + "? (Space)";
+        const next = this.lockedMaps?.includes(portal.target.mapId) ?
+            "🔒 " + portal.displayName + " · Hoàn thành nhiệm vụ cốt truyện" : "Đi đến " + portal.displayName + "? (Space)";
         if (this.$portalHint.textContent !== next) {
             this.$portalHint.textContent = next;
         }
@@ -258,6 +260,7 @@ Game.prototype.updatePortalHint = function () {
 // Mở khung thoại với NPC
 Game.prototype.openDialogue = function (npc) {
     if (!npc) return;
+    this.quests?.talk(npc);
     this.state = "DIALOGUE";
     if (this.player) this.player.stop = true;
     if (this.key && this.key._pressed) this.key._pressed = {};
@@ -632,6 +635,8 @@ Game.prototype.transitionMap = function (transitionId) {
             self.savedData.y = spawn.y;
             self.savedData.facing = spawn.facing;
             self.cameraResetToPlayer();
+            self.atlas?.refresh();
+            self.quests?.schedule();
             self.addOnlinePlayerSnapshot(serverState.players || []);
             committed = true;
             self.state = "NORMAL";
@@ -718,6 +723,15 @@ Game.prototype.$release = function () {
                 deferLegacyMoves: typeof PokeCaptureRecoveryService !== "undefined" && userId !== "guest"
             })
             : null;
+        // Chỉ so sánh thành viên, loài và cấp độ. Hồi HP thụ động không cần tải lại nhiệm vụ mỗi lần HP thay đổi.
+        if (this.pokemonPartyService && this.quests) {
+            let previous="";
+            this.pokemonPartyService.onChange(()=>{
+                const signature=this.pokemonPartyService.party.map(m=>[m.instanceId,m.speciesId,m.level].join(":")).join(",");
+                if (signature!==previous) this.quests.schedule();
+                previous=signature;
+            });
+        }
         if (typeof PokeCaptureRecoveryService !== "undefined" && this.pokemonPartyService && userId !== "guest") {
             this.captureRecovery = new PokeCaptureRecoveryService({
                 userId,
@@ -741,7 +755,14 @@ Game.prototype.$release = function () {
         }
     }
 
-    setInterval(() => this.update(), 1000 / 30);
+    const frame = () => {
+        // Vẽ nốt bước hiện tại trước khi đọc hướng mới. Giữ phím liên tục vẫn chỉ bắt đầu bước kế khi đã tới đúng ô.
+        this.player?.renderStep(performance.now());
+        if (!this.player?.walkInProgress && !document.hidden) this.update();
+        this._frame = requestAnimationFrame(frame);
+    };
+    cancelAnimationFrame(this._frame);
+    this._frame = requestAnimationFrame(frame);
 };
 
 Game.prototype.hasBlockingCapture = function () {

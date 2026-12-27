@@ -25,7 +25,6 @@ const { ensureCsrfCookie, extractCookie } = require("./server/middleware/csrfMid
 const { registerSocket, unregisterSocket } = require("./server/socket/activeSockets");
 const { verifySessionCookie } = require("./server/services/firebaseAuthService");
 const { getFirestore } = require("./server/config/firebase");
-const worldRegistryService = require("./server/services/worldRegistryService");
 const Core = require("./server/core");
 
 app.set("port", process.env.PORT || 3000);
@@ -147,6 +146,10 @@ const startServer = async () => {
         // 2. Nhận diện sớm Firebase Session Cookie cho các HTTP request
         // Giúp ensureCsrfCookie nhận biết chính xác trạng thái đã đăng nhập (scope = UID)
         app.use(identifySession);
+        // Chỉ khởi tạo danh mục mẫu trên Emulator demo. Hàm seed giữ lại danh mục Admin đã sửa.
+        if(process.env.FIREBASE_ENV==="emulator" && process.env.FIREBASE_PROJECT_ID==="demo-poke-engine"){
+            await require("./server/services/questCatalogService").seed();
+        }
 
         // 3. Cấu hình Socket.IO Handshake Authentication Middleware (Thuần Firebase Session Cookie)
         io.use(async (socket, next) => {
@@ -174,7 +177,8 @@ const startServer = async () => {
                 socket.userId = decoded.uid;
                 socket.username = userData.username;
                 socket.character = userData.character || "red";
-                const savedPosition = worldRegistryService.normalizeSavedPosition(userData.position);
+                // Socket và API đăng nhập phải chọn cùng ô xuất phát. Nếu lệch nhau, server có thể từ chối bước đi đầu tiên.
+                const savedPosition = await require("./server/services/questService").restore(decoded.uid,userData.position);
                 socket.mapId = savedPosition.map;
                 socket.position = {
                     x: savedPosition.x,
@@ -195,6 +199,8 @@ const startServer = async () => {
         app.use("/api/auth", authRoutes);
         app.use("/api/admin", adminRoutes);
         app.use("/api/economy", economyRoutes);
+        app.use("/api/mailbox", require("./server/routes/mailboxRoutes"));
+        app.use("/api/quests", require("./server/routes/questRoutes"));
         app.use("/api/party", pokemonPartyRoutes);
         app.use("/api/pokedex", pokedexRoutes);
 

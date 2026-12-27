@@ -93,6 +93,7 @@ async function run() {
             actor, method: "POST", body: { code, ...reward }
         });
         const redeem = (actor, code) => request(redeemPath, { actor, method: "POST", body: { code } });
+        const claim = (actor, code) => require("../services/mailboxService").change(actor.uid, "code:"+code, "claim", 1);
         const setStatus = (code, active, actor = admin, csrf = actor.csrf) => request(`${adminPath}/${code}/status`, {
             actor, csrf, method: "PATCH", body: { active }
         });
@@ -126,6 +127,8 @@ async function run() {
         assert.deepEqual(duplicate.map((result) => result.data.alreadyProcessed).sort(), [false, true]);
         assert.equal((await ref(main).get()).data().redeemedCount, 1);
         assert.deepEqual((await operation(a, main).get()).data().reward, { code: main, ...reward });
+        assert.equal((await a.economy.get()).data().balance,10);
+        await claim(a,main);
         const granted = (await a.economy.get()).data();
         assert.equal(granted.balance, 510);
         assert.deepEqual(granted.items, reward.items);
@@ -157,6 +160,7 @@ async function run() {
         assert.equal(repeatAfterEnable.data.balance, 510);
         assert.deepEqual((await operation(a, main).get()).data(), historicalReceipt);
         assert.equal((await redeem(b, main)).data.alreadyProcessed, false);
+        await claim(b,main);
         assert.equal((await ref(main).get()).data().redeemedCount, 2);
 
         assert.equal((await create(race, { gold: 30, maxRedemptions: 1 })).status, 201);
@@ -164,6 +168,7 @@ async function run() {
         assert.deepEqual(racers.map((result) => result.status).sort(), [200, 409]);
         const winner = racers.findIndex((result) => result.status === 200);
         assert.equal(racers[1 - winner].code, "REWARD_CODE_EXHAUSTED");
+        await claim([a,b][winner],race);
         assert.equal((await ref(race).get()).data().redeemedCount, 1);
         assert.deepEqual(await Promise.all([a, b].map(async (account) =>
             (await operation(account, race).get()).exists)), [winner === 0, winner === 1]);
@@ -186,13 +191,37 @@ async function run() {
         assert.equal((await create(full, { gold: 20, items: { poke_ball: 1 } })).status, 201);
         await a.economy.update({ "items.poke_ball": 999 });
         const before = (await a.economy.get()).data();
-        assert.equal((await redeem(a, full)).code, "INVENTORY_LIMIT_EXCEEDED");
+        assert.equal((await redeem(a, full)).status,200);
+        await assert.rejects(claim(a,full),{code:"INVENTORY_LIMIT_EXCEEDED"});
         assert.deepEqual((await a.economy.get()).data(), before);
-        assert.equal((await ref(full).get()).data().redeemedCount, 0);
-        assert.equal((await operation(a, full).get()).exists, false);
+        assert.equal((await ref(full).get()).data().redeemedCount, 1);
+        assert.equal((await operation(a, full).get()).exists, true);
         await a.economy.update({ "items.poke_ball": 998 });
+        await claim(a,full);
         assert.equal((await redeem(a, full)).data.items.poke_ball, 999);
 
+        const mail=require("../services/mailboxService");
+        const campaign={id:randomUUID(),title:"QA",body:"",source:"event",targets:[a.uid,b.uid],reward:{gold:5,items:{}}};
+        const send=(actor,csrf)=>request("/api/admin/mail",{actor,csrf,method:"POST",body:campaign});
+        assert.equal((await send(a)).status,403);
+        assert.equal((await send(admin,null)).status,403);
+        assert.equal((await send(admin)).status,200);
+        assert.equal((await send(admin)).status,200);
+        const mid="campaign:"+campaign.id;
+        await mail.change(a.uid,mid,"claim",1);
+        // Cho nhận và thu hồi chạy song song. Bên nào thắng cũng được, nhưng mỗi thư chỉ được thuộc một trạng thái cuối.
+        const [raceResult,revoke]=await Promise.allSettled([
+            mail.change(b.uid,mid,"claim",1),
+            request("/api/admin/mail/"+campaign.id+"/revoke",{actor:admin,method:"POST",body:{}})
+        ]);
+        assert.equal(revoke.value.status,200);
+        const history=(await request("/api/admin/mail",{actor:admin})).data;
+        const counts=history.find(c=>c.id===campaign.id).counts;
+        assert.equal(counts.pending,0);
+        assert.equal(counts.claimed,raceResult.status==="fulfilled"?2:1);
+        assert.equal(counts.revoked+counts.claimed,2);
+        assert.equal((await mail.inbox(a.uid).doc(mid).get()).data().status,"claimed");
+        console.log("PASS admin campaign, duplicate send, claim vs revoke");
         console.log("Reward Codes API Emulator: PASS (auth, CSRF, grants, retry, concurrency, disable/re-enable, unchanged limits and receipts, inventory rollback)");
     } finally {
         if (server) await new Promise((resolve) => server.close(resolve));

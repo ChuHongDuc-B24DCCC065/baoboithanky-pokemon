@@ -976,7 +976,29 @@ input:checked + .rpg-slider:before {
     text-shadow: none;
     line-height: 1.35;
 }
+.mail-action { padding:7px 12px; margin:5px; background:#205853; border:1px solid #53c8ad; color:white; border-radius:6px; cursor:pointer }
+.quest-tracker { position:absolute; left:12px; bottom:16px; max-width:240px; color:#ffe196; font-size:12px }
+.quest-tracker p { margin:3px; padding:6px; background:#122135e8; border-left:3px solid #f4c25c }
+.npc[data-quest]:not([data-quest=""])::after { content:attr(data-quest); position:absolute; left:4px; top:-14px; font:bold 13px sans-serif; color:#ffe153; text-shadow:0 1px 2px #141824; }
 #modern-hud-root button { font-family: inherit; }
+.world-mini { position:absolute; left:12px; top:12px; width:min(165px,23vw); padding:8px; background:#11263cee; border:1px solid #466478; border-radius:8px; color:#e8f6ff; pointer-events:auto; font-size:12px }
+.world-mini summary { cursor:pointer; font-weight:bold }
+.mini-terrain { position:relative; margin:8px 0; background-size:100% 100%; image-rendering:pixelated }
+/* Tọa độ phần trăm đặt góc của dấu vào tâm ô. Dịch ngược nửa chiều rộng và chiều cao của dấu để hai tâm trùng nhau. */
+.mini-terrain span { position:absolute; transform:translate(-50%,-50%); text-shadow:0 1px 3px black,0 0 2px black; font-size:13px }
+.atlas-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:24px 14px; position:relative; margin:6px 0 }
+.atlas-grid svg { position:absolute; width:100%; height:100%; stroke:#6590a9; stroke-width:2 }
+.atlas-grid button { z-index:1; background:#183851; color:#e7f7ff; font-size:12px; border:1px solid #557d95; border-radius:6px; min-height:44px; cursor:pointer }
+.atlas-grid button:hover,.atlas-grid button[aria-current=true] { background:#135958; border-color:#6ce7ca }
+.atlas-grid + p { color:#f2cd85; font-size:12px }
+/* Khi thanh trạng thái ở góc trái, hạ minimap xuống dưới và cho thanh công cụ cuộn ngang để các nút không đè lên nhau. */
+@media(max-width:1099px),(max-aspect-ratio:17/10) {
+    .world-mini { top:128px; max-height:calc(100vh - 215px); overflow:auto }
+    .quest-tracker { left:auto; right:12px; bottom:95px; max-width:min(220px,42vw) }
+    .rpg-bottom-toolbar { max-width:calc(100vw - 24px); box-sizing:border-box; overflow-x:auto }
+    .rpg-bottom-toolbar .rpg-toolbar-btn { flex-shrink:0 }
+}
+@media(max-width:700px){.atlas-grid{gap:18px 5px}.atlas-grid button{font-size:10px;padding:2px}}
 .rpg-status-panel, .rpg-bottom-toolbar, .rpg-modal-container {
     border: 1px solid var(--rpg-border-dim);
     border-top: 3px solid var(--rpg-border-cyan);

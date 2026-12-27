@@ -147,14 +147,8 @@ const login = async (req, res, next) => {
         const newCsrfToken = generateCsrfToken(localId);
         setCsrfCookie(res, newCsrfToken);
 
-        const position = (userData.position && Number.isInteger(userData.position.x) && Number.isInteger(userData.position.y))
-            ? {
-                x: userData.position.x,
-                y: userData.position.y,
-                map: userData.position.map || DEFAULT_SPAWN_POSITION.map,
-                facing: userData.position.facing || DEFAULT_SPAWN_POSITION.facing
-            }
-            : { ...DEFAULT_SPAWN_POSITION };
+        // Kiểm tra lại vị trí cũ theo địa hình và quyền mở map hiện tại. Bước đọc này không ghi đè bản lưu.
+        const position = await require("../services/questService").restore(localId,userData.position);
 
         return res.status(200).json({
             success: true,
@@ -286,14 +280,7 @@ const me = async (req, res, next) => {
                     });
                 }
 
-                const position = (userData.position && Number.isInteger(userData.position.x) && Number.isInteger(userData.position.y))
-                    ? {
-                        x: userData.position.x,
-                        y: userData.position.y,
-                        map: userData.position.map || DEFAULT_SPAWN_POSITION.map,
-                        facing: userData.position.facing || DEFAULT_SPAWN_POSITION.facing
-                    }
-                    : { ...DEFAULT_SPAWN_POSITION };
+                const position = await require("../services/questService").restore(decoded.uid,userData.position);
 
                 return res.status(200).json({
                     success: true,
@@ -380,6 +367,8 @@ const savePosition = async (req, res, next) => {
             });
         }
 
+        // Một map có thể tồn tại nhưng chưa mở khóa. Cần kiểm tra cả quyền vào map và ô đứng trước khi lưu.
+        if (!await require("../services/questService").allowed(uid,selectedMap)) return res.status(403).json({success:false,code:"MAP_LOCKED"});
         if (!worldRegistryService.isWalkable(selectedMap, x, y)) {
             return res.status(400).json({
                 success: false,

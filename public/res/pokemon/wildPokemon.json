@@ -5,82 +5,1204 @@
     "test": {
       "maxActive": 3,
       "initialSpawns": [
-        { "id": "ow-test-rattata", "speciesId": "019", "position": { "x": 29, "y": 23 }, "facing": "down" },
-        { "id": "ow-test-pidgey", "speciesId": "016", "position": { "x": 33, "y": 26 }, "facing": "left" },
-        { "id": "ow-test-caterpie", "speciesId": "010", "position": { "x": 41, "y": 26 }, "facing": "down" }
+        {
+          "id": "ow-test-rattata",
+          "speciesId": "019",
+          "position": {
+            "x": 29,
+            "y": 23
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-test-pidgey",
+          "speciesId": "016",
+          "position": {
+            "x": 33,
+            "y": 26
+          },
+          "facing": "left"
+        },
+        {
+          "id": "ow-test-caterpie",
+          "speciesId": "010",
+          "position": {
+            "x": 41,
+            "y": 26
+          },
+          "facing": "down"
+        }
       ],
       "species": [
-        { "speciesId": "019", "weight": 1, "levelRange": { "min": 1, "max": 3 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "016", "weight": 1, "levelRange": { "min": 1, "max": 3 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "010", "weight": 1, "levelRange": { "min": 1, "max": 3 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } }
+        {
+          "speciesId": "019",
+          "weight": 1,
+          "levelRange": {
+            "min": 1,
+            "max": 3
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "016",
+          "weight": 1,
+          "levelRange": {
+            "min": 1,
+            "max": 3
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "010",
+          "weight": 1,
+          "levelRange": {
+            "min": 1,
+            "max": 3
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        }
       ]
     },
     "forest_route": {
       "maxActive": 6,
       "initialSpawns": [
-        { "id": "ow-route-caterpie", "speciesId": "010", "position": { "x": 6, "y": 3 }, "facing": "down" },
-        { "id": "ow-route-weedle", "speciesId": "013", "position": { "x": 13, "y": 5 }, "facing": "left" },
-        { "id": "ow-route-rattata", "speciesId": "019", "position": { "x": 5, "y": 13 }, "facing": "right" },
-        { "id": "ow-route-Pidgey", "speciesId": "016", "position": { "x": 7, "y": 13 }, "facing": "right" },
-        { "id": "ow-route-Charmander", "speciesId": "004", "position": { "x": 13, "y": 13 }, "facing": "down" }
+        {
+          "id": "ow-route-caterpie",
+          "speciesId": "010",
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-route-weedle",
+          "speciesId": "013",
+          "position": {
+            "x": 13,
+            "y": 5
+          },
+          "facing": "left"
+        },
+        {
+          "id": "ow-route-rattata",
+          "speciesId": "019",
+          "position": {
+            "x": 5,
+            "y": 13
+          },
+          "facing": "right"
+        },
+        {
+          "id": "ow-route-Pidgey",
+          "speciesId": "016",
+          "position": {
+            "x": 7,
+            "y": 13
+          },
+          "facing": "right"
+        },
+        {
+          "id": "ow-route-Charmander",
+          "speciesId": "004",
+          "position": {
+            "x": 13,
+            "y": 13
+          },
+          "facing": "down"
+        }
       ],
       "species": [
-        { "speciesId": "010", "weight": 1, "levelRange": { "min": 1, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "013", "weight": 1, "levelRange": { "min": 1, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "019", "weight": 1, "levelRange": { "min": 1, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "016", "weight": 1, "levelRange": { "min": 1, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "151", "refreshChancePercent": 0.01, "levelRange": { "min": 1, "max": 2 }, "highLevelChancePercent": 0.01, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "004", "weight": 1, "levelRange": { "min": 1, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } }
+        {
+          "speciesId": "010",
+          "weight": 1,
+          "levelRange": {
+            "min": 1,
+            "max": 6
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "013",
+          "weight": 1,
+          "levelRange": {
+            "min": 1,
+            "max": 6
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "019",
+          "weight": 1,
+          "levelRange": {
+            "min": 1,
+            "max": 6
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "016",
+          "weight": 1,
+          "levelRange": {
+            "min": 1,
+            "max": 6
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "151",
+          "refreshChancePercent": 0.01,
+          "levelRange": {
+            "min": 1,
+            "max": 2
+          },
+          "highLevelChancePercent": 0.01,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "004",
+          "weight": 1,
+          "levelRange": {
+            "min": 1,
+            "max": 6
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        }
       ]
     },
     "forest_path": {
       "maxActive": 2,
       "initialSpawns": [
-        { "id": "ow-path-oddish", "speciesId": "043", "position": { "x": 20, "y": 12 }, "facing": "down" },
-        { "id": "ow-path-pidgey", "speciesId": "016", "position": { "x": 16, "y": 18 }, "facing": "up" }
+        {
+          "id": "ow-path-oddish",
+          "speciesId": "043",
+          "position": {
+            "x": 20,
+            "y": 12
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-path-pidgey",
+          "speciesId": "016",
+          "position": {
+            "x": 16,
+            "y": 18
+          },
+          "facing": "up"
+        }
       ],
       "species": [
-        { "speciesId": "043", "weight": 1, "levelRange": { "min": 1, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "016", "weight": 1, "levelRange": { "min": 1, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } }
+        {
+          "speciesId": "043",
+          "weight": 1,
+          "levelRange": {
+            "min": 1,
+            "max": 6
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "016",
+          "weight": 1,
+          "levelRange": {
+            "min": 1,
+            "max": 6
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        }
       ]
     },
     "village_pine": {
       "maxActive": 3,
       "initialSpawns": [
-        { "id": "ow-village-pine-pidgey", "speciesId": "016", "position": { "x": 9, "y": 19 }, "facing": "down" },
-        { "id": "ow-village-pine-rattata", "speciesId": "019", "position": { "x": 25, "y": 20 }, "facing": "left" },
-        { "id": "ow-village-pine-oddish", "speciesId": "043", "position": { "x": 12, "y": 20 }, "facing": "right" }
+        {
+          "id": "ow-village-pine-pidgey",
+          "speciesId": "016",
+          "position": {
+            "x": 9,
+            "y": 19
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-village-pine-rattata",
+          "speciesId": "019",
+          "position": {
+            "x": 25,
+            "y": 20
+          },
+          "facing": "left"
+        },
+        {
+          "id": "ow-village-pine-oddish",
+          "speciesId": "043",
+          "position": {
+            "x": 12,
+            "y": 20
+          },
+          "facing": "right"
+        }
       ],
       "species": [
-        { "speciesId": "016", "weight": 2, "levelRange": { "min": 1, "max": 3 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "019", "weight": 1, "levelRange": { "min": 1, "max": 3 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "043", "weight": 1, "levelRange": { "min": 1, "max": 3 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } }
+        {
+          "speciesId": "016",
+          "weight": 2,
+          "levelRange": {
+            "min": 1,
+            "max": 3
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "019",
+          "weight": 1,
+          "levelRange": {
+            "min": 1,
+            "max": 3
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "043",
+          "weight": 1,
+          "levelRange": {
+            "min": 1,
+            "max": 3
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        }
       ]
     },
     "lake_route": {
       "maxActive": 3,
       "initialSpawns": [
-        { "id": "ow-lake-route-squirtle", "speciesId": "007", "position": { "x": 5, "y": 12 }, "facing": "right" },
-        { "id": "ow-lake-route-pidgey", "speciesId": "016", "position": { "x": 34, "y": 12 }, "facing": "left" },
-        { "id": "ow-lake-route-oddish", "speciesId": "043", "position": { "x": 7, "y": 26 }, "facing": "up" }
+        {
+          "id": "ow-lake-route-squirtle",
+          "speciesId": "007",
+          "position": {
+            "x": 5,
+            "y": 12
+          },
+          "facing": "right"
+        },
+        {
+          "id": "ow-lake-route-pidgey",
+          "speciesId": "016",
+          "position": {
+            "x": 34,
+            "y": 12
+          },
+          "facing": "left"
+        },
+        {
+          "id": "ow-lake-route-oddish",
+          "speciesId": "043",
+          "position": {
+            "x": 7,
+            "y": 26
+          },
+          "facing": "up"
+        }
       ],
       "species": [
-        { "speciesId": "007", "weight": 2, "levelRange": { "min": 2, "max": 5 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "016", "weight": 1, "levelRange": { "min": 2, "max": 5 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "043", "weight": 1, "levelRange": { "min": 2, "max": 5 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } }
+        {
+          "speciesId": "007",
+          "weight": 2,
+          "levelRange": {
+            "min": 2,
+            "max": 5
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "016",
+          "weight": 1,
+          "levelRange": {
+            "min": 2,
+            "max": 5
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "043",
+          "weight": 1,
+          "levelRange": {
+            "min": 2,
+            "max": 5
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        }
       ]
     },
     "cave_entrance": {
       "maxActive": 3,
       "initialSpawns": [
-        { "id": "ow-cave-entrance-sandshrew", "speciesId": "027", "position": { "x": 7, "y": 17 }, "facing": "down" },
-        { "id": "ow-cave-entrance-zubat", "speciesId": "041", "position": { "x": 32, "y": 17 }, "facing": "left" },
-        { "id": "ow-cave-entrance-diglett", "speciesId": "050", "position": { "x": 8, "y": 22 }, "facing": "right" }
+        {
+          "id": "ow-cave-entrance-sandshrew",
+          "speciesId": "027",
+          "position": {
+            "x": 7,
+            "y": 17
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-cave-entrance-zubat",
+          "speciesId": "041",
+          "position": {
+            "x": 32,
+            "y": 17
+          },
+          "facing": "left"
+        },
+        {
+          "id": "ow-cave-entrance-diglett",
+          "speciesId": "050",
+          "position": {
+            "x": 8,
+            "y": 22
+          },
+          "facing": "right"
+        }
       ],
       "species": [
-        { "speciesId": "027", "weight": 1, "levelRange": { "min": 3, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "041", "weight": 2, "levelRange": { "min": 3, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } },
-        { "speciesId": "050", "weight": 1, "levelRange": { "min": 3, "max": 6 }, "highLevelChancePercent": 10, "highLevelRange": { "min": 7, "max": 10 } }
+        {
+          "speciesId": "027",
+          "weight": 1,
+          "levelRange": {
+            "min": 3,
+            "max": 6
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "041",
+          "weight": 2,
+          "levelRange": {
+            "min": 3,
+            "max": 6
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        },
+        {
+          "speciesId": "050",
+          "weight": 1,
+          "levelRange": {
+            "min": 3,
+            "max": 6
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 7,
+            "max": 10
+          }
+        }
+      ]
+    },
+    "crystal_cave": {
+      "maxActive": 4,
+      "initialSpawns": [
+        {
+          "id": "ow-crystal_cave-0",
+          "speciesId": "041",
+          "position": {
+            "x": 6,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-crystal_cave-1",
+          "speciesId": "050",
+          "position": {
+            "x": 21,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-crystal_cave-2",
+          "speciesId": "027",
+          "position": {
+            "x": 17,
+            "y": 20
+          },
+          "facing": "down"
+        }
+      ],
+      "species": [
+        {
+          "speciesId": "041",
+          "weight": 1,
+          "levelRange": {
+            "min": 5,
+            "max": 8
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 9,
+            "max": 11
+          }
+        },
+        {
+          "speciesId": "050",
+          "weight": 1,
+          "levelRange": {
+            "min": 5,
+            "max": 8
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 9,
+            "max": 11
+          }
+        },
+        {
+          "speciesId": "027",
+          "weight": 1,
+          "levelRange": {
+            "min": 5,
+            "max": 8
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 9,
+            "max": 11
+          }
+        }
+      ]
+    },
+    "wind_valley": {
+      "maxActive": 4,
+      "initialSpawns": [
+        {
+          "id": "ow-wind_valley-0",
+          "speciesId": "016",
+          "position": {
+            "x": 6,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-wind_valley-1",
+          "speciesId": "019",
+          "position": {
+            "x": 21,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-wind_valley-2",
+          "speciesId": "043",
+          "position": {
+            "x": 17,
+            "y": 20
+          },
+          "facing": "down"
+        }
+      ],
+      "species": [
+        {
+          "speciesId": "016",
+          "weight": 1,
+          "levelRange": {
+            "min": 6,
+            "max": 9
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 10,
+            "max": 12
+          }
+        },
+        {
+          "speciesId": "019",
+          "weight": 1,
+          "levelRange": {
+            "min": 6,
+            "max": 9
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 10,
+            "max": 12
+          }
+        },
+        {
+          "speciesId": "043",
+          "weight": 1,
+          "levelRange": {
+            "min": 6,
+            "max": 9
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 10,
+            "max": 12
+          }
+        }
+      ]
+    },
+    "sun_city": {
+      "maxActive": 4,
+      "initialSpawns": [
+        {
+          "id": "ow-sun_city-0",
+          "speciesId": "016",
+          "position": {
+            "x": 6,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-sun_city-1",
+          "speciesId": "004",
+          "position": {
+            "x": 21,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-sun_city-2",
+          "speciesId": "019",
+          "position": {
+            "x": 17,
+            "y": 20
+          },
+          "facing": "down"
+        }
+      ],
+      "species": [
+        {
+          "speciesId": "016",
+          "weight": 1,
+          "levelRange": {
+            "min": 7,
+            "max": 10
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 11,
+            "max": 13
+          }
+        },
+        {
+          "speciesId": "004",
+          "weight": 1,
+          "levelRange": {
+            "min": 7,
+            "max": 10
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 11,
+            "max": 13
+          }
+        },
+        {
+          "speciesId": "019",
+          "weight": 1,
+          "levelRange": {
+            "min": 7,
+            "max": 10
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 11,
+            "max": 13
+          }
+        }
+      ]
+    },
+    "coral_beach": {
+      "maxActive": 4,
+      "initialSpawns": [
+        {
+          "id": "ow-coral_beach-0",
+          "speciesId": "007",
+          "position": {
+            "x": 6,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-coral_beach-1",
+          "speciesId": "019",
+          "position": {
+            "x": 21,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-coral_beach-2",
+          "speciesId": "016",
+          "position": {
+            "x": 17,
+            "y": 20
+          },
+          "facing": "down"
+        }
+      ],
+      "species": [
+        {
+          "speciesId": "007",
+          "weight": 1,
+          "levelRange": {
+            "min": 8,
+            "max": 11
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 12,
+            "max": 14
+          }
+        },
+        {
+          "speciesId": "019",
+          "weight": 1,
+          "levelRange": {
+            "min": 8,
+            "max": 11
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 12,
+            "max": 14
+          }
+        },
+        {
+          "speciesId": "016",
+          "weight": 1,
+          "levelRange": {
+            "min": 8,
+            "max": 11
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 12,
+            "max": 14
+          }
+        }
+      ]
+    },
+    "ancient_forest": {
+      "maxActive": 4,
+      "initialSpawns": [
+        {
+          "id": "ow-ancient_forest-0",
+          "speciesId": "010",
+          "position": {
+            "x": 6,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-ancient_forest-1",
+          "speciesId": "013",
+          "position": {
+            "x": 21,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-ancient_forest-2",
+          "speciesId": "043",
+          "position": {
+            "x": 17,
+            "y": 20
+          },
+          "facing": "down"
+        }
+      ],
+      "species": [
+        {
+          "speciesId": "010",
+          "weight": 1,
+          "levelRange": {
+            "min": 9,
+            "max": 12
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 13,
+            "max": 15
+          }
+        },
+        {
+          "speciesId": "013",
+          "weight": 1,
+          "levelRange": {
+            "min": 9,
+            "max": 12
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 13,
+            "max": 15
+          }
+        },
+        {
+          "speciesId": "043",
+          "weight": 1,
+          "levelRange": {
+            "min": 9,
+            "max": 12
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 13,
+            "max": 15
+          }
+        }
+      ]
+    },
+    "emerald_island": {
+      "maxActive": 4,
+      "initialSpawns": [
+        {
+          "id": "ow-emerald_island-0",
+          "speciesId": "007",
+          "position": {
+            "x": 6,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-emerald_island-1",
+          "speciesId": "043",
+          "position": {
+            "x": 21,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-emerald_island-2",
+          "speciesId": "016",
+          "position": {
+            "x": 17,
+            "y": 20
+          },
+          "facing": "down"
+        }
+      ],
+      "species": [
+        {
+          "speciesId": "007",
+          "weight": 1,
+          "levelRange": {
+            "min": 10,
+            "max": 13
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 14,
+            "max": 16
+          }
+        },
+        {
+          "speciesId": "043",
+          "weight": 1,
+          "levelRange": {
+            "min": 10,
+            "max": 13
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 14,
+            "max": 16
+          }
+        },
+        {
+          "speciesId": "016",
+          "weight": 1,
+          "levelRange": {
+            "min": 10,
+            "max": 13
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 14,
+            "max": 16
+          }
+        }
+      ]
+    },
+    "mist_mountain": {
+      "maxActive": 4,
+      "initialSpawns": [
+        {
+          "id": "ow-mist_mountain-0",
+          "speciesId": "041",
+          "position": {
+            "x": 6,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-mist_mountain-1",
+          "speciesId": "027",
+          "position": {
+            "x": 21,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-mist_mountain-2",
+          "speciesId": "016",
+          "position": {
+            "x": 17,
+            "y": 20
+          },
+          "facing": "down"
+        }
+      ],
+      "species": [
+        {
+          "speciesId": "041",
+          "weight": 1,
+          "levelRange": {
+            "min": 11,
+            "max": 14
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 15,
+            "max": 17
+          }
+        },
+        {
+          "speciesId": "027",
+          "weight": 1,
+          "levelRange": {
+            "min": 11,
+            "max": 14
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 15,
+            "max": 17
+          }
+        },
+        {
+          "speciesId": "016",
+          "weight": 1,
+          "levelRange": {
+            "min": 11,
+            "max": 14
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 15,
+            "max": 17
+          }
+        }
+      ]
+    },
+    "frozen_peak": {
+      "maxActive": 4,
+      "initialSpawns": [
+        {
+          "id": "ow-frozen_peak-0",
+          "speciesId": "041",
+          "position": {
+            "x": 6,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-frozen_peak-1",
+          "speciesId": "007",
+          "position": {
+            "x": 21,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-frozen_peak-2",
+          "speciesId": "027",
+          "position": {
+            "x": 17,
+            "y": 20
+          },
+          "facing": "down"
+        }
+      ],
+      "species": [
+        {
+          "speciesId": "041",
+          "weight": 1,
+          "levelRange": {
+            "min": 12,
+            "max": 15
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 16,
+            "max": 18
+          }
+        },
+        {
+          "speciesId": "007",
+          "weight": 1,
+          "levelRange": {
+            "min": 12,
+            "max": 15
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 16,
+            "max": 18
+          }
+        },
+        {
+          "speciesId": "027",
+          "weight": 1,
+          "levelRange": {
+            "min": 12,
+            "max": 15
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 16,
+            "max": 18
+          }
+        }
+      ]
+    },
+    "sunset_city": {
+      "maxActive": 4,
+      "initialSpawns": [
+        {
+          "id": "ow-sunset_city-0",
+          "speciesId": "004",
+          "position": {
+            "x": 6,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-sunset_city-1",
+          "speciesId": "019",
+          "position": {
+            "x": 21,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-sunset_city-2",
+          "speciesId": "016",
+          "position": {
+            "x": 17,
+            "y": 20
+          },
+          "facing": "down"
+        }
+      ],
+      "species": [
+        {
+          "speciesId": "004",
+          "weight": 1,
+          "levelRange": {
+            "min": 13,
+            "max": 16
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 17,
+            "max": 19
+          }
+        },
+        {
+          "speciesId": "019",
+          "weight": 1,
+          "levelRange": {
+            "min": 13,
+            "max": 16
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 17,
+            "max": 19
+          }
+        },
+        {
+          "speciesId": "016",
+          "weight": 1,
+          "levelRange": {
+            "min": 13,
+            "max": 16
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 17,
+            "max": 19
+          }
+        }
+      ]
+    },
+    "ancient_sanctuary": {
+      "maxActive": 4,
+      "initialSpawns": [
+        {
+          "id": "ow-ancient_sanctuary-0",
+          "speciesId": "041",
+          "position": {
+            "x": 6,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-ancient_sanctuary-1",
+          "speciesId": "043",
+          "position": {
+            "x": 21,
+            "y": 10
+          },
+          "facing": "down"
+        },
+        {
+          "id": "ow-ancient_sanctuary-2",
+          "speciesId": "004",
+          "position": {
+            "x": 17,
+            "y": 20
+          },
+          "facing": "down"
+        }
+      ],
+      "species": [
+        {
+          "speciesId": "041",
+          "weight": 1,
+          "levelRange": {
+            "min": 14,
+            "max": 17
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 18,
+            "max": 20
+          }
+        },
+        {
+          "speciesId": "043",
+          "weight": 1,
+          "levelRange": {
+            "min": 14,
+            "max": 17
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 18,
+            "max": 20
+          }
+        },
+        {
+          "speciesId": "004",
+          "weight": 1,
+          "levelRange": {
+            "min": 14,
+            "max": 17
+          },
+          "highLevelChancePercent": 10,
+          "highLevelRange": {
+            "min": 18,
+            "max": 20
+          }
+        }
       ]
     }
   }

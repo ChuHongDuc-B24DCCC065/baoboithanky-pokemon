@@ -51,11 +51,20 @@ Character.prototype.walk = function (direction, callback) {
     if (this.isPlayer) {
         this.walkInProgress = true;
         this.position.facing = direction;
-        this.game.cameraFollow({
-            x: this.position.x,
-            y: this.position.y
-        });
+        const running = this.game.key.isDown(16) && this.game.inventoryService?.isEquipped("running_shoes");
+        const now = performance.now();
+        // Sau kiểm tra va chạm, vị trí logic đã là ô đích. Chỉ nội suy hình ảnh, không gửi tọa độ lẻ lên server.
+        this.motion = {
+            // Nếu bước mới nối ngay bước cũ, dùng lại thời điểm kết thúc dự kiến để phần lẻ của mỗi khung hình không làm nhân vật chậm dần.
+            start: now - this.lastStepEnd < 20 ? this.lastStepEnd : now,
+            duration: this.game.stepTime * (running ? 2 : 3),
+            dx: direction === "left" ? -1 : direction === "right" ? 1 : 0,
+            dy: direction === "up" ? -1 : direction === "down" ? 1 : 0,
+            callback
+        };
+        this.switchStep(this.stepFlag, direction);
         this.sendWalk(direction);
+        return;
     };
 
     async.series([
@@ -211,13 +220,51 @@ const Player = function (game, x, y, facing, data) {
 
 Player.prototype = Object.create(Character.prototype);
 
+Player.prototype.renderStep = function (now) {
+    const step = this.motion;
+    if (!step) return;
+    // Tỉ lệ hoàn thành = thời gian đã trôi qua chia thời lượng bước. Giới hạn trong [0, 1] để khung hình trễ không làm đi quá ô.
+    const progress = Math.max(0, Math.min(1, (now - step.start) / step.duration));
+    const size = this.game.tileSize;
+    // Lấy đích trừ phần đường còn lại. Ví dụ đi từ x = 4 sang 5, khi được 25% thì x hiển thị là 5 − 0,75 = 4,25.
+    const x = this.position.x - step.dx * (1 - progress);
+    const y = this.position.y - step.dy * (1 - progress);
+    // Camera và bản đồ nhỏ dùng chung vị trí nội suy để không nhảy trước nhân vật một ô.
+    const { left, top } = this.game.cameraOffset(x, y);
+    this.game.atlas?.move(x, y);
+    const world = this.game.$world[0].style;
+    world.left = world.top = "0px";
+    world.transform = `translate3d(${left}px,${top}px,0)`;
+    const style = this.$el.style;
+    style.transform = `translate3d(${size * step.dx * progress}px,${size * step.dy * progress}px,0)`;
+    if (progress >= 0.5 && !step.idle) {
+        this.switchStep("", this.position.facing);
+        step.idle = true;
+    }
+    if (progress < 1) return;
+    // Kết thúc bước, chuyển độ dịch tạm thành tọa độ pixel cố định. Xóa transform để bước tiếp theo không cộng độ dịch hai lần.
+    style.transform = "";
+    style.left = this.position.x * size + "px";
+    style.top = this.position.y * size + "px";
+    this.lastStepEnd = step.start + step.duration;
+    this.motion = null;
+    this.walkInProgress = false;
+    this.game.onPlayerStep?.(this.position.facing);
+    this.game.scheduleSavePosition?.();
+    step.callback?.();
+};
+
+// Khi chuyển map, hủy bước đang vẽ và mốc thời gian cũ để khung hình sau không kéo nhân vật khỏi điểm xuất hiện.
 Player.prototype.setTilePosition = function (x, y, facing) {
+    this.motion = null;
+    this.lastStepEnd = null;
     this.position.x = x;
     this.position.y = y;
     this.position.facing = facing || "down";
     this.walkInProgress = false;
     this.stop = false;
     if (this.$el) {
+        this.$el.style.transform = "";
         this.$el.style.left = x * this.game.tileSize + "px";
         this.$el.style.top = y * this.game.tileSize + "px";
         this.$el.setAttribute("class", this.character + " " + this.character + "_" + this.position.facing);
