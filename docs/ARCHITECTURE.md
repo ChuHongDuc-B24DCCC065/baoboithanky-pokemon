@@ -1,8 +1,50 @@
 # Kiến trúc kỹ thuật Poké-Engine
 
+### Chiêu thức và điều kiện tiến hóa
+
+Trong Admin → Pokémon, `GET /api/admin/pokemon/reference` trả dữ liệu ORAS và phiên bản chung. `PATCH` cùng đường dẫn nhận `kind, id, value, revision`. Dùng cùng API trên Firebase chính và Emulator. Middleware kiểm tra phiên Admin, nguồn và CSRF. `battleCatalogService` kiểm tra lại quyền `pokemon.edit` trong giao dịch ghi `settingsSystem/battleCatalog` và `adminAudit`. Khi hai người cùng sửa một phiên bản, yêu cầu đến sau nhận 409. Đóng rồi mở lại danh mục trước khi thử lại. Giá trị null khôi phục một mục về tệp gốc.
+
+Server nạp lại cấu hình khi khởi động và áp dụng sau khi ghi thành công. Game nhận thông số mới qua `/api/economy/pokemon-catalog` khi tải lại trang. Phiên đang chơi có thể còn dùng dữ liệu cũ đến lúc tải lại, trong khi server kiểm tra tiến hóa theo điều kiện mới. Nên sửa ngoài giờ chơi. Giữ nguyên PP, mã chiêu, danh sách học chiêu, liên kết loài và cơ chế của chiêu trạng thái. Mã loài đích xác định duy nhất nhánh cần chỉnh. Các cấp trong chuỗi phải tăng dần và các nhánh cùng loài phải dùng đá khác nhau.
+
+### Kiểm thử hành trình và dòng tiền
+
+`npm run test:journey` chạy trên Emulator trống. Playwright đăng ký, mở nhật ký, thao tác nút nhận và gửi quà, gọi API để mua, dùng thuốc, nhận thưởng trận đấu và nhận thư. Kiểm tra số dư và số bóng sau từng bản đồ và từng nhóm ngày. Kiểm tra số mã nhiệm vụ duy nhất và số biên nhận cuối lượt. Nếu lỗi trong hành trình, ảnh ghi ở thư mục tạm của hệ điều hành với tên `journey-error.png`.
+
+Tài khoản bắt đầu cấp 1, không có vàng hay vật phẩm. Bài thử cấp Pokémon đồng hành, dùng cấp hoang dã giữa khoảng của vùng, làm song song các nhiệm vụ đang mở và nhận thư theo lô. Khi thiếu vàng, bài thử tạo thêm giao dịch thắng trận. Dùng dịch vụ server để mô phỏng ghé vùng, nói chuyện, giao vật phẩm và bắt Pokémon thường bằng `Capture.submit` với bộ sinh số ngẫu nhiên mặc định của server. Mục tiêu còn khoảng 10% HP. Mỗi lần trượt tiêu hao một Bóng Poké và lượt tiếp theo dùng mã giao dịch mới. Đội được giải phóng chỗ sau mỗi lần bắt. Chia 50 mẫu ngày thành 10 nhóm, đặt lại bộ đếm ngày giữa các nhóm. Kết quả không đo thời gian di chuyển, AI trận đấu hay lịch ngẫu nhiên thực tế. Vàng và đồ rơi thay đổi theo lần chạy.
+
+### Giá và thưởng trên Emulator
+
+Trong `economyService.calculateBattleReward`, với cấp hoang dã L, vàng mỗi trận bằng `10 × min(L, 11) + max(0, 11 − L) + R`. R là số nguyên ngẫu nhiên từ 0 đến 5 × L, gồm hai đầu. Cấp 1–11 giữ nguyên thu nhập. Từ cấp 12, vàng trung bình tăng thêm 2,5 mỗi cấp thay vì 12,5. Cấp 30 nhận 110–260 vàng thay cho 300–450. Thay đổi chỉ áp dụng cho giao dịch mới. Giao dịch gửi lại dùng biên nhận đã lưu.
+
+Trong `test:journey`, `oldBalance` là số dư giả định nếu cùng các trận, lượt quay, vật phẩm và giao dịch mua bán được tính theo công thức cũ. Dùng số này để tách tác động của công thức khỏi biến động giữa hai lượt chơi. Không mô phỏng người chơi thay đổi cách mua đồ khi thu nhập thay đổi.
+
+Giá mua/bán mặc định trong `itemCatalog.js` là 150/75, 200/100 và 300/150 vàng theo thứ tự Poké, Great, Ultra. Giá riêng do Admin lưu vẫn được ưu tiên. `story01` tặng thêm hai thuốc và ba bóng cơ bản. Bài thử nhận ngay thư này trước khi mua đồ, các thư khác nhận sau mỗi vùng hoặc nhóm ngày.
+
+Bốn vùng đầu thưởng 150 vàng cho mỗi nhiệm vụ giao đồ và 75 vàng cho mỗi nhiệm vụ bắt. Nhiệm vụ ngày thưởng theo mục tiêu n, mua được 35 × n, bắt được 40 × n, còn lại được 25 + 5 × (n − 1). Một hành động có thể tính cho nhiều nhiệm vụ đang mở.
+
+Khi khởi động, `questCatalogService.seed` đánh dấu `rewardRevision: 2` trên danh mục. Với schema 2 đã có, chỉ nâng các mục v1 khớp nguyên mẫu cũ và không có bản nháp, lưu bản trước vào `versions`. Nhiệm vụ đã nhận tiếp tục dùng quyền lợi tại lúc nhận, kể cả khi danh mục mới có thưởng cao hơn. Để hoàn tác riêng từng mục đã nâng, chọn phiên bản cũ trong Admin. Với danh mục mới tạo, khôi phục bản sao trước thay đổi cùng cấu hình giá nếu cần quay lại toàn bộ.
+
+### Nhiệm vụ, tiến trình nhân vật và Admin
+
+Khi khởi động, server nạp Cài đặt và danh mục chiến đấu từ dự án Firebase đã cấu hình, sau đó khởi tạo hoặc nâng cấp nhiệm vụ và chạy đối soát quà ngày. Lần đầu chạy có thể ghi danh mục vào Firestore và kích hoạt thế giới chung. Sao lưu dữ liệu trước khi nâng cấp. Mỗi dự án giữ dữ liệu riêng, không tự sao chép tài khoản, phân quyền hay nội dung từ Emulator.
+
+Server nạp bản đồ đã xuất bản trước khi mở cổng HTTP, dù bật hay tắt `WILD_SHARED`. Các tệp JSON bản đồ và NPC được trả từ cùng bộ dữ liệu đang chạy. Duy trì một tiến trình điều phối Socket.IO cho mỗi cơ sở dữ liệu và lưu bền vững thư mục `public/img/maps` để giữ ảnh PNG Admin tải lên khi triển khai lại. Kiểm thử chỉ dùng Emulator riêng.
+
+**Nhiệm vụ.** `server/data/quests/journey.js` cung cấp 80 bước chính tuyến, 128 bước NPC, 80 nhiệm vụ phụ và 50 mẫu ngày. `questCatalogService.seed` ghi bản gốc vào `questReleases/journey-v1/entries` và danh mục phục vụ game vào `questCatalog/published`. Bản cũ chưa tùy chỉnh được sao lưu ở `backups/legacy`. Khi phát hiện Admin đã chỉnh sửa hoặc có nháp, server giữ catalog cũ để đối soát. Hãy giữ danh mục và hồ sơ người chơi cùng phiên bản khi phục hồi.
+
+Trong `users/{uid}/gameState/quests`, nhiệm vụ đã nhận giữ nguyên mục tiêu và quà. Mỗi lần đồng bộ, bảng ánh xạ cũ chỉ đánh dấu nhiệm vụ tương đương đã xong, không phát lại thưởng. Quyền vùng cũ dựa vào năm mã main cũ. Với tuyến mới, server đối chiếu story30/50/55/65/75 và cấp 10/15/18/22/25. Mốc mới áp dụng cho schema 2. Bốc thăm năm mẫu mỗi UID, bỏ vùng chưa mở. Ngày đổi theo UTC+7. Bộ xử lý `questDailyDue` chạy mỗi phút, tối đa 50 người một đợt. Khi đăng nhập lại, nhật ký cũng đối soát quà chưa gửi. Mã thư ngày chứa ngày thực hiện.
+
+**Nhân vật.** Đăng ký tạo `users/{uid}/gameState/character` ở cấp 1. Hồ sơ cũ xác nhận bản lưu trực tiếp từ nhật ký. POST `/api/quests/character` kiểm tra cấp 1–100 và 0 ≤ EXP < cấp × 50, ở cấp 100 chỉ chấp nhận 0. Biên nhận nhập và dữ liệu nhân vật được ghi chung. Nếu chưa nhập mà thắng trận, phần EXP mới được giữ riêng. Thưởng sau đó theo giao dịch battleToken, không cộng hai lần trên client. Kiểm tra giá trị không xác minh được nguồn gốc EXP trước khi chuyển đổi.
+
+**Quản trị.** `requireAdmin` kiểm tra phiên, claim và trạng thái tài khoản. Router kiểm tra quyền theo thao tác qua `adminPermissionService`. Quyền Owner do một tài liệu `adminSystem/owner` quyết định. Tài khoản có claim quản trị cũ chưa phân vai mặc định là Admin. Quyền riêng lưu ở `adminRoles/{uid}`. Chuyển Owner và phân vai dùng chung revision. Giữ quy tắc Firestore chặn client ghi trực tiếp. Khi dự án chưa có Owner, đặt POKE_OWNER_UID thành UID của một Admin đang hoạt động rồi dùng `node scripts/init-owner.js --project <project-id>` với đúng mã dự án đang cấu hình. Lệnh không tạo tài khoản hoặc thay thế Owner. Chỉ Owner hiện tại có thể chuyển quyền trong Admin. Với tài khoản thử, khởi tạo bằng `node scripts/init-emulator-owner.js` trong môi trường Emulator demo với UID do người vận hành đặt ở biến POKE_OWNER_UID. Cờ `--fixture` chỉ dành cho dữ liệu thử trống, không đặt mật khẩu.
+
+**Thế giới.** Nháp riêng tại `worldDrafts/{uid}`. Mỗi lần xuất bản có thời điểm hiệu lực sau 30 giây tại `worldState/current`. Kiểm tra quyền, ảnh, đồ thị cổng, NPC, tính liên thông và Pokémon đang hoạt động trước khi đổi phiên bản. Các bản thay đổi lưu trong `worldReleases`, v0 lưu trạng thái gốc. Server khởi động lại áp dụng tuần tự từ lịch sử. Ảnh PNG tải lên nằm trong `public/img/maps` theo tên dựa trên nội dung. Sao lưu ảnh cùng dữ liệu Emulator. Client đang bận chờ về trạng thái NORMAL rồi lấy lại thế giới, giữ nguyên phiên và báo world:ready. Bản đồ đã thêm có thể cần đối soát cổng trước khi khôi phục bản cũ.
+
+**Cài đặt.** `settingsSystem/current` lưu 14 thông số có kiểm tra giới hạn. Lịch sử ở `settingsReleases`, quyền và các lần xuất bản ở `adminAudit`. Tỷ lệ bắt thường và thời hạn khôi phục gắn với cá thể khi sinh. Không sửa luật bắt đặc biệt đang diễn ra. Cấu hình quà và catalog vẫn dùng các service chuyên trách.
+
 ### Pokémon hoang dã dùng chung
 
-Khi chạy app.js với FIREBASE_ENV=emulator, mặc định bật WILD_SHARED=1. WILD_SHARED=0 giữ luồng cũ dùng wildPokemon.json để đối chiếu. Ngoài Emulator, tính năng mới chỉ bật khi cấu hình rõ WILD_SHARED=1. Chỉ chạy một tiến trình điều phối cho mỗi cơ sở dữ liệu.
+Mặc định `WILD_SHARED=1` trên cả hai môi trường để áp dụng cấu hình sinh Pokémon, bắt và khôi phục từ Admin. Đặt `WILD_SHARED=0` nếu cần duy trì luồng cũ dùng wildPokemon.json. Chỉ chạy một tiến trình điều phối cho mỗi cơ sở dữ liệu.
 
 - public/res/pokemon/wildShared.json chứa 16 map và 79 mã loài dạng gốc. Mỗi mã trỏ đến chỉ số trong tiers. Mỗi hàng lần lượt ghi xác suất xuất hiện tính theo phần vạn, số giây mở suất, số người và ngưỡng bắt bằng Poké Ball, Great Ball, Ultra Ball nếu áp dụng. Hàng 0 lấp chỗ trống bằng các loài thường đồng trọng số. Nhóm 1 dùng 5%. Nhóm 2–4 luôn Lv.1 và có 5 lần ném riêng mỗi người.
 - server/services/wildSpawnService.js tính trước ô đặt hợp lệ và làm mới mỗi 30 giây kể cả khi map trống. server/socket/wildSync.js gửi ảnh trạng thái qua wild:sync và thay đổi theo phiên bản qua wild:delta trên phòng map hiện có. Khi phiên bản bị nhảy, client tải lại trạng thái. Không truyền danh sách UID.
@@ -20,16 +62,16 @@ Khi quay lại bản cũ, ngừng nhận trận mới, đợi kết thúc hoặc
 
 ### Khôi phục vị trí và di chuyển theo ô
 
-Login, kiểm tra phiên và Socket.IO dùng chung `worldRegistryService.normalizeSavedPosition`. Server giữ lớp collision và ô NPC chặn trong bộ nhớ theo map. Khởi động lại server sau khi đổi tài nguyên. Nếu ô lưu cũ bị chặn, server tìm ô đất gần nhất theo chiều rộng, loại cổng ra khỏi các ô thay thế. Bộ kiểm tra bản đồ xác nhận các ô đi được nối với spawn mặc định. Tọa độ ngoài biên dùng spawn của map, map lạ dùng điểm đầu thế giới. Việc đọc không ghi đè bản lưu.
+Login, kiểm tra phiên và Socket.IO dùng chung `worldRegistryService.normalizeSavedPosition`. Server giữ lớp collision và ô NPC chặn trong bộ nhớ theo map. Xuất bản từ Admin cập nhật bộ nhớ ngay khi đến hạn. Nếu ô lưu cũ bị chặn, server tìm ô đất gần nhất theo chiều rộng, loại cổng ra khỏi các ô thay thế. Bộ kiểm tra bản đồ xác nhận các ô đi được nối với spawn mặc định. Tọa độ ngoài biên dùng spawn của map, map lạ dùng điểm đầu thế giới. Việc đọc không ghi đè bản lưu.
 
 Client giữ vị trí logic theo ô. Mỗi bước hợp lệ phát một sự kiện di chuyển, nội suy nhân vật và camera trong cùng khung hình rồi gọi hook hoàn tất và hẹn lưu sau 2 giây. Shift khi trang bị giày chạy giảm thời lượng từ 270 xuống 180 ms. Người chơi từ xa tiếp tục dùng luồng Socket.IO cũ.
 
 ### Thế giới, nhiệm vụ và hộp thư
 
 - `public/res/world.json` cung cấp liên kết hai chiều và tọa độ của 16 bản đồ. `scripts/build-regions.cjs` dùng Canvas trong trình duyệt Playwright để tạo atlas và tài nguyên cho 10 khu vực mới. Chỉ chạy lại khi cần tạo lại tài nguyên vì script ghi lại dữ liệu của 10 khu vực. Khi chơi, game đọc PNG và JSON trực tiếp. `worldAtlas.js` lưu các khu vực từng ghé theo UID trên trình duyệt, tìm đường qua các cổng đang mở và cập nhật vị trí trên bản đồ nhỏ. Quyền vào map do server kiểm tra độc lập.
-- `questCatalogService.js` khởi tạo 20 nhiệm vụ chính, 30 phụ và 10 ngày khi catalog chưa tồn tại trên demo-poke-engine. `questCatalog/published` chứa danh mục hiện hành và revision. Các collection con drafts, versions và audit lưu bản nháp, phiên bản đã thay thế và thao tác Admin. Khôi phục tạo phiên bản mới. Mã nhiệm vụ và loại nhiệm vụ đã xuất bản phải ổn định. Ngừng cấp mới bằng cờ disabled. Các nhiệm vụ mở cổng và phụ thuộc bắt buộc được kiểm tra trước khi xuất bản.
-- `users/{uid}/gameState/quests` chứa tiến độ, bản nhiệm vụ đã nhận, ghim, nhiệm vụ ngày và phiên bản đã hoàn thành. Bộ đếm counts/total và counts/YYYY-MM-DD dùng mốc giờ Việt Nam. Cập nhật bộ đếm trong giao dịch nghiệp vụ sau khi kiểm tra trùng. Chiến thắng dựa trên giao dịch thưởng battle-reward, server không tái hiện trận đấu. Tương tác NPC và ghé map lấy vị trí từ Socket.IO. Giao vật phẩm trừ hàng và cập nhật nhiệm vụ trong cùng giao dịch. Mở khóa theo main06, main10, main12, main15 và main18. Việc đọc hồ sơ cũ không yêu cầu xóa hay tạo lại tài khoản.
-- `POST /api/quests` đồng bộ nhật ký, nhận, ghim và lĩnh thưởng. Giao diện dùng J, hiển thị tối đa 3 ghim. Khi đổi ngày, lần đồng bộ tiếp theo gửi phần thưởng đã hoàn tất còn thiếu vào thư và bỏ nhiệm vụ ngày chưa xong. Trình duyệt đang hoạt động hẹn đồng bộ lúc nửa đêm. Tài khoản offline được xử lý khi quay lại. Không có tiến trình nền cho người chơi offline.
+- `questCatalog/published` chứa danh mục hiện hành và revision. Các collection con drafts, versions và audit lưu bản nháp, phiên bản đã thay thế và thao tác Admin. Khôi phục tạo phiên bản mới. Mã nhiệm vụ và loại nhiệm vụ đã xuất bản phải ổn định. Các nhiệm vụ mở cổng và phụ thuộc bắt buộc được kiểm tra trước khi xuất bản.
+- Bộ đếm counts/total và counts/YYYY-MM-DD dùng mốc giờ Việt Nam. Cập nhật bộ đếm trong giao dịch nghiệp vụ sau khi kiểm tra trùng. Chiến thắng dựa trên giao dịch thưởng battle-reward, server không tái hiện trận đấu. Tương tác NPC và ghé map lấy vị trí từ Socket.IO. Giao vật phẩm trừ hàng và cập nhật nhiệm vụ trong cùng giao dịch. Các mã main06, main10, main12, main15 và main18 giữ quyền vào vùng đã mở trước khi chuyển đổi.
+- `POST /api/quests` đồng bộ nhật ký, nhận, ghim và lĩnh thưởng. Giao diện dùng J, mặc định 3 ghim. Trình duyệt đang hoạt động hẹn đồng bộ lúc nửa đêm. Server xử lý tài khoản offline qua hàng đợi theo ngày và kiểm tra lại khi đăng nhập.
 - `users/{uid}/mailbox/{id}` lưu thư. Mã quà tạo thư cùng giao dịch với biên nhận đổi mã cũ. Nhiệm vụ tạo thư cùng cập nhật tiến độ. Nhận thư kiểm tra revision, giới hạn 999 mỗi loại và 5.000 tổng, cập nhật economy và tạo mailReceipts trong một giao dịch. Nhận tất cả xử lý độc lập từng thư. Thư đã nhận bị ẩn sau 30 ngày và được dọn từng đợt khi mở hộp thư. Thư chưa nhận không hết hạn. Xóa thư không xóa biên nhận. Vàng và kinh nghiệm chiến đấu vẫn theo đường hiện hữu.
 - `/api/admin/mail` và `/api/admin/quests` dùng quyền Admin và kiểm tra origin, CSRF cho các lệnh ghi. `mailCampaigns/{id}/recipients` lưu trạng thái phát theo UID. `mailAudit` lưu người thao tác. Chỉ thu hồi quà sự kiện và Admin chưa nhận. Đợt gửi đang dở có thể tiếp tục từ lịch sử với cùng ID.
 

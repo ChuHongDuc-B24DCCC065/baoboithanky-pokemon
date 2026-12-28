@@ -37,7 +37,8 @@
             <h2>Truy Cập Bị Từ Chối (403 Forbidden)</h2>
             <p id="forbidden-message">Tài khoản của bạn đã được xác thực nhưng <strong>không có quyền quản trị viên</strong> hoặc đã bị vô hiệu hóa.</p>
             <div class="state-info-box">
-                <p>Nếu bạn là quản trị viên hệ thống, vui lòng chạy lệnh CLI để kích hoạt quyền:</p>
+                <p>Nếu vừa đổi tài khoản ở tab khác hoặc vừa được cấp quyền, hãy đăng xuất rồi đăng nhập lại đúng tài khoản Admin.</p>
+                <p>Chỉ khi cần cấp quyền mới, quản trị viên hệ thống có thể dùng lệnh:</p>
                 <code>node scripts/grant-admin.js --username &lt;tên_tài_khoản&gt;</code>
             </div>
             <div class="state-actions">
@@ -117,14 +118,12 @@
                         <button type="button" class="nav-link" data-tab="maps">
                             <span class="nav-icon" aria-hidden="true">🗺️</span>
                             <span class="nav-text">Bản Đồ</span>
-                            <span class="nav-tag tag-soon">Sắp Có</span>
                         </button>
                     </li>
                     <li class="nav-item">
                         <button type="button" class="nav-link" data-tab="settings">
                             <span class="nav-icon" aria-hidden="true">⚙️</span>
                             <span class="nav-text">Cài Đặt</span>
-                            <span class="nav-tag tag-soon">Sắp Có</span>
                         </button>
                     </li>
                 </ul>
@@ -175,7 +174,7 @@
                     <div class="panel-welcome-banner">
                         <div class="welcome-text">
                             <h2>Xin chào, <span id="welcome-admin-name">Quản trị viên</span>!</h2>
-                            <p>Chào mừng bạn đến với Cổng Quản Trị Hệ Thống Poké-Engine. Dữ liệu quản lý người chơi đã được kết nối trực tiếp với Cloud Firestore.</p>
+                              <p id="dashboard-title">Poké-Engine</p>
                         </div>
                         <div class="welcome-badge">
                             <span class="badge-role">QUẢN TRỊ VIÊN</span>
@@ -386,6 +385,9 @@
 
                 <!-- TAB 2: QUẢN LÝ NGƯỜI CHƠI (PLAYERS MANAGEMENT - REAL DATA) -->
                 <section id="panel-players" class="content-panel">
+                    <div class="admin-tools"><select id="player-scope" aria-label="Trạng thái tài khoản">
+                        <option value="">Tất cả tài khoản</option><option value="online">Đang trực tuyến</option><option value="locked">Đã khóa</option>
+                    </select></div>
                     <div class="module-header-box">
                         <div>
                             <h2>Quản Lý Người Chơi (Players)</h2>
@@ -487,6 +489,13 @@
 
                 <!-- TAB 3: POKÉMON CATALOG -->
                 <section id="panel-pokemon" class="content-panel">
+                    <details id="species-reference">
+                        <summary>Chiêu thức và tiến hóa · Gen 6</summary>
+                        <p>Thay đổi áp dụng khi tải lại game. Để trống độ chính xác nếu chiêu luôn trúng.</p>
+                        <div class="admin-tools"><select aria-label="Danh mục"><option value="moves">Chiêu thức</option><option value="evolution">Tiến hóa</option></select>
+                        <input type="search" placeholder="Tìm theo tên hoặc mã" aria-label="Tìm trong danh mục"></div>
+                        <div class="system-list"></div>
+                    </details>
                     <div class="module-header-box">
                         <div>
                             <h2>Quản lý Pokémon</h2>
@@ -506,6 +515,7 @@
 
                 <!-- TAB 4: ITEM CATALOG (READ ONLY) -->
                 <section id="panel-items" class="content-panel">
+                    <div class="admin-tools"><label><input id="shop-filter" type="checkbox"> Chỉ vật phẩm bán tại cửa hàng</label></div>
                     <div class="module-header-box">
                         <div>
                             <h2>Quản lý vật phẩm</h2>
@@ -526,13 +536,24 @@
                 <!-- Tên trường trong form được quests.js dùng để ghép dữ liệu mục tiêu, điều kiện và phần thưởng trước khi gửi lên server. -->
                 <section id="panel-quests" class="content-panel">
                     <h2>Danh mục nhiệm vụ</h2>
+                    <div class="admin-tools" id="quest-tools">
+                        <input type="search" placeholder="Tên, mã hoặc NPC" aria-label="Tìm nhiệm vụ">
+                        <select aria-label="Lọc tuyến"><option value="">Mọi tuyến</option><option value="main">Chính</option><option value="npc">NPC</option><option value="side">Phụ</option><option value="daily">Ngày</option></select>
+                        <select aria-label="Lọc chương"></select><select aria-label="Lọc vùng"></select>
+                        <label><input type="checkbox"> Bản nháp</label><output></output>
+                    </div>
                     <select id="quest-list" aria-label="Chọn nhiệm vụ"></select>
+                    <div class="admin-tools"><button id="quest-usage" class="btn btn-secondary">Kiểm tra phiên bản đang chơi</button><output id="quest-stats"></output></div>
                     <form id="quest-form" class="reward-code-form">
                         <div class="reward-code-fields">
                             <label>Mã <input name="id" required pattern="[a-z][a-z0-9_-]{1,49}"></label>
                             <label>Tên <input name="title" required maxlength="100"></label>
-                            <label>Nhóm <select name="kind"><option value="main">Chính</option><option value="side">Phụ</option><option value="daily">Ngày</option></select></label>
+                            <label>Nhóm <select name="kind"><option value="main">Chính</option><option value="npc">NPC</option><option value="side">Phụ</option><option value="daily">Ngày</option></select></label>
                             <label>Bản đồ <select name="map"></select></label>
+                            <label>Người giao <select name="npc"></select></label>
+                            <label>Lời giao việc <textarea name="intro" maxlength="340"></textarea></label>
+                            <label>Lời hoàn thành <textarea name="outro" maxlength="340"></textarea></label>
+                            <label>Mã loài cần bắt (tùy chọn) <input name="speciesId" placeholder="Ví dụ 001"></label>
                             <label>Mục tiêu <select name="type"></select></label>
                             <label>Số lượng <input name="goal" type="number" required min="1" max="999"></label>
                             <label>ID vật phẩm <input name="item" required></label>
@@ -551,6 +572,12 @@
                 </section>
                 <!-- Form chỉ soạn và xem trước quà. Sau khi Admin xác nhận, server mới tạo đợt gửi và theo dõi riêng từng người nhận. -->
                 <section id="panel-mail" class="content-panel">
+                    <details class="workspace-form">
+                        <summary>Lịch sử nhận thưởng của người chơi</summary>
+                        <div class="admin-tools"><input id="receipt-uid" aria-label="UID nhận thưởng" placeholder="UID người chơi">
+                        <button id="receipt-search">Tra cứu</button><button id="receipt-next" hidden>Trang tiếp</button></div>
+                        <div class="system-list" id="receipt-list"></div>
+                    </details>
                     <form id="mail-create" class="reward-code-form">
                         <h2>Gửi quà</h2>
                         <div class="reward-code-fields">
@@ -605,22 +632,14 @@
 
                 <!-- TAB 5: BẢN ĐỒ (COMING SOON) -->
                 <section id="panel-maps" class="content-panel">
-                    <div class="coming-soon-card">
-                        <div class="soon-icon">🗺️</div>
-                        <h2>Quản Lý Bản Đồ (World & Portals)</h2>
-                        <p class="soon-desc">Module quản lý World Registry, liên kết cổng dịch chuyển (Portals) và NPC đối thoại trên các bản đồ.</p>
-                        <div class="soon-tag">SẮP RA MẮT — PHASE F</div>
-                    </div>
+                    <h2>Biên tập thế giới</h2>
+                    <div id="world-editor"></div>
                 </section>
 
                 <!-- TAB 6: CÀI ĐẶT (COMING SOON) -->
                 <section id="panel-settings" class="content-panel">
-                    <div class="coming-soon-card">
-                        <div class="soon-icon">⚙️</div>
-                        <h2>Cài Đặt Hệ Thống (System Settings)</h2>
-                        <p class="soon-desc">Module cấu hình thông số máy chủ, tỷ lệ gặp quái và quản lý danh sách quản trị viên.</p>
-                        <div class="soon-tag">SẮP RA MẮT — PHASE G</div>
-                    </div>
+                    <h2>Cài đặt hệ thống</h2>
+                    <div id="settings-workspace" class="workspace-form"></div>
                 </section>
             </main>
         </div>
@@ -794,6 +813,8 @@
     <!-- Client Script -->
     <script src="/js/engine/ui/vietnameseLabels.js" defer></script>
     <script src="/admin/js/quests.js" defer></script>
+    <script src="/admin/js/maps.js" defer></script>
+    <script src="/admin/js/settings.js" defer></script>
     <script src="/admin/js/admin.js" defer></script>
 </body>
 </html>

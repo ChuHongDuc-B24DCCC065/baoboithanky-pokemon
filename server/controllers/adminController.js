@@ -23,7 +23,7 @@ const getMe = async (req, res) => {
                 uid: profile.uid,
                 username: profile.username,
                 character: profile.character,
-                role: profile.role,
+                role: req.adminAccess?.role||profile.role,
                 createdAt: profile.createdAt
             }
         });
@@ -56,6 +56,8 @@ const getPlayers = async (req, res) => {
         const result = await adminService.getPlayersList({
             page,
             limit,
+            locked:req.query?.status==='locked',
+            online:req.query?.status==='online'?req.app.locals.onlineUids?.()||[]:null,
             search
         });
 

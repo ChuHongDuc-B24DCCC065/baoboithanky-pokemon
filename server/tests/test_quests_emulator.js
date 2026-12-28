@@ -35,6 +35,8 @@ async function run(){
         assert.equal(both.filter(r=>r.status==='fulfilled').length,1);
         // Đưa đồng hồ thử nghiệm sang ngày kế rồi đồng bộ hai lần để phát hiện lỗi tự phát thưởng lặp.
         const tomorrow=Date.now()+86400000;
+        await Promise.all([q.settleDue(tomorrow),q.settleDue(tomorrow)]);
+        assert.equal((await mail.list(uid)).pending,6);
         await q.journal(uid,{},tomorrow);
         await q.journal(uid,{},tomorrow);
         assert.equal((await mail.list(uid)).pending,6);

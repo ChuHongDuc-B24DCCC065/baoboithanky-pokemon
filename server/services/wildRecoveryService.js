@@ -56,7 +56,7 @@ class Recovery {
                 const s=p.data();
                 // Không cộng lại 5 phút sau mỗi lần khởi động.
                 if(!s.deadline&&!s.done){
-                    s.deadline=Math.max(last,s.updated)+300000;
+                    s.deadline=Math.max(last,s.updated)+(spawn.grace||300)*1000;
                     await p.ref.update({deadline:s.deadline});
                 }
                 if(s.deadline<=now)s.done=true;

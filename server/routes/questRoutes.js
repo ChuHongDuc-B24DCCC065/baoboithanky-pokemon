@@ -2,6 +2,12 @@ const router=require('express').Router();
 const {requireAuth}=require('../middleware/authMiddleware');
 const {csrfProtection}=require('../middleware/csrfMiddleware');
 const quests=require('../services/questService');
+router.post('/character',requireAuth,csrfProtection,async(req,res)=>{
+    try{
+        const data=await require('../services/characterProgressService').importLegacy(req.user.uid,req.body);
+        res.json({success:true,data});
+    }catch(e){res.status(e.statusCode||500).json({success:false,code:e.statusCode?e.code:'CHARACTER_ERROR'})}
+});
 // Mở nhật ký có thể phát sinh ghi dữ liệu khi chốt thưởng ngày cũ, nên cả đồng bộ và thao tác đều dùng POST có CSRF.
 router.post('/',requireAuth,csrfProtection,async(req,res)=>{
     try{

@@ -95,7 +95,7 @@
             icon: "🔴",
             sprite: "/res/items/ball/poke.png",
             description: "Thiết bị hình cầu cơ bản để thu phục Pokémon hoang dã.",
-            shop: { buyable: true, buyPrice: 300, sellable: true, sellPrice: 150 },
+            shop: { buyable: true, buyPrice: 150, sellable: true, sellPrice: 75 },
             isUsable: false, // Battle system not implemented yet, so unusable in field
             unusableReason: "Chỉ có thể sử dụng khi tham gia trận đấu.",
             isEquipment: false
@@ -107,7 +107,7 @@
             icon: "🔵",
             sprite: "/res/items/ball/great.png",
             description: "Bóng bắt Pokémon dùng trong trận đấu.",
-            shop: { buyable: true, buyPrice: 300, sellable: true, sellPrice: 150 },
+            shop: { buyable: true, buyPrice: 200, sellable: true, sellPrice: 100 },
             isUsable: false,
             unusableReason: "Chỉ có thể sử dụng khi tham gia trận đấu.",
             isEquipment: false

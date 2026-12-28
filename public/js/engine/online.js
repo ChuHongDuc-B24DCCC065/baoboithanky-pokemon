@@ -1,4 +1,43 @@
 Game.prototype.socketListener = function () {
+    const checkWorld=()=>this.socket.emit('world:sync',this.worldRegistry?.revision||0);
+    this.socket.on('connect',checkWorld);
+    if(this.socket.connected)checkWorld();
+    this.socket.on('world:pending',()=>this.modalManager?.showToast('Bản đồ sẽ cập nhật sau 30 giây.'));
+    this.socket.on('world:changed',packet=>{
+        this.pendingWorld=packet;
+        const update=async()=>{
+            if(this.pendingWorld!==packet)return;
+            // Giữ nguyên trận đấu. Chỉ thay lớp bản đồ khi nhân vật đã dừng ở một ô.
+            if(!this.player||this.state!=='NORMAL'||this.player.walkInProgress)return setTimeout(update,250);
+            const affected=packet.affected&&packet.mapId===this.savedData.map;
+            if(affected)this.player.stop=true;
+            try{
+                const registry=await $.getJSON('/res/world.json');
+                if(this.pendingWorld!==packet)return;
+                this.maps=this.validateWorldRegistry(registry);
+                this.worldRegistry=registry;
+                if(affected){
+                    const prepared=await this.prepareMap(packet.mapId);
+                    if(this.pendingWorld!==packet)return;
+                    this.applyPreparedMap(prepared);
+                    const {x,y,facing}=packet.position;
+                    this.player.setTilePosition(x,y,facing);
+                    Object.assign(this.savedData,{x,y,facing});
+                    this.cameraResetToPlayer();
+                    this.requestMapSnapshot();
+                    this.syncWild?.();
+                    this.scheduleSavePosition();
+                }
+                this.socket.emit('world:ready',packet.revision);
+                this.pendingWorld=null;
+                this.atlas?.refresh();
+            }catch(e){
+                this.modalManager?.showToast('Đang thử tải lại bản đồ…');
+                setTimeout(update,2000);
+            }finally{if(affected)this.player.stop=false}
+        };
+        update();
+    });
     this.socket.on("disconnect",()=>{this.wildJoining=false;});
     this.socket.on("wild:ended",id=>{
         if(this.miniBattleUI?.wildPokemon?.overworldSpawnInstanceId!==id)return;

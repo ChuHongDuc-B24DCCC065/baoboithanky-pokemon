@@ -1,5 +1,67 @@
 # Changelog
 
+## Dùng chung Admin trên Firebase chính và Emulator
+
+- `server/routes/adminRoutes.js` bỏ chặn theo môi trường ở Cài đặt, chiêu thức và tiến hóa. Giữ kiểm tra phiên, quyền từng thao tác, nguồn yêu cầu, CSRF và phiên bản trong giao dịch. `app.js` nạp cấu hình đã lưu, khởi tạo hoặc nâng cấp nhiệm vụ và xử lý quà qua ngày cho dự án đã cấu hình. Mặc định bật thế giới chung nếu chưa đặt WILD_SHARED. Chưa kết nối hoặc ghi Firebase chính.
+- `scripts/init-owner.js` chỉ khởi tạo Owner khi người vận hành chủ động chỉ định đúng dự án và UID Admin đang hoạt động. Không chuyển Owner hay cấp claim. Công cụ tạo tài khoản thử vẫn chỉ chạy trên Emulator.
+- Cập nhật `server/tests/playwright/admin.cjs`, `test_owner_emulator.js` và `test_world_publish_emulator.js`. Lần đầu kiểm thử dịch vụ bị REVISION_CONFLICT do giả định cấu hình ở v0. Đã đọc phiên bản thật, giữ ca từ chối ghi đè và chạy lại thành công.
+- Trên demo-poke-engine, `npm run test:admin`, `test:admin-services`, `test:world`, `test:wild` đều đạt. Các bộ Node Admin Auth (17), Catalogs (11), Overview và Players (23) đạt. Kiểm tra cú pháp sáu tệp JS/CJS và git diff --check đạt. Chưa xác minh quyền IAM hoặc chỉ mục riêng trên dự án chính.
+- Khi cần quay lại, phục hồi riêng điều kiện môi trường trong router và khởi động app.js, giữ lịch sử cấu hình và biên nhận. Sao lưu Firestore trước lần chạy chính đầu tiên, không tự động hạ phiên bản dữ liệu.
+
+## Sửa lỗi LOCAL_ONLY của Admin Bản đồ
+
+- `server/routes/adminRoutes.js` dùng UID Admin đã xác thực cho đọc, sửa, tải ảnh và xuất bản bản đồ. Giữ các kiểm tra quyền theo thao tác, nguồn yêu cầu và CSRF. `app.js` nạp lịch sử và phục vụ JSON đang chạy trên cả hai cấu hình Firebase. `public/admin/index.html`, `public/admin/js/admin.js` và `maps.js` phân biệt thiếu quyền xem và phiên bị từ chối.
+- `node server/tests/test_admin_auth.js` đạt 17/17. `node server/tests/playwright/run.cjs --admin` trên Emulator demo cổng ứng dụng 3109 đạt sau khi cập nhật bài thử trong `server/tests/playwright/admin.cjs`. Admin nhận 200, người chơi và hồ sơ bị vô hiệu hóa nhận 403 theo dự kiến. Hai máy khách nhận thay đổi và khôi phục bản đồ. Không thử trên Firebase chính, không khởi động lại tiến trình cổng 3000.
+- Hoàn tác bằng cách phục hồi điều kiện chỉ Emulator cho ba route bản đồ và hai phần nạp, phục vụ bản đồ trong app.js. Không xóa lịch sử hay ảnh đã lưu.
+
+## Giảm tích lũy vàng từ trận đấu cấp cao
+
+- Trong `server/services/economyService.js`, giữ nguyên cấp 1–11 và giới hạn vàng cố định ở 110 từ cấp 12. Không thay đổi giá, quà, EXP hay xác suất. Để hoàn tác riêng thay đổi này, trả `baseGold` về `wildLevel * 10`. Giữ các biên nhận đã phát.
+- `node server/tests/test_economy_api_emulator.js` PASS trên Emulator demo, gồm 25.350 tổ hợp cấp và lượt quay, gửi lại giao dịch và tranh chấp bắt. `npm run test:journey` PASS 338/338 và đủ 338 biên nhận. `server/tests/playwright/journey.cjs` tính thêm số dư theo công thức cũ trên cùng sự kiện.
+- Cùng 175 trận, công thức cũ/mới cho số dư 2.349/2.349 sau 126 nhiệm vụ, 27.972/17.962 sau 288, 29.901/17.341 sau 338. Giảm 12.560 vàng (42%). Thực nhận 23.646 vàng từ trận và 10.645 từ nhiệm vụ, chi 16.950. Không đánh thêm, 53 lần bắt thành công sau 70 lượt ném ở khoảng 10% HP. Lượt độc lập trước dư 31.869 với 64 lượt ném. Không quy toàn bộ chênh lệch giữa hai lượt cho công thức mới.
+- Các sự kiện chiến đấu và di chuyển được mô phỏng như mô tả trong ARCHITECTURE. Nhóm ngày cuối giảm ròng 621 vàng. Cần theo dõi dài hạn với lịch ngẫu nhiên thực tế và người chơi tiếp tục đánh sau khi hết nhiệm vụ một lần.
+
+## Cân bằng đầu game và thử bắt với xác suất thực
+
+- Điều chỉnh giá mua/bán trong `public/js/engine/ui/itemCatalog.js`, thưởng khởi đầu, bốn vùng đầu và nhiệm vụ ngày trong `server/data/quests/journey.js`. Chuyển đổi một lần trong `server/services/questCatalogService.js`. Giữ nhiệm vụ đã nhận, mục Admin chỉnh và bản nháp. Cách hoàn tác ghi trong ARCHITECTURE.
+- `npm run test:journey` PASS 338/338 và 338 biên nhận trên Emulator. `server/tests/playwright/journey.cjs` nhận thư đầu ngay, dùng xác suất server thật ở khoảng 10% HP, cùng loài thường đầu danh sách của mỗi vùng. 64 lần ném, 53 thành công, 11 trượt. 27 bóng từ thư + 16 rơi + 21 mua = 64. Không cần thắng thêm ngoài 175 trận trong kịch bản này. Vẫn mô phỏng đầu vào sự kiện, không điều khiển từng lượt chiến đấu.
+- Sau 18 / 36 / 288 / 338 nhiệm vụ còn 907 / 1.189 / 30.042 / 31.869 vàng. Tổng thu 10.645 từ thư và 36.374 từ trận, chi 15.150. Phần ngày tăng ròng 1.827, gồm 5.162 vàng từ 15 trận ở vùng cuối. Kết quả phụ thuộc lịch nhóm, đồ rơi và lần ném. So với lượt trước, thời điểm mở thư và xác suất cũng thay đổi. Cần theo dõi dư vàng cuối game với lịch tự nhiên.
+- PASS `node server/tests/test_shop_purchase_service.js`, `node server/tests/test_journey.js`, `test_quest_migration_emulator.js` và `test_journey_emulator.js` trên Emulator demo. Đã đối chiếu mua/bán cả ba bóng và chạy chuyển đổi hai lần.
+
+## Hành trình 338 nhiệm vụ và trình sửa chiến đấu
+
+- `npm run test:admin` PASS sau khi sửa thao tác chuyển tab trong `server/tests/playwright/admin.cjs`. Trình duyệt game tải lại nhận sức mạnh 47 và cấp 17, khôi phục về 40 và 16. HTTP 400 là kết quả mong đợi khi thử cấp đầu 35 cao hơn cấp kế 32. Hai máy khách nhận bản đồ mới và bản khôi phục. Kiểm tra cú pháp 13 tệp JS/CJS và `git diff --check` đạt.
+
+- Thêm `npm run test:journey` qua `package.json`, `server/tests/playwright/{flows,journey}.cjs`, thuộc tính mã nhiệm vụ trong `public/js/engine/ui/quests.js`. Lượt đối soát riêng phần thưởng và lượt từ cấp 1 cùng đạt 338/338, mỗi lượt có 338 biên nhận. Lần thử dùng API ném bóng cũ bị từ chối với WILD_REQUIRED. Đã chuyển sang Wild Encounter và Capture của thế giới chung, chạy lại thành công. Phạm vi mô phỏng ghi trong ARCHITECTURE.
+- Thêm `server/services/battleCatalogService.js` cùng thay đổi trong `app.js`, routes Admin, economyController, pokemonMoveCatalogService, engine/index.js, evolutionRules.js và HTML/CSS/JS Admin. Hỗ trợ chỉnh 445 chiêu ORAS và điều kiện của 21 nhánh tiến hóa hiện có. Không đổi mã loài, PP hay chi phí gameplay. Khôi phục từng mục bằng nút Khôi phục gốc rồi tải lại game.
+- `npm run test:admin-services` đạt kiểm tra quyền, cập nhật đồng thời, điều kiện trùng đá, độ chính xác sai, nạp lại, đặt lại và lịch sử qua `test_owner_emulator.js`. Kiểm thử `test_pokemon_evolution_api_emulator.js`, `test_battle_turn.js`, `test_pokemon_party_client_integration.js`, `test_admin_catalogs.js` (11 ca), `test_client_species_catalog.js` (4 ca) đều đạt.
+
+### Kinh tế trong một lượt từ cấp 1
+
+| Mốc | Thưởng nhiệm vụ tích lũy | Vàng thắng trận | Đã chi | Số dư |
+| --- | ---: | ---: | ---: | ---: |
+| 18 | 280 | 852 | 600 | 532 |
+| 36 | 560 | 1.392 | 1.500 | 452 |
+| 288 | 4.480 | 32.136 | 10.500 | 26.116 |
+| 338 | 5.730 | 37.509 | 18.300 | 24.939 |
+
+Trong 198 trận thắng có 23 trận bổ sung ở hai vùng đầu để mua đồ. Lộ trình này mua hai thuốc trước khi nhận chuỗi, chờ xong cả vùng mới nhận quà và không bán đồ. Số trận bổ sung phụ thuộc chiến thuật và đồ rơi. Đã giao 32 thuốc, dùng 8 thuốc và bắt 53 lần với 24 bóng từ thư, 13 bóng rơi và 16 bóng mua. Mười nhóm ngày làm số dư giảm 1.177 vàng dù có thêm 15 trận thắng. Các mẫu mua hàng có thể dùng chung giao dịch và người chơi vẫn giữ đồ đã mua.
+
+Ước lượng riêng với loài thường đầu tiên trong mỗi vùng, HP 10%, luôn đánh lại cùng điều kiện. Cộng số lần bắt mỗi vùng chia cho xác suất từ `wildCaptureService.threshold` cho kết quả khoảng 68,8 Bóng Poké hoặc 56 Bóng siêu cấp cho 53 lần thành công. Ở mức 300 vàng mỗi bóng, riêng số lần trượt Bóng Poké có thể tốn thêm khoảng 4.741 vàng nếu mua hết. Đây là kỳ vọng toán học, chưa đo bằng chiến đấu UI. Đề xuất thử hỗ trợ thuốc ở vùng đầu, phân giá bóng theo hiệu quả và đo lại với ngày ngẫu nhiên trước khi thay đổi kinh tế.
+
+## Nhiệm vụ NPC và quản trị thế giới trên Emulator
+
+- M1–M3. Thêm `questMigrationService.js`, `adminPermissionService.js`, `characterProgressService.js` và `scripts/init-emulator-owner.js`. Nối kiểm tra quyền vào router Admin, cấp nhân vật vào đăng ký và giao dịch thưởng. Giữ bản lưu trên thiết bị để người chơi tự xác nhận khi nhập một lần. Không lưu UID chủ dự án trong mã.
+- M4–M5. Thêm catalog tại `server/data/quests/journey.js`. Cập nhật questCatalogService, questService, questRoutes, economyService, pokemonPartyService và wildCaptureService. Tách 80 chính, 128 NPC, 80 phụ và 50 ngày. Giao diện nhật ký, hội thoại, World Map, trận đấu và cấp nhân vật nằm ở `public/js/engine` cùng `public/css/style.game.css`. Bảo toàn quyền vào vùng đã mở và phiên bản đã nhận.
+- M6–M9. Sửa `public/admin/index.html`, admin.css, admin.js, quests.js. Thêm maps.js và settings.js. Chia thanh điều hướng theo quyền. Editor lưu nháp, kiểm tra liên thông, tô lưới, di chuyển NPC, sửa cổng, xem cá thể đang hoạt động và xuất bản theo lịch. Cập nhật app.js, server/core/index.js, worldRegistryService, worldPublishService, online.js, nhóm wild, adminController, adminService, settingsService, mailboxService và mailCampaignService. Cấu hình có 14 nhóm, mỗi nhóm hiện có một thông số điều chỉnh. Các trang chiêu thức và tiến hóa dùng dữ liệu đọc từ engine.
+- M10. Bổ sung kiểm thử ở `server/tests/test_journey*.js`, test_quest_migration_emulator.js, test_owner_emulator.js, test_world_publish_emulator.js và playwright/admin.cjs. Cập nhật flows.cjs, test_admin_players.js, test_quests_emulator.js và test_reward_codes_api_emulator.js. Giữ bộ 60 nhiệm vụ cũ để kiểm thử hồi quy. Mô phỏng 288 mục tiêu dài hạn và 50 mẫu ngày ở tầng dịch vụ, dùng dữ liệu thử đã nhận và kiểm tra thứ tự phụ thuộc riêng.
+- Trên Emulator demo, `npm run test:admin-services`, `npm run test:admin`, `npm run test:world`, `npm run test:wild`, `npm run test:playwright` đã trả exit 0. Đã kiểm tra 18 ca nền, 38 cổng, 17 phiên tranh suất, chuyển Owner đồng thời, xuất bản và khôi phục hai trình duyệt, kiểm tra giao diện 360/768/1366/1920 px. Dùng `POKE_ADMIN_BASELINE=1` để chụp thêm giao diện từ HEAD trong lần chạy test:admin. Ảnh nằm ở thư mục tạm của hệ điều hành.
+- Các bộ Node về Admin Auth, Players, Overview, Catalogs, HUD, chiến đấu, đội hình, client inventory, species và test_economy_api_emulator.js trả exit 0. Ba ca khóa tài khoản ban đầu lỗi do mock Firebase thiếu getUser. Sau khi cập nhật mock và thêm ca chặn khóa quản trị viên, Players đạt 23/23.
+- Kiểm tra bổ sung trên Emulator xác nhận giữ catalog Admin tùy chỉnh, không cấp lại nhiệm vụ NPC cũ, chỉ gửi một thư cho nhiệm vụ cũ đã xong, nhập cấp từ giao diện, sửa quyền riêng và phục hồi collision từ lịch sử Firestore. Một phản hồi 409 được chủ động tạo ở ca túi đầy, sau khi bán vật phẩm thì nhận lại thành công. Kiểm tra cú pháp 44 file JS/CJS và git diff --check đạt.
+- Lần đo Playwright cuối, trung vị 5 lần đồng bộ nhật ký trước xuất bản và sau khôi phục lần lượt 62 và 68,4 ms. Khoảng thời gian giữa khung hình ở phân vị 95 lần lượt 7,4 và 7,3 ms với 60 mẫu. Giữ cách đọc gộp vì thử đọc phiên bản riêng cho kết quả 83,6 và 94,3 ms. Đây là phép đo cục bộ ngắn, không phải cam kết hiệu năng khi nhiều người chơi.
+- Phần còn mở khi đánh giá nội dung là chơi xuyên suốt 338 nhiệm vụ bằng tài khoản thường để kiểm tra độ khó và kinh tế. Kiểm thử tự động dùng fixture, chưa xác minh toàn bộ lời thoại bằng mắt. Hai trang chiêu thức và tiến hóa hiện hỗ trợ tra cứu. Chỉ thử trên Emulator. Khi dùng tài khoản Owner thử nghiệm cần nhập lại bản export đã tạo bên ngoài repo, các lệnh test dùng phiên Emulator tạm riêng.
+- **Phục hồi local.** Giữ bản export Emulator và thư mục ảnh trước khi thử dữ liệu riêng. Để quay lại bản đồ hoặc cấu hình đã lưu, chọn phiên bản trong Admin rồi khôi phục. Với mã nguồn, chỉ hoàn tác các phần của phiên này trong các file nêu trên. Giữ nguyên thay đổi sẵn có ở AGENTS.md, .idea và skill dev. Không tự động ghi đè catalog Admin có chỉnh sửa, thu hồi thư đã nhận hoặc đặt lại tiến độ người chơi.
+
 ## Pokémon hoang dã trên 16 map
 
 - M1–M2. Thêm public/res/pokemon/wildShared.json và server/services/wildSpawnService.js. Danh mục 79 ID, giới hạn 3–10 cá thể, vòng xét 30 giây trên toàn thế giới. Giữ wildPokemon.json cho chế độ cũ.

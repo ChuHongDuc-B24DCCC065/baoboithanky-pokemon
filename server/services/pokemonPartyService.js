@@ -524,7 +524,10 @@ async function mutateParty(uid, payload, db = getFirestore()) {
         };
         transaction.create(operationRef, operation);
         // Chỉ tính khi ghi nhận bắt thành công. Ném bóng hoặc sắp xếp lại đội chưa đủ điều kiện.
-        if(isCapture)require("./questService").record(transaction,db,uid,"capture");
+        if(isCapture){
+            const added=normalized.pokemon.find(member=>!existingById.has(member.instanceId));
+            require("./questService").record(transaction,db,uid,"capture",1,{speciesId:added?.speciesId});
+        }
         if (isCapture) {
             return { receipt: getCaptureReceipt(captureId, operation), alreadyProcessed: false };
         }

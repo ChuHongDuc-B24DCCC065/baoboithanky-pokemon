@@ -7,7 +7,7 @@ function positions(map) {
     const entry = world.getMap(map);
     const {width,height,data} = world.getCollisionLayer(map);
     const reserved = [...Object.values(entry.spawnPoints), ...entry.transitions.map(t=>t.tile),
-        ...require('../../public'+entry.npcs).npcs.map(n=>n.position)];
+        ...world.npcDataFor(map).npcs.map(n=>n.position)];
     const tiles = [];
     for(let y=1;y<height-1;y++) for(let x=1;x<width-1;x++){
         if(reserved.some(p=>Math.abs(x-p.x)+Math.abs(y-p.y)<=1)) continue;
@@ -28,7 +28,8 @@ class WildWorld {
         return [...this.live.values()].filter(s=>s.mapId===map);
     }
     refresh(now,players=[],active=[]) {
-        if(now<this.last+30000) return false;
+        const settings=require('./settingsService');
+        if(now<this.last+settings.get('spawnSeconds')*1000) return false;
         this.last=now;
         for(const s of this.live.values()) if(s.until<=now) this.live.delete(s.id);
         for(const [mapId,map] of Object.entries(maps)){
@@ -43,6 +44,9 @@ class WildWorld {
                 const id=randomUUID();
                 const spawn={id,mapId,x,y,speciesId,tier,level,created:now,until:now+tiers[tier][1]*1000,capacity:tiers[tier][2]};
                 if(tier>=2)spawn.rates=tiers[tier].slice(3);
+                if(tier===0)spawn.until=now+settings.get('commonLifetime')*1000;
+                if(tier<2)spawn.catchPercent=settings.get('catchPercent');
+                spawn.grace=settings.get('grace');
                 this.live.set(id,spawn);
                 live.push(spawn);
                 for(let i=available.length-1;i>=0;i--){
@@ -54,7 +58,7 @@ class WildWorld {
             const entries=Object.entries(map.species);
             for(const [id,tier] of entries.sort((a,b)=>b[1]-a[1])){
                 if(!tier || live.some(s=>s.speciesId===id) || (tier>=2 && active.some(s=>s.speciesId===id))) continue;
-                if(this.roll(10000)<tiers[tier][0]) put(id,tier);
+                if(this.roll(10000)<(tier===1?settings.get('rare'):tiers[tier][0])) put(id,tier);
             }
             const normal=entries.filter(e=>!e[1]).map(e=>e[0]);
             while(live.length<map.limit && available.length) put(normal[this.roll(normal.length)],0);
@@ -62,4 +66,4 @@ class WildWorld {
         return true;
     }
 }
-module.exports={WildWorld,tiers,maps};
+module.exports={WildWorld,tiers,maps,positions};

@@ -41,12 +41,25 @@ const ItemCatalog = require("../../public/js/engine/ui/itemCatalog");
         assert(value < maxExclusive);
         return value;
     });
-    assert.strictEqual(levelOneHundred.gold, 1500);
+    assert.strictEqual(levelOneHundred.gold, 610);
+    // Duyệt toàn bộ miền quay. Kiểm tra cả mốc chuyển 11 → 12 và mức tiết giảm tại cấp tối đa của vùng.
+    for (let level = 1; level <= 100; level++) {
+        for (let roll = 0; roll <= level * 5; roll++) {
+            const draws = [roll, 99];
+            const reward = economyService.calculateBattleReward(level, limit => {
+                assert.strictEqual(limit, draws.length === 2 ? level * 5 + 1 : 100);
+                return draws.shift();
+            });
+            const original = level * 10 + roll + Math.max(0, 11 - level);
+            assert.strictEqual(original - reward.gold, level <= 11 ? 0 : (level - 11) * 10);
+            assert.strictEqual(draws.length, 0);
+        }
+    }
     assert.strictEqual(levelOneHundred.dropChancePercent, 65);
     assert.strictEqual(levelOneHundred.rareChancePercent, 18);
     assert.strictEqual(levelOneHundred.itemId, "ultra_ball");
     assert(ItemCatalog.getItem(levelOneHundred.itemId));
-    for (const [level, dropRoll, gold, dropChancePercent] of [[5, 27, 56, 27], [11, 30, 110, 30], [100, 65, 1000, 65]]) {
+    for (const [level, dropRoll, gold, dropChancePercent] of [[5, 27, 56, 27], [11, 30, 110, 30], [12, 30, 110, 30], [30, 39, 110, 39], [100, 65, 110, 65]]) {
         const rolls = [0, dropRoll];
         const reward = economyService.calculateBattleReward(level, () => {
             assert(rolls.length, "Rarity must not roll at the drop threshold");

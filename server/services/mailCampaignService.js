@@ -36,8 +36,9 @@ async function resume(id){
     const users=db.collection('users');
     // Gửi toàn bộ theo từng trang UID. Với danh sách cụ thể, chỉ đọc các hồ sơ đã chọn.
     let last;
+    const batchSize=require('./settingsService').get('campaignBatch');
     do{
-        let query=users.orderBy('__name__').limit(100);
+        let query=users.orderBy('__name__').limit(batchSize);
         if(last)query=query.startAfter(last);
         const docs=targets==='all'?(await query.select().get()).docs:
             await db.getAll(...targets.map(uid=>users.doc(uid)));
@@ -56,7 +57,7 @@ async function resume(id){
                 }
             });
         }
-        last=targets==='all'&&docs.length===100?docs.at(-1):null;
+        last=targets==='all'&&docs.length===batchSize?docs.at(-1):null;
     }while(last);
     await db.runTransaction(async tx=>{
         if((await tx.get(ref)).data().status==='sending')tx.update(ref,{status:'sent'});

@@ -76,6 +76,8 @@
             panel.innerHTML='<div class="atlas-grid"><svg viewBox="0 0 400 400" preserveAspectRatio="none"></svg></div><p aria-live="polite"></p>';
             const grid=panel.firstChild, svg=grid.firstChild, info=panel.lastChild;
             const ids=layout.flat();
+            for(const id of Object.keys(maps))if(!ids.includes(id))ids.push(id);
+            svg.setAttribute('viewBox','0 0 400 '+100*Math.ceil(ids.length/4));
             const point=i=>[50+100*(i%4),50+100*Math.floor(i/4)];
             ids.forEach((id,i)=>{
                 const m=maps[id];
@@ -93,12 +95,16 @@
                 const button=document.createElement('button');
                 const locked=this.locks.includes(id);
                 button.type='button';
-                const objective = Object.values(g.quests?.data?.active||{}).some(q=>q.map===id && q.progress<q.goal);
+                const objective = [...Object.values(g.quests?.data?.active||{}),...(g.quests?.data?.daily||[])]
+                    .some(q=>q.map===id && q.progress<q.goal && (q.kind!=='daily'||q.type==='visit'));
                 button.textContent=(locked?'🔒 ':here===id?'● ':this.visited.has(id)?'✓ ':'')+m.displayName+(objective?' ◆':'');
                 button.setAttribute('aria-current',String(here===id));
                 button.onclick=()=>{
                     const path=route(maps,here,id,this.locks);
                     info.textContent=path.length ? path.map(k=>maps[k].displayName).join(' → ') : 'Cần mở khóa cốt truyện.';
+                    const gate=g.quests?.data?.requirements?.[id];
+                    if(locked&&gate)info.textContent='Nhiệm vụ chính '+gate.id.slice(-2)+(gate.completed?' ✓':' chưa xong')+
+                        ' · Cấp nhân vật '+gate.level+'/'+gate.min;
                     this.destination=path.length?id:null;
                     this.refresh();
                 };

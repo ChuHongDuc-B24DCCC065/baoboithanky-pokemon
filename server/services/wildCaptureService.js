@@ -12,7 +12,7 @@ function threshold(spawn,ball,target){
     if(column<0)throw Error('BALL');
     // Nhóm 11 dùng phần vạn, bỏ qua sàn 1% và hệ số máu của công thức thường.
     if(spawn.tier>=2)return tiers[spawn.tier][3+column];
-    return Math.round(chance(target,ball)*10000);
+    return Math.min(10000,Math.round(chance(target,ball)*10000*((spawn.catchPercent||100)/100)));
 }
 
 class Capture {
@@ -92,7 +92,7 @@ class Capture {
                         operationId:'capture:'+captureId,revision:revision+1,createdAt:stamp,
                         resultSnapshot:{...data,...next,updatedAt:null}
                     });
-                    require('./questService').record(tx,db,uid,'capture');
+                    require('./questService').record(tx,db,uid,'capture',1,{speciesId:spawn.speciesId});
                 }
                 return result;
             });

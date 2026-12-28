@@ -311,6 +311,22 @@ Game.prototype.openDialogue = function (npc) {
             : "NPC";
     }
 
+    // Dùng lại nhật ký để nhận và trả nhiệm vụ của đúng NPC, không làm gián đoạn chọn starter.
+    if(this.$dialogueBox){
+        this.$dialogueBox.querySelector('.npc-jobs')?.remove();
+        if(this.quests&&hasChosenStarter){
+            const jobs=document.createElement('button');
+            jobs.className='npc-jobs';
+            jobs.textContent='Nhiệm vụ';
+            jobs.onclick=e=>{
+                e.stopPropagation();
+                this.closeDialogue();
+                this.quests.focusNpc={id:npc.id,map:this.savedData.map,name:npc.name};
+                this.modalManager.openModal('quests');
+            };
+            this.$dialogueBox.append(jobs);
+        }
+    }
     this.renderDialogueText(lines[0]);
     if (this.$dialogueBox) this.$dialogueBox.style.display = "block";
 };
@@ -427,6 +443,7 @@ Game.prototype.loadSpeciesCatalog = function () {
             self.speciesCatalog = catalogData.pokemon;
             self.moveCatalog = catalogData.moves;
             self.pokemonLearnsets = catalogData.learnsets;
+            window.PokeEvolutionRules?.applyOverrides(catalogData.evolution);
             if (typeof PokePokemonInstance !== "undefined" && typeof PokePokemonInstance.configureMoveCatalog === "function") {
                 PokePokemonInstance.configureMoveCatalog(self.moveCatalog, self.pokemonLearnsets, "omega-ruby-alpha-sapphire");
             }
@@ -462,7 +479,17 @@ Game.prototype.getCharacterProgressStorageKey = function (userId) {
     return "poke_proto_" + ownerId + "_character_progress";
 };
 
+Game.prototype.applyServerCharacter = function (progress) {
+    // Phản hồi chậm của nhật ký hoặc biên nhận cũ không được hạ cấp hiển thị.
+    if (!progress || progress.revision < (this.characterRevision || 0)) return;
+    this.characterRevision = progress.revision;
+    this.savedData.characterLevel = progress.level;
+    this.savedData.characterExp = progress.exp;
+    this.hud?.updateCharacterProgress?.();
+};
+
 Game.prototype.loadCharacterProgress = function (userId) {
+    this.characterRevision = 0;
     if (!this.savedData) this.savedData = {};
     this.savedData.userId = userId || this.savedData.userId || null;
     this.savedData.characterLevel = 1;

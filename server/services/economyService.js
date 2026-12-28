@@ -29,7 +29,10 @@ function calculateBattleReward(wildLevel, randomInt = crypto.randomInt) {
     }
 
     const earlyLevelGold = Math.max(0, 11 - wildLevel);
-    const gold = wildLevel * 10 + randomInt(wildLevel * 5 + 1) + earlyLevelGold;
+    // Giữ nguyên cấp 1–11. Sau mốc hết trợ cấp đầu game, chỉ phần ngẫu nhiên tăng theo cấp.
+    // Giữ nguyên miền quay để không tác động đến xác suất rơi đồ hay các lần thử lại.
+    const baseGold = Math.min(wildLevel, 11) * 10;
+    const gold = baseGold + randomInt(wildLevel * 5 + 1) + earlyLevelGold;
     const dropChancePercent = Math.min(65, 25 + Math.floor((wildLevel - 1) / 2));
     const rareChancePercent = Math.min(18, 3 + Math.floor((wildLevel - 1) * 0.16));
     const uncommonChancePercent = 20;
@@ -462,6 +465,10 @@ async function buyShopItem(uid, payload, db = getFirestore()) {
             !Number.isSafeInteger(item.shop.buyPrice) || item.shop.buyPrice <= 0) {
             throw createEconomyError("This item cannot be purchased.", "ITEM_NOT_BUYABLE", 400);
         }
+        const limits=require('./settingsService');
+        if(payload.quantity>limits.get('purchaseLimit')||
+            (currentSnapshot.items[item.id]||0)+payload.quantity>limits.get('purchaseStack'))
+            throw createEconomyError("Vượt giới hạn mua hoặc sức chứa.", "INVENTORY_LIMIT_EXCEEDED",409);
         const totalPrice = item.shop.buyPrice * payload.quantity;
         if (!Number.isSafeInteger(totalPrice)) {
             throw createEconomyError("Purchase total is invalid.", "INVALID_QUANTITY", 400);
@@ -629,6 +636,8 @@ async function awardBattleReward(uid, payload, db = getFirestore()) {
         }
 
         const battleReward = calculateBattleReward(payload.wildLevel);
+        // Đã kiểm tra biên nhận battleToken phía trên, mọi thay đổi sẽ cùng rollback nếu túi đầy.
+        battleReward.character = await require('./characterProgressService').award(transaction,db,uid,payload.wildLevel);
         const balance = currentSnapshot.balance + battleReward.gold;
         if (!Number.isSafeInteger(balance)) {
             throw createEconomyError("Economy balance limit exceeded.", "BALANCE_LIMIT_EXCEEDED", 409);

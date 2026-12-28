@@ -115,6 +115,15 @@ async function run() {
         (error) => error.code === "INVALID_ECONOMY_OPERATION"
     );
 
+    // Đối chiếu cả hai chiều trên cùng ví để phát hiện sai giá hoặc bán lại có lời.
+    for (const [itemId,buy,sell] of [['poke_ball',150,75],['great_ball',200,100],['ultra_ball',300,150]]) {
+        const before = (await economyService.getEconomySnapshot(uid, db)).balance;
+        const bought = await economyService.buyShopItem(uid,{operationId:'buy_test_'+itemId,itemId,quantity:1},db);
+        assert.equal(bought.balance,before-buy);
+        const sold = await economyService.sellShopItem(uid,{operationId:'sell_test_'+itemId,itemId,quantity:1},db);
+        assert.equal(sold.balance,before-buy+sell);
+    }
+
     const beforePoorPurchase = await economyService.getEconomySnapshot(uid, db);
     const economyData = db.documents.get(economyRef.path);
     db.documents.set(economyRef.path, { ...economyData, balance: 0 });

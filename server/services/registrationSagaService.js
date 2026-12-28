@@ -398,6 +398,8 @@ async function executeRegistration({ username, password, character = "red", idem
 
             // Khởi tạo economy cùng profile trong transaction đăng ký.
             transaction.create(economyRef, createInitialEconomyData());
+            const character=require('./characterProgressService');
+            transaction.create(character.ref(db,userRecord.uid),character.initial());
             // Tài khoản vừa tạo không cần nhập đội hình cũ từ trình duyệt.
             if(process.env.WILD_SHARED==='1'){
                 const party=require('./pokemonPartyService');

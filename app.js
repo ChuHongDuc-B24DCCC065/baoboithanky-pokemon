@@ -1,6 +1,6 @@
 require("dotenv").config();
-// Bật thế giới chung trên Emulator. Có thể chọn WILD_SHARED=0 để đối chiếu bản cũ.
-if(process.env.FIREBASE_ENV==='emulator')process.env.WILD_SHARED ??= '1';
+// Dùng cùng cơ chế sinh Pokémon theo cấu hình Admin. Vẫn tôn trọng lựa chọn WILD_SHARED=0.
+process.env.WILD_SHARED ??= '1';
 
 const path = require("path");
 const fs = require("fs");
@@ -30,6 +30,7 @@ const { getFirestore } = require("./server/config/firebase");
 const Core = require("./server/core");
 
 app.set("port", process.env.PORT || 3000);
+app.locals.onlineUids=()=>[...new Set(Object.values(io.sockets.connected).map(s=>s.userId).filter(Boolean))];
 
 // Bảo tồn nguyên vẹn Socket.io 2.3.0 và hệ thống movement relay
 // Kết hợp theo dõi Active Sockets cho người dùng phục vụ Logout-All
@@ -145,16 +146,26 @@ const startServer = async () => {
         if (isShuttingDown) return;
 
         // 1. Cấu hình Body Parsers
+        app.use('/api/admin/maps',express.json({limit:'400kb'}));
         app.use(express.json());
         app.use(express.urlencoded({ extended: true }));
 
         // 2. Nhận diện sớm Firebase Session Cookie cho các HTTP request
         // Giúp ensureCsrfCookie nhận biết chính xác trạng thái đã đăng nhập (scope = UID)
         app.use(identifySession);
-        // Chỉ khởi tạo danh mục mẫu trên Emulator demo. Hàm seed giữ lại danh mục Admin đã sửa.
-        if(process.env.FIREBASE_ENV==="emulator" && process.env.FIREBASE_PROJECT_ID==="demo-poke-engine"){
-            await require("./server/services/questCatalogService").seed();
-        }
+        // Nạp cấu hình trước khi khởi tạo thế giới. seed giữ các bản Admin đã chỉnh.
+        await require("./server/services/settingsService").load();
+        await require("./server/services/battleCatalogService").load();
+        await require("./server/services/questCatalogService").seed();
+        let settling=false;
+        const dailyTimer=setInterval(async()=>{
+            if(settling)return;
+            settling=true;
+            try{await require('./server/services/questService').settleDue()}
+            catch(e){console.error('Daily settlement failed',e.code)}
+            finally{settling=false}
+        },60000).unref();
+        http.once('close',()=>clearInterval(dailyTimer));
 
         // 3. Cấu hình Socket.IO Handshake Authentication Middleware (Thuần Firebase Session Cookie)
         io.use(async (socket, next) => {
@@ -247,6 +258,19 @@ const startServer = async () => {
             res.sendFile(path.join(publicDirectory, "favicon.ico"));
         });
 
+        // Phục vụ cùng phiên bản bản đồ với server sau khi Admin xuất bản, kể cả khi khởi động lại.
+        const world=require('./server/services/worldRegistryService');
+        app.get('/res/world.json',(req,res)=>res.set('Cache-Control','no-store').json(world.WORLD_REGISTRY));
+        app.use('/res',(req,res,next)=>{
+            if(req.method!=='GET')return next();
+            const url='/res'+req.path;
+            for(const id of world.getMapIds()){
+                const entry=world.getMap(id);
+                if(entry.data===url||entry.npcs===url)
+                    return res.set('Cache-Control','no-store').json(entry.data===url?world.readMapData(id):world.npcDataFor(id));
+            }
+            next();
+        });
         app.use(express.static(publicDirectory, {
             index: false
         }));
@@ -265,10 +289,13 @@ const startServer = async () => {
             const PI=require('./public/js/engine/pokemon/pokemonInstance');
             PI.configureMoveCatalog(catalog.moves,catalog.learnsets,PI.MOVE_VERSION_GROUP);
             app.locals.wildCapture=new Capture(encounters,db,species);
+            await require('./server/services/worldPublishService').start(io,wildSync);
             await new Recovery(encounters,db).restore();
             await wildSync.start();
             http.once("close",()=>clearInterval(wildSync.timer));
         }
+        if(!wildSync)
+            await require('./server/services/worldPublishService').start(io);
         await listenHttpServer(app.get("port"));
         console.log("Server listening on :" + app.get("port"));
     } catch (err) {

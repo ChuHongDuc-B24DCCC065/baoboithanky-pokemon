@@ -400,12 +400,23 @@ async function runTestSuite() {
         assert.strictEqual(jsonBody.code, "INVALID_BODY");
     });
 
+    await itAsync("Từ chối khóa tài khoản quản trị qua API người chơi", async () => {
+        firebaseConfig.getAuth=()=>({getUser:async()=>({customClaims:{admin:true}})});
+        firebaseConfig.getFirestore=()=>({collection:()=>({doc:()=>({get:async()=>({exists:true,data:()=>({isActive:true})})})})});
+        const {req,res,getResponse}=createMockHttp({
+            adminUser:{uid:"admin-root",role:"admin"},params:{uid:"protected-admin"},body:{isActive:false}
+        });
+        await adminController.updatePlayerStatus(req,res);
+        assert.strictEqual(getResponse().statusCode,403);
+        assert.strictEqual(getResponse().jsonBody.code,"PROTECTED_ADMIN");
+    });
     await itAsync("Khóa tài khoản thành công: Cập nhật Firebase Auth, thu hồi token, ngắt socket và cập nhật Firestore", async () => {
         let authUpdatedDisabled = null;
         let tokenRevokedUid = null;
         let firestoreUpdatedPayload = null;
 
         firebaseConfig.getAuth = () => ({
+            getUser: async uid => ({uid,customClaims:{}}),
             updateUser: async (uid, params) => {
                 authUpdatedDisabled = params.disabled;
             },
@@ -450,6 +461,7 @@ async function runTestSuite() {
         let firestoreUpdatedPayload = null;
 
         firebaseConfig.getAuth = () => ({
+            getUser: async uid => ({uid,customClaims:{}}),
             updateUser: async (uid, params) => {
                 authUpdatedDisabled = params.disabled;
             }
@@ -487,6 +499,7 @@ async function runTestSuite() {
 
     await itAsync("Xử lý lỗi an toàn: Báo lỗi 500 kèm partialSync khi Firestore lỗi sau khi Auth đã disable", async () => {
         firebaseConfig.getAuth = () => ({
+            getUser: async uid => ({uid,customClaims:{}}),
             updateUser: async () => {},
             revokeRefreshTokens: async () => {}
         });
@@ -670,6 +683,7 @@ async function runTestSuite() {
         let firestoreUpdatedPayload = null;
 
         firebaseConfig.getAuth = () => ({
+            getUser: async uid => ({uid,customClaims:{}}),
             updateUser: async (uid, params) => {
                 authUpdatedDisabled = params.disabled;
             },

@@ -55,7 +55,15 @@ Core.prototype.conn = function (socket) {
 
     // 2. Đăng ký xử lý di chuyển PLAYER_MOVE
     socket.on(EVENTS.PLAYER_MOVE, (input) => {
+        if(socket.waitWorld)return;
         new Move(socket).walk(input);
+    });
+    socket.on('world:sync',revision=>{
+        if(revision!==(worldRegistryService.WORLD_REGISTRY.revision||0))
+            require('../services/worldPublishService').notify(socket,[socket.mapId]);
+    });
+    socket.on('world:ready',revision=>{
+        if(socket.waitWorld===revision)socket.waitWorld=null;
     });
 
     socket.on(EVENTS.MAP_SYNC, (ack) => {
@@ -72,7 +80,7 @@ Core.prototype.conn = function (socket) {
     });
     socket.on(EVENTS.MAP_TRANSITION, async (input, ack) => {
         if (typeof ack !== "function") return;
-        if (socket.mapTransitioning || !input || typeof input.transitionId !== "string") {
+        if (socket.waitWorld || socket.mapTransitioning || !input || typeof input.transitionId !== "string") {
             ack({ ok: false, message: "Map transition request is invalid or already in progress." });
             return;
         }

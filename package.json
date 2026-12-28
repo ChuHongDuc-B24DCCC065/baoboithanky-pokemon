@@ -4,9 +4,12 @@
   "description": "Poke-Engine Server",
   "main": "app.js",
   "scripts": {
+    "test:admin": "node server/tests/test_journey.js && firebase emulators:exec --project demo-poke-engine --only auth,firestore \"node server/tests/test_quest_migration_emulator.js && node server/tests/test_journey_emulator.js && node server/tests/playwright/run.cjs --admin\"",
+    "test:admin-services": "firebase emulators:exec --project demo-poke-engine --only auth,firestore \"node server/tests/test_owner_emulator.js && node server/tests/test_world_publish_emulator.js\"",
     "start": "node app.js",
     "test:world": "firebase emulators:exec --project demo-poke-engine --only auth,firestore \"node server/tests/test_world_map_validation.js && node server/tests/test_grid_motion.js && node server/tests/test_mailbox_emulator.js && node server/tests/test_quests_emulator.js && node server/tests/test_reward_codes_api_emulator.js && node server/tests/playwright/run.cjs --world\"",
     "test:wild": "node server/tests/test_wild_catalog.js && node server/tests/test_wild_spawn.js && node server/tests/test_wild_encounter.js && firebase emulators:exec --project demo-poke-engine --only auth,firestore \"node server/tests/test_wild_capture_emulator.js && node server/tests/test_wild_recovery_emulator.js && node server/tests/playwright/run.cjs --wild\"",
+    "test:journey": "firebase emulators:exec --project demo-poke-engine --only auth,firestore \"node server/tests/playwright/run.cjs --journey\"",
     "test:playwright": "firebase emulators:exec --project demo-poke-engine --only auth,firestore \"node server/tests/playwright/run.cjs\""
   },
   "author": "Ivopc <ivoopc@gmail.com>",

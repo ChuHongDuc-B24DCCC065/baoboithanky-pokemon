@@ -28,8 +28,8 @@
         "reward-codes": "Mã thưởng",
         mail: "Hộp thư",
         quests: "Nhiệm vụ",
-        maps: "Quản Lý Bản Đồ (Sắp Ra Mắt)",
-        settings: "Cài Đặt Hệ Thống (Sắp Ra Mắt)"
+        maps: "Biên tập thế giới",
+        settings: "Cài đặt hệ thống"
     };
 
     // Biến lưu trạng thái quản trị viên đang đăng nhập trong bộ nhớ (KHÔNG lưu localStorage)
@@ -186,9 +186,15 @@
             if (response.status === 200) {
                 const resData = await response.json();
                 if (resData && resData.success && resData.data) {
-                    renderAdminProfile(resData.data);
+                    const access=await adminApi('access');
+                    renderAdminProfile({...resData.data,role:access.role});
+                    window.adminAccess=access;
+                    document.querySelectorAll('.profile-role,.badge-role').forEach(el=>el.textContent=access.role);
+                    document.getElementById('dashboard-title').textContent=access.title;
+                    organizeNavigation(access.permissions);
                     showState("authorized");
-                    fetchOverview();
+                    if(access.permissions.includes('overview.view'))fetchOverview();
+                    else document.querySelector('.sidebar-nav [data-tab]')?.click();
                     return;
                 }
             }
@@ -221,6 +227,7 @@
             }
             showState("error");
         } catch (netErr) {
+            if(netErr.code==='FORBIDDEN')return;
             console.error("[Admin Client Error]:", netErr);
             const errorMsg = document.getElementById("error-message");
             if (errorMsg) {
@@ -494,6 +501,7 @@
 
         try {
             const url = new URL("/api/admin/players", window.location.origin);
+            url.searchParams.set("status",document.getElementById("player-scope").value);
             url.searchParams.set("page", String(playersState.page));
             url.searchParams.set("limit", String(playersState.limit));
             if (playersState.search) {
@@ -815,6 +823,7 @@
      * Khởi tạo các sự kiện của Module Players
      */
     function initPlayersModule() {
+        document.getElementById('player-scope').onchange=()=>{playersState.page=1;fetchPlayers()};
         // Tìm kiếm
         const searchForm = document.getElementById("players-search-form");
         const searchInput = document.getElementById("players-search-input");
@@ -972,6 +981,10 @@
             fetchPokemonCatalog();
         } else if (targetTab === "items" && !catalogState.itemsLoaded) {
             fetchItemCatalog();
+        } else if(targetTab==="settings"){
+            window.loadSettings(adminApi);
+        } else if(targetTab==="maps"){
+            window.loadWorldEditor(adminApi);
         } else if(targetTab==="quests"){
             window.loadQuestEditor(adminApi);
         } else if (targetTab === "mail") {
@@ -1156,6 +1169,90 @@
     }
 
     function initPokemonEditor() {
+        const reference=document.querySelector('#species-reference');
+        reference.ontoggle=async()=>{
+            if(!reference.open)return;
+            const target=reference.querySelector('.system-list');
+            try{
+                const data=await adminApi('pokemon/reference');
+                reference.oninput=()=>{
+                    const query=reference.querySelector('input').value.trim().toLowerCase();
+                    const kind=reference.querySelector('select').value;
+                    const rows=kind==='moves'?data.records:data.branches;
+                    target.replaceChildren(...data[kind].flatMap((line,i)=>{
+                        if(!line.toLowerCase().includes(query))return [];
+                        const el=document.createElement('p');
+                        el.textContent=line+' ';
+                        if(!window.adminAccess.permissions.includes('pokemon.edit'))return [el];
+                        const edit=document.createElement('button');
+                        edit.type='button';
+                        edit.textContent='Sửa';
+                        edit.onclick=()=>openEditor(el,rows[i],kind);
+                        el.append(edit);
+                        return [el];
+                    }));
+                };
+                function openEditor(el,row,kind){
+                    reference.querySelector('.rule-editor')?.remove();
+                    const box=document.createElement('form');
+                    box.className='admin-tools rule-editor';
+                    box.oninput=e=>e.stopPropagation();
+                    function field(key,label,choices,max){
+                        const wrap=document.createElement('label');
+                        wrap.textContent=label+' ';
+                        const input=document.createElement(choices?'select':'input');
+                        if(choices)for(const v of choices)input.add(new Option(v,v));
+                        else if(max){
+                            input.type='number';
+                            input.min=key==='level'?2:key==='power'?1:0;
+                            input.max=max;
+                        }else input.maxLength=60;
+                        input.name=key;
+                        input.value=row[key]??'';
+                        input.required=key!=='accuracy';
+                        wrap.append(input);
+                        box.append(wrap);
+                    }
+                    if(kind==='moves'){
+                        field('name','Tên');
+                        field('type','Hệ',data.types);
+                        field('category','Loại',row.category==='status'?['status']:['physical','special']);
+                        if(row.power!==null)field('power','Sức mạnh',null,250);
+                        field('accuracy','Chính xác (%)',null,100);
+                    }else if(row.level)field('level','Cấp tiến hóa',null,100);
+                    else field('stone','Đá tiến hóa',data.stones);
+                    const message=document.createElement('span');
+                    for(const label of ['Lưu','Khôi phục gốc','Hủy']){
+                        const btn=document.createElement('button');
+                        btn.type=label==='Lưu'?'submit':'button';
+                        btn.textContent=label;
+                        if(label==='Hủy')btn.onclick=()=>box.remove();
+                        if(label==='Khôi phục gốc')btn.onclick=()=>save(null);
+                        box.append(btn);
+                    }
+                    async function save(value){
+                        if(!await window.adminConfirm((value===null?'Khôi phục ':'Lưu ')+el.firstChild.textContent+'?'))return;
+                        try{
+                            await adminApi('pokemon/reference',{kind,id:row.id,value,revision:data.revision},'PATCH');
+                            await reference.ontoggle();
+                        }catch(err){
+                            message.textContent=err.message==='CATALOG_CHANGED'?'Dữ liệu đã đổi. Đóng và mở lại danh mục.':'Không thể lưu. Kiểm tra điều kiện và quyền sửa.';
+                        }
+                    }
+                    box.onsubmit=e=>{
+                        e.preventDefault();
+                        const v=Object.fromEntries(new FormData(box));
+                        if(kind==='moves'){
+                            for(const k of ['accuracy','power'])v[k]=v[k]?Number(v[k]):null;
+                            save(v);
+                        }else save(v.stone||Number(v.level));
+                    };
+                    box.append(message);
+                    el.after(box);
+                }
+                reference.oninput();
+            }catch(e){target.textContent=e.message}
+        };
         const form = document.getElementById("pokemon-edit-form");
         const close = document.getElementById("btn-close-pokemon-edit");
         const cancel = document.getElementById("btn-cancel-pokemon-edit");
@@ -1176,6 +1273,15 @@
             const count = document.getElementById("item-catalog-count");
             if (!body || !table || !count) return;
             catalogState.items = items;
+            const shop=document.querySelector('#shop-filter');
+            shop.onchange=()=>{
+                let n=0;
+                [...body.rows].forEach((row,i)=>{
+                    row.hidden=shop.checked&&!items[i].shop?.buyable;
+                    if(!row.hidden)n++;
+                });
+                count.textContent=String(n);
+            };
             body.replaceChildren();
             items.forEach(function (item) {
                 const row = document.createElement("tr");
@@ -1197,6 +1303,7 @@
                 body.appendChild(row);
             });
             count.textContent = String(items.length);
+            shop.onchange();
             table.style.display = items.length ? "table" : "none";
             setCatalogStatus("item-catalog-status", items.length ? "Đã tải danh mục vật phẩm." : "Catalog chưa có vật phẩm.", false);
             catalogState.itemsLoaded = true;
@@ -1308,6 +1415,48 @@
     /**
      * Khởi tạo tính năng chuyển đổi tab trên Sidebar
      */
+    // Di chuyển chính các nút cũ để giữ listener, trạng thái và bộ chọn Playwright.
+    function organizeNavigation(permissions){
+        const nav=document.querySelector('.sidebar-nav');
+        const groups=[['Tổng quan','dashboard'],['Người chơi','players'],['Thế giới','maps'],
+            ['Dữ liệu game','pokemon','items'],['Nhiệm vụ','quests'],['Sự kiện & quà','reward-codes','mail'],
+            ['Hệ thống','settings']];
+        const buttons=[...nav.querySelectorAll('[data-tab]')];
+        const search=document.createElement('input');
+        search.type='search';
+        search.placeholder='Tìm chuyên mục…';
+        search.setAttribute('aria-label','Tìm chuyên mục');
+        search.className='admin-search';
+        nav.replaceChildren(search);
+        for(const [label,...tabs] of groups){
+            const heading=document.createElement('div'),list=document.createElement('ul');
+            heading.className='nav-section-label';
+            heading.textContent=label;
+            list.className='nav-list';
+            for(const tab of tabs){
+                const area=tab==='dashboard'?'overview':tab;
+                const button=buttons.find(b=>b.dataset.tab===tab);
+                if(button&&permissions.includes(area+'.view'))list.append(button.closest('li'));
+            }
+            if(list.children.length)nav.append(heading,list);
+        }
+        search.oninput=()=>{
+            for(const list of nav.querySelectorAll('ul')){
+                const heading=list.previousElementSibling;
+                const show=(heading.textContent+' '+list.textContent).toLowerCase().includes(search.value.toLowerCase().trim());
+                heading.hidden=list.hidden=!show;
+            }
+        };
+    }
+    window.adminConfirm=message=>new Promise(resolve=>{
+        const dialog=document.createElement('dialog');
+        dialog.className='admin-confirm';
+        dialog.innerHTML='<form method="dialog"><p></p><button class="btn btn-secondary" value="cancel" autofocus>Hủy</button> <button class="btn btn-primary" value="yes">Xác nhận</button></form>';
+        dialog.querySelector('p').textContent=message;
+        dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='yes')};
+        document.body.append(dialog);
+        dialog.showModal();
+    });
     function initTabNavigation() {
         const navLinks = document.querySelectorAll(".nav-link[data-tab]");
 
@@ -1327,7 +1476,7 @@
         if (!btnLogout) return;
 
         btnLogout.addEventListener("click", async function () {
-            if (!confirm("Bạn có chắc chắn muốn đăng xuất khỏi phiên Quản trị viên?")) {
+            if (!await window.adminConfirm("Bạn có chắc chắn muốn đăng xuất khỏi phiên Quản trị viên?")) {
                 return;
             }
 
@@ -1361,14 +1510,41 @@
         if (btnRecheck) btnRecheck.addEventListener("click", checkAdminAuth);
     }
 
-    async function adminApi(url,body) {
-        const options=body?{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":getCsrfToken()},body:JSON.stringify(body)}:{};
+    async function adminApi(url,body,method="POST") {
+        const options=body?{method,headers:{"Content-Type":"application/json","X-CSRF-Token":getCsrfToken()},body:JSON.stringify(body)}:{};
+        if(body instanceof Blob){options.body=body;options.headers['Content-Type']='image/png'}
         const response=await fetch("/api/admin/"+url,options);
         const result=await response.json();
+        // Cookie dùng chung giữa các tab. Phiên hiện tại có thể khác phiên đã mở bảng quản trị.
+        if(response.status===403 && result.code==='FORBIDDEN'){
+            const message=result.message||'Phiên hiện tại không có quyền quản trị.';
+            document.getElementById('forbidden-message').textContent=message;
+            showState('forbidden');
+            throw Object.assign(new Error(message),{code:result.code});
+        }
         if(!result.success)throw new Error(result.code||"Lỗi máy chủ");
         return result.data;
     }
     function initMail(){
+        const receipts=document.getElementById('receipt-list'),next=document.getElementById('receipt-next');
+        async function history(uid,after=''){
+            next.hidden=true;
+            receipts.textContent='Đang tải…';
+            try{
+                if(!uid||uid.includes('/'))throw Error('UID không hợp lệ');
+                const rows=await adminApi('mail/receipts/'+encodeURIComponent(uid)+'?after='+encodeURIComponent(after));
+                receipts.textContent=rows.length?'':'Không có biên nhận.';
+                for(const row of rows){
+                    const line=document.createElement('div');
+                    line.textContent=[new Date(row.claimedAt).toLocaleString(),row.source,row.id,
+                        row.reward.gold+' vàng',JSON.stringify(row.reward.items)].join(' · ');
+                    receipts.append(line);
+                }
+                next.hidden=rows.length<30;
+                next.onclick=()=>history(uid,rows.at(-1).id);
+            }catch(e){receipts.textContent=e.message}
+        }
+        document.getElementById('receipt-search').onclick=()=>history(document.getElementById('receipt-uid').value.trim());
         const form=document.getElementById("mail-create"), status=document.getElementById("mail-status");
         const table=document.getElementById("mail-history");
         // Giữ ID khi gửi lại cùng nội dung sau lỗi mạng. Sửa biểu mẫu thì tạo ID mới để phân biệt hai đợt quà khác nhau.
@@ -1397,7 +1573,7 @@
                     const btn=document.createElement("button");
                     btn.className="btn btn-secondary";
                     btn.textContent=action==="resume"?"Tiếp tục gửi":"Thu hồi quà chưa nhận";
-                    btn.onclick=()=>{if(confirm(btn.textContent+"?"))run(()=>adminApi("mail/"+row.id+"/"+action,{}))};
+                    btn.onclick=async()=>{if(await window.adminConfirm(btn.textContent+"?"))run(()=>adminApi("mail/"+row.id+"/"+action,{}))};
                     actions.append(btn);
                 }
             }
@@ -1410,7 +1586,7 @@
             finally{busy=false}
         }
         document.getElementById("mail-refresh").onclick=()=>run(()=>{});
-        form.onsubmit=e=>{
+        form.onsubmit=async e=>{
             e.preventDefault();
             const data=Object.fromEntries(new FormData(form));
             data.id=id;
@@ -1422,7 +1598,7 @@
                 return [name,Number(n)];
             }));
             data.reward={gold:data.gold,items:data.items};
-            if(!confirm([data.title,data.body,data.source,data.targets==="all"?"TẤT CẢ":data.targets.join(", "),JSON.stringify(data.reward),"Xác nhận gửi?"].join("\n")))return;
+            if(!await window.adminConfirm([data.title,data.body,data.source,data.targets==="all"?"TẤT CẢ":data.targets.join(", "),JSON.stringify(data.reward),"Xác nhận gửi?"].join("\n")))return;
             run(async()=>{await adminApi("mail",data);form.reset();id=crypto.randomUUID()});
         };
     }
@@ -1486,7 +1662,7 @@
             toggle.className = "btn btn-secondary btn-sm";
             toggle.textContent = active ? "Bật lại" : "Tắt mã";
             toggle.addEventListener("click", async () => {
-                if (!confirm(`${active ? "Bật lại" : "Tắt"} mã ${entry.code}?`)) return;
+                if (!await window.adminConfirm(`${active ? "Bật lại" : "Tắt"} mã ${entry.code}?`)) return;
                 toggle.disabled = true;
                 try {
                     const updated = await write(`${endpoint}/${encodeURIComponent(entry.code)}/status`, "PATCH", { active });

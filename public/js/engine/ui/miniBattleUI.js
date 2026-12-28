@@ -458,7 +458,11 @@
                 }
             }
 
-            const characterResult = this.awardCharacterExperience(battleId);
+            const progress = reward.battleReward?.character;
+            if (progress) this.game.applyServerCharacter?.(progress);
+            const characterResult = progress && !reward.alreadyProcessed
+                ? {...progress, newLevel: progress.level, atLevelCap: progress.level === 100}
+                : null;
             if (characterResult && characterResult.expGained > 0) {
                 message += ` Bạn nhận ${characterResult.expGained} EXP.`;
                 if (characterResult.levelsGained > 0) {

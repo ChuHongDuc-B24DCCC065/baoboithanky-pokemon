@@ -29,9 +29,20 @@
     const levelRulesBySpecies = new Map(levelRules.map((rule) => [rule.fromSpeciesId, Object.freeze(rule)]));
     const previousBySpecies = new Map([...levelRules, ...stoneRules].map((rule) => [rule.toSpeciesId, rule.fromSpeciesId]));
     const previousSpecies = (speciesId) => previousBySpecies.get(speciesId) || null;
+    let stones = stoneRules;
     const EvolutionRules = Object.freeze({
+        list: () => [...levelRules, ...stoneRules],
+        // Chỉ thay điều kiện, giữ nguyên quan hệ tổ tiên dùng để kiểm tra bản lưu.
+        applyOverrides(values = {}) {
+            for (const rule of levelRules) {
+                const minimumLevel = values[rule.toSpeciesId] ?? rule.minimumLevel;
+                levelRulesBySpecies.set(rule.fromSpeciesId, Object.freeze({...rule, minimumLevel}));
+            }
+            stones = stoneRules.map(rule => Object.freeze({...rule,
+                requiredItemId: values[rule.toSpeciesId] ?? rule.requiredItemId}));
+        },
         forSpecies: (speciesId) => levelRulesBySpecies.get(speciesId) || null,
-        forStone: (speciesId, itemId) => stoneRules.find((rule) => rule.fromSpeciesId === speciesId && rule.requiredItemId === itemId) || null,
+        forStone: (speciesId, itemId) => stones.find((rule) => rule.fromSpeciesId === speciesId && rule.requiredItemId === itemId) || null,
         previousSpecies,
         ancestorSpecies(speciesId) {
             const ancestors = [];

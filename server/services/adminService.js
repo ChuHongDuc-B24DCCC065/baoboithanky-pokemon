@@ -134,7 +134,7 @@ async function updateItemCatalogEntry(itemId, metadata) {
  * @param {string} [options.search=""]
  * @returns {Promise<{ players: Array, pagination: { page: number, limit: number, total: number, totalPages: number } }>}
  */
-async function getPlayersList({ page = 1, limit = 10, search = "" } = {}) {
+async function getPlayersList({ page = 1, limit = 10, search = "",locked=false,online=null } = {}) {
     const sanitizedPage = Math.max(1, parseInt(page, 10) || 1);
     const sanitizedLimit = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
     const offset = (sanitizedPage - 1) * sanitizedLimit;
@@ -142,6 +142,19 @@ async function getPlayersList({ page = 1, limit = 10, search = "" } = {}) {
     const db = firebaseConfig.getFirestore();
     let query = db.collection("users");
     let countQuery = db.collection("users");
+    if(online){
+        // Lọc theo UID đang kết nối, không tải toàn bộ cơ sở dữ liệu người chơi.
+        const users=[];
+        for(let i=0;i<online.length;i+=50){
+            const docs=await db.getAll(...online.slice(i,i+50).map(uid=>db.collection('users').doc(uid)));
+            for(const d of docs)if(d.exists)users.push(sanitizePlayer(d.data(),d.id));
+        }
+        const prefix=String(search).trim().toLowerCase();
+        const matches=users.filter(u=>u.username.toLowerCase().startsWith(prefix)).sort((a,b)=>a.username.localeCompare(b.username));
+        return {players:matches.slice(offset,offset+sanitizedLimit),pagination:{page:sanitizedPage,limit:sanitizedLimit,
+            total:matches.length,totalPages:Math.ceil(matches.length/sanitizedLimit)||1}};
+    }
+    if(locked)query=countQuery=query.where('isActive','==',false);
 
     // Xử lý tìm kiếm theo tiền tố username nếu có
     const hasSearch = typeof search === "string" && search.trim() !== "";
@@ -273,6 +286,10 @@ async function setPlayerStatus(targetUid, isActive, adminUid) {
 
     const adminAuth = firebaseConfig.getAuth();
 
+    // Không dùng chức năng khóa người chơi để vô hiệu hóa Owner hoặc quản trị viên.
+    if (!isActive && (await adminAuth.getUser(cleanTargetUid)).customClaims?.admin === true) {
+        throw Object.assign(new Error("Tài khoản quản trị được bảo vệ."), {statusCode:403,code:"PROTECTED_ADMIN"});
+    }
     // 2. BƯỚC 1: Cập nhật Firebase Authentication (disabled: !isActive)
     try {
         await adminAuth.updateUser(cleanTargetUid, {
@@ -476,7 +493,7 @@ async function getOverviewDashboard() {
     try {
         const recentSnap = await usersCollection
             .orderBy("createdAt", "desc")
-            .limit(5)
+            .limit(require('./settingsService').get('roster'))
             .get();
 
         if (recentSnap && typeof recentSnap.forEach === "function") {

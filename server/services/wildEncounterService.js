@@ -110,7 +110,7 @@ class Encounters {
             return this.serial(s.id,async()=>{
                 if(this.users.get(s.uid)!==s||s.deadline)return;
                 s.socket=null;
-                s.deadline=Date.now()+300000;
+                s.deadline=Date.now()+(this.rooms.get(s.id)?.spawn.grace||300)*1000;
                 await this.store.save(this.rooms.get(s.id),s);
             });
         }

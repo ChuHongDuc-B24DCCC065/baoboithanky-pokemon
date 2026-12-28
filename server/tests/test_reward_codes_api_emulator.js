@@ -98,6 +98,21 @@ async function run() {
             actor, csrf, method: "PATCH", body: { active }
         });
         const reward = { gold: 500, items: { poke_ball: 5, potion_standard: 2 } };
+        // Dùng lại phiên đã đăng nhập để kiểm tra thu hồi quyền có hiệu lực ngay.
+        const roleDoc=db.collection('adminRoles').doc(admin.uid);
+        try{
+            for(const role of ['viewer','gm','questDesigner','mapEditor','contentManager','admin']){
+                await roleDoc.set({role});
+                const access=await request('/api/admin/access',{actor:admin});
+                assert.equal(access.data.role,role);
+                assert.equal((await request(adminPath,{actor:admin})).status,
+                    ['contentManager','admin'].includes(role)?200:403);
+                assert.equal((await request('/api/admin/roles/'+a.uid,{actor:admin,method:'PATCH',body:{role:'admin'}})).status,403);
+            }
+            await roleDoc.set({role:'admin',overrides:{'reward-codes.create':false}});
+            assert.equal((await create(main,reward)).status,403);
+            assert.equal((await ref(main).get()).exists,false);
+        }finally{await roleDoc.delete()}
 
         assert.equal((await redeem(undefined, main)).status, 401);
         assert.equal((await request(adminPath, { actor: a })).status, 403);

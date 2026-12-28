@@ -174,16 +174,27 @@ function validateLearnsets(learnsetsData, pokemon, moveById) {
     }
 }
 
-function getCatalogData(pokemon) {
+let overrides = {};
+function getCatalogData(pokemon, edits = overrides) {
     if (!Array.isArray(pokemon)) invalidData("Effective species catalog must be an array before validating moves.");
     const moves = readJsonFile(MOVE_CATALOG_PATH, "PokéAPI Move Catalog");
     const learnsets = readJsonFile(LEARNSET_PATH, "PokéAPI Gen 6 Learnset");
+    // Kiểm tra tệp gốc trước khi truy cập từng nhóm, kể cả khi Admin đã ghi đè chiêu.
     const moveById = validateMoves(moves);
+    for (const move of moves.moves) {
+        const edit = edits[move.id];
+        if (!edit) continue;
+        move.name = edit.name;
+        // Giữ PP và mã chiêu để đội hình cũ vẫn hợp lệ khi đổi thông số chiến đấu.
+        Object.assign(move.versionGroups["omega-ruby-alpha-sapphire"], edit.stats);
+    }
+    if (Object.keys(edits).length) validateMoves(moves);
     validateLearnsets(learnsets, pokemon, moveById);
     return { moves, learnsets };
 }
 
 module.exports = {
     VERSION_GROUPS,
+    setOverrides(values) { overrides = values; },
     getCatalogData
 };

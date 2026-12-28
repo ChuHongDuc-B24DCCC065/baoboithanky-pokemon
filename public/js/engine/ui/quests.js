@@ -3,6 +3,7 @@
         use:'Dùng vật phẩm',evolve:'Tiến hóa',level:'Đạt cấp',collect:'Sưu tầm',deliver:'Giao vật phẩm'};
     function describe(game,q){
         let text=labels[q.type];
+        if(q.speciesId)text+=' #'+q.speciesId+' · '+game.worldRegistry.maps[q.map].displayName;
         if(['collect','deliver'].includes(q.type))text+=' · '+(window.PokeItemCatalog.getItem(q.item)?.name||q.item);
         if(['talk','visit','deliver'].includes(q.type))text+=' · '+game.worldRegistry.maps[q.map].displayName;
         return text+' '+(q.progress||0)+'/'+q.goal;
@@ -43,6 +44,7 @@
         async update(body){
             try{
                 const data=await window.gameApi(this.game,'/api/quests',body);
+                this.game.applyServerCharacter(data.character);
                 this.data=data;
                 clearTimeout(this.rollover);
                 // Lấy đầu ngày Việt Nam do server trả về rồi cộng 24 giờ. Đồng hồ máy chỉ dùng để hẹn tải lại, server mới quyết định đổi ngày.
@@ -93,17 +95,46 @@
             el.querySelector('button').onclick=close;
             this.panel=el.querySelector('div');
             this.status=el.querySelector('footer');
-            this.tab='active';
+            this.speaker=this.focusNpc;
+            this.focusNpc=null;
+            this.tab=this.speaker?'speaker':'active';
+            if(this.data&&(!this.data.character||this.data.character.source==='pending')){
+                button(el.querySelector('header'),'Nhập cấp cũ',async()=>{
+                    try{
+                        const old=JSON.parse(localStorage.getItem(this.game.getCharacterProgressStorageKey()));
+                        if(!old)throw new Error();
+                        if(!await window.gameDialog('Dùng cấp '+old.level+' và '+old.exp+' EXP từ thiết bị này? Chỉ nhập một lần.',
+                            'Xác nhận bản lưu','Nhập cấp'))return;
+                        const result=await window.gameApi(this.game,'/api/quests/character',{level:old.level,exp:old.exp});
+                        this.game.applyServerCharacter(result);
+                        await this.sync();
+                        this.status.textContent='Đã đồng bộ cấp '+result.level+' từ máy chủ.';
+                    }catch(e){this.status.textContent='Chưa nhập được. Kiểm tra bản lưu trên thiết bị cũ.'}
+                });
+            }
             this.sync();
             return el;
         }
         draw(){
             const d=this.data,area=this.panel;
             area.replaceChildren();
-            const tabs={active:'Đang làm',main:'Cốt truyện',side:'Nhiệm vụ phụ',daily:'Hằng ngày',done:'Hoàn tất'};
+            const tabs={active:'Đang làm',main:'Cốt truyện',npc:'NPC',side:'Nhiệm vụ phụ',daily:'Hằng ngày',done:'Hoàn tất'};
+            if(this.speaker)tabs.speaker=this.speaker.name;
             for(const [key,title] of Object.entries(tabs))button(area,(this.tab===key?'● ':'')+title,()=>{this.tab=key;this.draw()});
-            const entries=this.tab==='daily'?d.daily:this.tab==='active'?Object.values(d.active):
+            let entries=this.tab==='daily'?d.daily:this.tab==='active'?Object.values(d.active):
                 d.available.filter(q=>q.kind===this.tab);
+            if(this.tab==='speaker')entries=[...Object.values(d.active),...d.available]
+                .filter(q=>q.npc===this.speaker.id&&q.map===this.speaker.map);
+            if(this.tab==='npc'||this.tab==='side'){
+                const filter=document.createElement('select');
+                filter.setAttribute('aria-label','Lọc bản đồ');
+                filter.add(new Option('Tất cả bản đồ',''));
+                for(const [id,map] of Object.entries(this.game.worldRegistry.maps))filter.add(new Option(map.displayName,id));
+                filter.value=this.mapFilter||'';
+                filter.onchange=()=>{this.mapFilter=filter.value;this.draw()};
+                area.append(filter);
+                if(filter.value)entries=entries.filter(q=>q.map===filter.value);
+            }
             if(this.tab==='done'){
                 for(const id of Object.keys(d.done)){
                     const row=document.createElement('p');
@@ -113,12 +144,19 @@
             for(const q of entries){
                 const card=document.createElement('article');
                 card.className='rpg-map-info-card';
+                card.dataset.questId=q.id;
                 const title=document.createElement('strong'),desc=document.createElement('p');
                 title.textContent=q.title+' · v'+q.version;
                 desc.textContent=describe(this.game,q)+' · '+q.reward.gold+' vàng '+Object.entries(q.reward.items).map(([id,n])=>n+' × '+(window.PokeItemCatalog.getItem(id)?.name||id)).join(', ');
                 card.append(title,desc);
+                if(q.giver){
+                    const note=document.createElement('p');
+                    note.textContent=(q.chapter?'Chương '+q.chapter+' · ':q.chainId?'Bước '+q.order+'/8 · ':'')+
+                        q.giver+' · '+q.hint+' · '+((q.progress===q.goal?q.outro:q.intro)||'');
+                    card.append(note);
+                }
                 const action=async type=>{
-                    if(type==='accept')this.tab='active';
+                    if(type==='accept'&&this.tab!=='speaker')this.tab='active';
                     // Gửi cả phiên bản nhiệm vụ, phiên bản nhật ký và ngày để server phát hiện thao tác từ giao diện đã cũ.
                     await this.sync({type,id:q.id,revision:d.revision,day:d.day,version:q.version});
                 };
@@ -135,7 +173,7 @@
                 }
                 area.append(card);
             }
-            this.status.textContent='Đổi nhiệm vụ lúc 00:00 giờ Việt Nam · '+d.day+' · Tối đa 3 ghim';
+            this.status.textContent='Đổi nhiệm vụ lúc 00:00 giờ Việt Nam · '+d.day+' · Tối đa '+d.pinLimit+' ghim';
         }
     }
     window.QuestJournal=QuestJournal;

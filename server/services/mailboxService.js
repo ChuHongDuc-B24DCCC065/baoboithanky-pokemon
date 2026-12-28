@@ -35,13 +35,14 @@ async function list(uid,cursor) {
         query=query.startAfter(Number(time),valid(id));
     }
     // Đọc dư một thư để biết còn trang sau hay không. Đặt con trỏ tại thư thứ 20 để trang sau bắt đầu từ thư thứ 21.
-    const [page,unread,pending]=await Promise.all([query.limit(21).get(),
+    const pageSize=require('./settingsService').get('mailPage');
+    const [page,unread,pending]=await Promise.all([query.limit(pageSize+1).get(),
         box.where('read','==',false).count().get(),box.where('status','==','pending').count().get()]);
-    const last=page.docs[19];
-    const letters=page.docs.slice(0,20).map(d=>({id:d.id,...d.data()}))
+    const last=page.docs[pageSize-1];
+    const letters=page.docs.slice(0,pageSize).map(d=>({id:d.id,...d.data()}))
         .filter(m=>!m.claimedAt || m.claimedAt>Date.now()-retention);
     return {letters,unread:unread.data().count,pending:pending.data().count,
-        next:page.size>20?last.data().createdAt+'.'+last.id:null};
+        next:page.size>pageSize?last.data().createdAt+'.'+last.id:null};
 }
 async function change(uid,id,action,revision) {
     const db=getFirestore(), ref=inbox(uid).doc(valid(id));

@@ -1771,3 +1771,51 @@ body.admin-app { color: var(--text-primary); }
 }
 #panel-reward-codes .table-container { min-height: 0; margin-top: 8px; }
 #reward-code-list-status { margin-top: 8px; color: var(--text-secondary); }
+.admin-confirm { background:#102437; color:#effaff; border:1px solid #53dbb4; border-radius:14px; padding:24px; width:min(440px,92vw); }
+.admin-confirm p { white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:18px; }
+.admin-confirm::backdrop { background:#041020bd; }
+.admin-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:14px 0; }
+.admin-tools output { color:#f5ce77; }
+.admin-search,.admin-tools :is(select,input:not([type=checkbox])),#quest-list {
+    color:#e5f6ff; background:#0b1a2b; border:1px solid #34516b; padding:10px; border-radius:8px; max-width:100%;
+}
+.admin-search { width:100%; margin-bottom:8px; }
+.sidebar-nav [hidden] { display:none; }
+.sidebar-nav .nav-link.active { box-shadow:inset 3px 0 #4fe5b9; color:#87f3d7; background:#163848; }
+.sidebar-nav .nav-section-label { color:#9cb7d1; letter-spacing:1px; font-size:11px; }
+#quest-list { width:100%; margin-bottom:14px; }
+.map-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,26%);gap:16px;align-items:start}
+.map-scroll,.map-props{overflow:auto;max-height:66vh;border:1px solid #315269;background:#091725;border-radius:12px}
+.map-props{display:grid;gap:10px;padding:14px}
+.map-props label{display:grid;gap:5px;min-width:0;font-size:13px;color:#a6bfd4}
+.map-props :is(input,select,textarea),.map-props details{width:100%;min-width:0}
+#world-editor :is(button,textarea,.map-props input,.map-props select),.workspace-form :is(button,input,select,textarea){
+    background:#142c40;border:1px solid #365974;color:#e6f2ff;padding:9px;border-radius:7px;font:inherit;max-width:100%
+}
+#world-editor button,.workspace-form button{cursor:pointer}
+#world-editor button:hover,.workspace-form button:hover{border-color:#73dbbb}
+#world-editor [data-action=publish],.workspace-form button.primary{background:#76edc2;color:#102431;font-weight:700}
+.map-grid{--cell:20px;display:grid;width:max-content;background-size:100% 100%;image-rendering:pixelated;touch-action:none;user-select:none}
+.map-grid i{width:var(--cell);height:var(--cell);font:bold calc(var(--cell)*.7)/var(--cell) sans-serif;text-align:center;
+    color:#ffdb6e;text-shadow:0 1px 3px #000;box-shadow:inset 0 0 0 .5px #09223a66}
+.map-grid i.blocked{background:#d03e5a70}
+.map-grid i:hover{outline:2px solid white;z-index:1}
+.map-grid.preview i{box-shadow:none;background:none;color:transparent;text-shadow:none}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:14px;margin:18px 0}
+.settings-grid label:not([hidden]){display:grid;align-content:start;gap:9px;min-width:0;padding:16px;border:1px solid #30485e;border-radius:12px;background:#102337;color:#bcd0df;font-size:13px}
+.settings-grid strong{color:#7de5c1;font-size:16px}
+.settings-grid input{width:100%;min-width:0}
+.system-list{overflow-wrap:anywhere}
+.system-list details[open]{flex-basis:100%;max-height:45vh;overflow:auto}
+.system-list details label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0}
+.system-list summary{cursor:pointer;color:#76edc2}
+#species-reference{margin-bottom:14px}
+#species-reference .rule-editor{display:flex;flex-wrap:wrap;gap:10px;padding:12px;background:#17293d}
+#species-reference .rule-editor label{display:grid;gap:4px;min-width:0}
+#species-reference .rule-editor input{max-width:100%;width:145px}
+#species-reference button{border:1px solid #76edc2;border-radius:6px;background:#173b43;color:#afffe3;padding:6px 12px;cursor:pointer}
+#species-reference .system-list{max-height:40vh;overflow:auto}
+#species-reference p{padding:8px;border-bottom:1px solid #34516b}
+.system-list>div{border-bottom:1px solid #34475a;padding-bottom:10px}
+@media(max-width:900px){.map-workspace{grid-template-columns:minmax(0,1fr)}.map-scroll{max-height:48vh}}
+@media(max-width:900px){.admin-search{width:150px;flex:none;margin:0}.admin-tools>*{min-width:0;max-width:100%}}

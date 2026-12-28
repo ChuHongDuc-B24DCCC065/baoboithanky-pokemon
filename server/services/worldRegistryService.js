@@ -4,6 +4,15 @@ const path = require("path");
 const PUBLIC_ROOT = path.resolve(__dirname, "../../public");
 const REGISTRY_PATH = path.join(PUBLIC_ROOT, "res", "world.json");
 const WORLD_REGISTRY = JSON.parse(fs.readFileSync(REGISTRY_PATH, "utf8"));
+const published=new Map();
+function npcDataFor(id){
+    return published.get(id)?.actors||require('../../public'+getMap(id).npcs);
+}
+function install(id,snapshot){
+    WORLD_REGISTRY.maps[id]=snapshot.entry;
+    published.set(id,snapshot);
+    collisionCache.delete(id);
+}
 
 function getMap(mapId) {
     if (typeof mapId !== "string" || !WORLD_REGISTRY.maps ||
@@ -29,6 +38,7 @@ function resolvePublicResource(publicPath) {
 }
 
 function readMapData(mapId) {
+    if(published.has(mapId))return published.get(mapId).data;
     const map = getMap(mapId);
     if (!map) return null;
     return JSON.parse(fs.readFileSync(resolvePublicResource(map.data), "utf8"));
@@ -43,7 +53,7 @@ function getCollisionLayer(mapId) {
     const layer = data.layers.find(item => item && item.name === "collision");
     if (!layer || layer.width !== data.width || layer.height !== data.height ||
         !Array.isArray(layer.data) || layer.data.length !== data.width * data.height) return null;
-    const npcData = JSON.parse(fs.readFileSync(resolvePublicResource(getMap(mapId).npcs), "utf8"));
+    const npcData = npcDataFor(mapId);
     // Mảng ô xếp theo hàng. Với map rộng 20 ô, tọa độ (3, 2) có chỉ số 2 × 20 + 3 = 43. Set giúp tra nhanh ô có NPC chặn.
     const occupied = new Set(npcData.npcs.filter(npc => npc.collision !== false)
         .map(({ position }) => position.y * data.width + position.x));
@@ -126,6 +136,7 @@ function getTransition(mapId, transitionId) {
 }
 
 module.exports = {
+    install,readMapData,npcDataFor,
     WORLD_REGISTRY,
     getMap,
     getMapIds,
