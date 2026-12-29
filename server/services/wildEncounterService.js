@@ -3,7 +3,12 @@ const party=require('./pokemonPartyService');
 const directions={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 
 class Encounters {
-    constructor(sync,ready=async uid=>(await party.getPartySnapshot(uid)).starterChosen){
+    constructor(sync,ready=async uid=>{
+        const db=require("../config/firebase").getFirestore();
+        const sessions=require("./battleSessionService");
+        return !sessions.live((await sessions.refs(db,uid).active.get()).data()) &&
+            (await party.getPartySnapshot(uid)).starterChosen;
+    }){
         this.sync=sync;
         this.ready=ready;
         this.rooms=new Map();
@@ -85,6 +90,20 @@ class Encounters {
         });
     }
     connect(socket){
+        socket.on("wild:turn",async (input,ack)=>{
+            if(typeof ack!=="function")return;
+            const seat=this.users.get(socket.userId);
+            if(!seat||seat.socket!==socket||seat.key!==input?.key)return ack(null);
+            try{
+                ack(await this.serial(seat.id,async()=>{
+                    if(seat.done||seat.socket!==socket||this.users.get(socket.userId)!==seat)return null;
+                    const room=this.rooms.get(seat.id);
+                    if(!room)return null;
+                    const result=await require("./wildTurnService").play(this.store,room,seat,input);
+                    return result;
+                }));
+            }catch(error){ack({error:error.code||"INVALID_TURN"});}
+        });
         socket.on('wild:resume',async ack=>{
             if(typeof ack!=='function')return;
             try{ack(await this.store.resume(socket));}catch{ack({retry:true});}

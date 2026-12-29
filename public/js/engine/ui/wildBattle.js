@@ -20,6 +20,9 @@
         target.overworldSpawnMapId=spawn.mapId;
         target.shared={key:seat.key,throws:seat.throws,tier:spawn.tier,rates:spawn.rates};
         const state=seat.state;
+        target.shared.turn=state?.turn||0;
+        target.shared.clocks=state?.clocks||{};
+        target.shared.effects=state;
         if(state){
             restore(target,state);
             for(const member of ui.partyService.party)restore(member,state.party?.[member.instanceId]);
@@ -60,7 +63,7 @@
     }
     function checkpoint(ui){
         const target=ui.wildPokemon;
-        if(!target?.shared||target.shared.restoring||target.shared.tier<2||!target.currentHp||!ui.game.socket.connected)return;
+        if(!target?.shared||target.shared.turn||target.shared.restoring||target.shared.tier<2||!target.currentHp||!ui.game.socket.connected)return;
         const state={...stats(target),lead:ui._participantPokemon?.instanceId,
             party:Object.fromEntries(ui.partyService.party.map(p=>[p.instanceId,stats(p)])),
             stages:Object.fromEntries(ui._statStages)};
@@ -88,6 +91,8 @@
             }
             if(ui.wildPokemon!==target)return;
             shared.pending=null;
+            await ui.animateThrow(request.ballId,result,request.captureId);
+            if(ui.wildPokemon!==target || ui._battleResolved)return;
             if(result.exhausted){
                 notify(ui.game,'Đã hết 5 lượt ném.');
                 return ui.endBattle('RUN');
@@ -127,5 +132,50 @@
         const text=name+' · Lv.'+s.level+'\n'+labels[s.tier]+' · '+s.used+'/'+s.capacity+' suất · '+remaining;
         if(box.textContent!==text)box.textContent=text;
     }
-    window.WildBattle={join,resume,checkpoint,submit,labels,hint};
+    function turn(ui,kind,moveId,operationId){
+        const target=ui.wildPokemon,lead=ui._participantPokemon,s=target.shared;
+        const input={key:s.key,lead:lead.instanceId,turn:s.turn||0,kind,moveId,operationId};
+        ui.isProcessing=true;
+        ui.syncActionButtons();
+        let done=false;
+        const timeout=setTimeout(()=>{
+            if(done||ui.wildPokemon!==target)return;
+            done=true;
+            ui.isProcessing=false;
+            ui.syncActionButtons();
+            ui.logMessage("Chưa nhận được kết quả. Thử lại để đồng bộ lượt.");
+        },8000);
+        ui.game.socket.emit("wild:turn",input,state=>{
+            if(done||ui.wildPokemon!==target||ui._battleResolved)return;
+            clearTimeout(timeout);
+            done=true;
+            if(!state||state.error){
+                ui.isProcessing=false;
+                ui.syncActionButtons();
+                ui.logMessage("Chưa thể dùng chiêu này. Hãy chọn đánh thường.");
+                return;
+            }
+            s.turn=state.turn;
+            s.clocks=state.clocks;
+            s.effects=state;
+            for(const p of [...ui.partyService.party,target]){
+                const hp=p===target?state.hp:state.party[p.instanceId]?.hp;
+                if(Number.isInteger(hp)&&hp<p.currentHp)p.takeDamage(p.currentHp-hp);
+                else if(Number.isInteger(hp))p.currentHp=hp;
+            }
+            ui.render();
+            ui.logMessage(state.events.map(e=>(e.i?"Đối thủ":"Bạn")+(e.skipped?" mất lượt":e.missed?" đánh trượt":
+                e.damage!=null?" gây "+e.damage+" sát thương"+(e.critical?" chí mạng":""):" dùng "+(ui.getMoveData(e.id)?.name||e.id))).join(" · "));
+            const sprites=ui.containerEl?.querySelectorAll(".rpg-battle-sprite");
+            if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)state.events.forEach((e,i)=>{
+                if(e.skipped)return;
+                sprites?.[1-e.i]?.animate([{translate:"0"},{translate:(e.i?12:-12)+"px"},{translate:"0"}],{duration:140,delay:i*150});
+                if(e.damage)sprites?.[e.i]?.animate([{filter:"brightness(3)"},{opacity:0.6},{opacity:1}],{duration:140,delay:70+i*150});
+            });
+            if(!target.currentHp)return ui.finishWithResult("WIN",target.name+" đã bị hạ!");
+            if(!lead.currentHp)return ui.handlePlayerFaint(lead,lead.name+" đã hết HP.");
+            ui.scheduleTurnUnlock(ui._activeBattleId,350);
+        });
+    }
+    window.WildBattle={join,resume,checkpoint,submit,labels,hint,turn};
 })();

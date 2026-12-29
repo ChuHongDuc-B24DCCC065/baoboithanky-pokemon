@@ -59,6 +59,8 @@ module.exports=async function(browser,base,register){
         const gameCatalog=()=>a.page.evaluate(async()=> (await (await fetch('/api/economy/pokemon-catalog')).json()).data);
         const power=async()=> (await gameCatalog()).moves.moves.find(m=>m.id==='POUND').versionGroups['omega-ruby-alpha-sapphire'].power;
         await changeRule(/^POUND ·/,'power','47');
+        await changeRule(/^POUND ·/,'cooldown','4');
+        await panel.locator('p').filter({hasText:/^POUND ·.*Hồi 4 lượt/}).waitFor();
         assert.equal(await power(),47);
 
         await admin.selectOption('#species-reference select','evolution');
@@ -78,6 +80,7 @@ module.exports=async function(browser,base,register){
         assert.deepEqual((await gameCatalog()).evolution,{});
         await admin.selectOption('#species-reference select','moves');
         await changeRule(/^POUND ·/);
+        await panel.locator('p').filter({hasText:/^POUND ·.*Hồi 1 lượt/}).waitFor();
         assert.equal(await power(),40);
         await verifyClient(40,16);
         console.log('PASS edit and reset move and evolution, reject reversed levels');

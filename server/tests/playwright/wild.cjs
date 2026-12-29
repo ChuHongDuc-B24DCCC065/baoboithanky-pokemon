@@ -35,17 +35,28 @@ module.exports=async function(browser,base,register){
         }
         await p.keyboard.press('Space');
         await p.waitForSelector('#rpg-btn-throw-ball');
+        await p.click('[data-move-id="GROWL"]');
+        await p.waitForFunction(()=>window._pokeGameInstance.miniBattleUI.wildPokemon.shared.turn===1);
+        assert.match(await p.locator('[data-move-id="GROWL"]').innerText(),/Còn 2 lượt/);
+        assert.equal(await p.locator('[data-move-id="GROWL"]').isDisabled(),true);
+        await p.waitForSelector('[data-move-id="basic"]:enabled');
+        await p.screenshot({path:path.join(dir,'wild-cooldown.png')});
         assert.match(await p.locator('#rpg-btn-throw-ball').innerText(),/0,1%/);
         await p.click('#rpg-btn-throw-ball');
-        await p.waitForSelector('#rpg-btn-throw-ball:enabled');
-        await p.waitForFunction(()=>document.querySelector('.rpg-battle-name')?.textContent.includes('4/5') ||
+        await p.waitForSelector('.rpg-throw-fx');
+        await p.screenshot({path:path.join(dir,'wild-throw.png')});
+        await p.waitForSelector('.rpg-throw-fx',{state:'detached'});
+        await p.waitForSelector('#rpg-btn-throw-ball:enabled, #rpg-battle-actions [data-capture-recovery-action]:visible');
+        const won=await p.evaluate(()=>window._pokeGameInstance.miniBattleUI.wildPokemon.shared.caught);
+        if(won)await p.getByRole('button',{name:'Thu nhận & Tiếp tục hành trình'}).waitFor();
+        else await p.waitForFunction(()=>document.querySelector('.rpg-battle-name')?.textContent.includes('4/5') ||
             document.querySelector('#rpg-battle-container')?.textContent.includes('4/5'));
         assert.equal(await p.evaluate(()=>window._pokeGameInstance.miniBattleUI.wildPokemon.shared.throws),1);
         await p.screenshot({path:path.join(dir,'wild-battle.png')});
-        const won=await p.evaluate(()=>window._pokeGameInstance.miniBattleUI.wildPokemon.shared.caught);
         if(!won){
             await p.reload();
             await p.waitForSelector('#rpg-btn-run');
+            assert.match(await p.locator('[data-move-id="GROWL"]').innerText(),/Còn 2 lượt/);
             assert.equal(await p.evaluate(()=>window._pokeGameInstance.miniBattleUI.wildPokemon.shared.throws),1);
             await compete(browser,base,db,p,party,eco,mon);
             await p.waitForFunction(()=>window._pokeGameInstance.state==='NORMAL');

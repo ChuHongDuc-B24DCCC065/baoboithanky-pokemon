@@ -21,7 +21,12 @@ async function getPokemonCatalog(req, res) {
     try {
         const pokemon = await pokemonCatalogService.getEffectiveSpecies();
         const { moves, learnsets } = pokemonMoveCatalogService.getCatalogData(pokemon);
-        return res.status(200).json({ success: true, data: { pokemon, moves, learnsets, evolution: require("../services/battleCatalogService").current().evolution } });
+        const current=require("../services/battleCatalogService").current();
+        const rules=require("../../public/js/engine/pokemon/battleRules").snapshot(moves,current.moves);
+        const turn=require("../services/battleTurnService");
+        const battleSkills=Object.fromEntries(Object.entries(rules).map(([id,m])=>
+            [id,{turns:m.turns,reason:turn.unavailable(id,m)}]));
+        return res.status(200).json({ success: true, data: { pokemon, moves, learnsets, battleSkills, evolution: current.evolution } });
     } catch (error) {
         console.error("[Economy Pokémon Catalog Error]:", error.message);
         const isMoveCatalogError = error && typeof error.code === "string" && error.code.startsWith("POKEMON_MOVE_CATALOG_");

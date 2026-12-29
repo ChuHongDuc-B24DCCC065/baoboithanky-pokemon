@@ -274,6 +274,8 @@ body :is(button,summary,input,select):focus-visible {outline:2px solid var(--gol
 #rpg-battle-container .rpg-battle-btn {padding:9px 6px;font:600 13px/1.35 var(--type);min-height:42px;background:#25465c;color:var(--paper);border-color:var(--edge)}
 #rpg-battle-container .rpg-move-action {grid-column:span 2;text-align:left;padding:9px 12px;background:#205151;border-color:#55bda6}
 #rpg-battle-container .rpg-move-action small {display:block;font-size:12px;line-height:1.4;color:#ccede7}
+#rpg-battle-container .rpg-move-action[data-move-id="basic"] {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#rpg-battle-container .rpg-move-action[data-move-id="basic"] + .rpg-move-action:has(+ #rpg-btn-switch) {grid-column:1/-1}
 #rpg-battle-container .rpg-battle-btn:disabled {background:#1a3047;opacity:1;color:#a1b2c4;border-color:#354f68}
 #rpg-battle-container .rpg-battle-btn:disabled small {color:#a1b2c4}
 #rpg-battle-container .rpg-battle-btn:only-child {grid-column:1/-1}

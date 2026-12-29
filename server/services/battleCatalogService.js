@@ -58,7 +58,11 @@ async function edit(uid,{kind,id,value,revision}){
                     (original.power===null?power!==null:power<1))reject();
                 if(typeof name!=='string'||!name.trim()||name.length>60||/[<>&"'\x00-\x1f]/.test(name)||
                     (power!==null&&(!Number.isInteger(power)||power<0||power>250)))reject();
+                // Client cũ không gửi cooldown. Chỉ xóa tùy chỉnh khi nhận null.
+                const cooldown=value.cooldown===undefined ? data.moves[id]?.cooldown : value.cooldown;
+                if(cooldown!=null&&(!Number.isInteger(cooldown)||cooldown<1||cooldown>5))reject();
                 data.moves[id]={name:name.trim(),stats:{type,category,power,accuracy}};
+                if(cooldown!=null)data.moves[id].cooldown=cooldown;
                 try{moves.getCatalogData(species,data.moves)}catch{reject()}
             }
         }else reject();

@@ -1204,12 +1204,12 @@
                         if(choices)for(const v of choices)input.add(new Option(v,v));
                         else if(max){
                             input.type='number';
-                            input.min=key==='level'?2:key==='power'?1:0;
+                            input.min=key==='level'?2:['power','cooldown'].includes(key)?1:0;
                             input.max=max;
                         }else input.maxLength=60;
                         input.name=key;
                         input.value=row[key]??'';
-                        input.required=key!=='accuracy';
+                        input.required=!['accuracy','cooldown'].includes(key);
                         wrap.append(input);
                         box.append(wrap);
                     }
@@ -1219,6 +1219,7 @@
                         field('category','Loại',row.category==='status'?['status']:['physical','special']);
                         if(row.power!==null)field('power','Sức mạnh',null,250);
                         field('accuracy','Chính xác (%)',null,100);
+                        field('cooldown','Hồi chiêu (1–5 lượt, trống dùng mặc định)',null,5);
                     }else if(row.level)field('level','Cấp tiến hóa',null,100);
                     else field('stone','Đá tiến hóa',data.stones);
                     const message=document.createElement('span');
@@ -1243,7 +1244,7 @@
                         e.preventDefault();
                         const v=Object.fromEntries(new FormData(box));
                         if(kind==='moves'){
-                            for(const k of ['accuracy','power'])v[k]=v[k]?Number(v[k]):null;
+                            for(const k of ['accuracy','power','cooldown'])v[k]=v[k]?Number(v[k]):null;
                             save(v);
                         }else save(v.stone||Number(v.level));
                     };

@@ -34,8 +34,9 @@ class Recovery {
         if(room.spawn.tier<2)return;
         const {id,uid,key,deadline,throws}=s;
         await this.records.doc(id).collection('participants').doc(uid).set({
-            uid,id,key,deadline,throws,updated:Date.now(),state:s.state||null,done:false
-        },{merge:true});
+            uid,id,key,deadline,throws,updated:Date.now(),state:s.state||null,done:false,
+            ...(s.battle?{battle:s.battle}:{})
+        },{mergeFields:["uid","id","key","deadline","throws","updated","state","done",...(s.battle?["battle"]:[])]});
     }
     async finish(room,s,last){
         if(room.spawn.tier<2)return;
@@ -96,7 +97,7 @@ class Recovery {
         if(state.stages && Object.values(state.stages).some(stats=>!stats||typeof stats!=='object'||
             Object.values(stats).some(value=>!Number.isInteger(value)||Math.abs(value)>6)))return;
         await this.e.serial(s.id,async()=>{
-            if(s.done||s.socket!==socket||this.e.users.get(s.uid)!==s)return;
+            if(s.done||s.socket!==socket||this.e.users.get(s.uid)!==s||s.battle)return;
             const room=this.e.rooms.get(s.id);
             await this.save(room,{...s,state});
             s.state=state;

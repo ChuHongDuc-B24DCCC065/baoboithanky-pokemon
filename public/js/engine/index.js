@@ -442,6 +442,7 @@ Game.prototype.loadSpeciesCatalog = function () {
         .then(function (catalogData) {
             self.speciesCatalog = catalogData.pokemon;
             self.moveCatalog = catalogData.moves;
+            self.battleSkills = catalogData.battleSkills;
             self.pokemonLearnsets = catalogData.learnsets;
             window.PokeEvolutionRules?.applyOverrides(catalogData.evolution);
             if (typeof PokePokemonInstance !== "undefined" && typeof PokePokemonInstance.configureMoveCatalog === "function") {

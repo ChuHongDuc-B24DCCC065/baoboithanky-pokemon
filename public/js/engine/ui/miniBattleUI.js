@@ -224,7 +224,7 @@
         this.isProcessing = voluntary;
         this.render();
         this.logMessage(`${incoming.name} vào sân!`);
-        if (voluntary) this.scheduleWildResponse(battleId, incoming);
+        if (voluntary) this.scheduleWildResponse(battleId, incoming, "switch");
         return true;
     };
 
@@ -271,6 +271,11 @@
     };
 
     MiniBattleUI.prototype.isUsableBattleMove = function (moveEntry) {
+        if(this.wildPokemon?.shared && this.game.battleSkills){
+            const id=moveEntry?.moveId;
+            const skill=this.game.battleSkills[id];
+            return !!skill && !skill.reason && !this.wildPokemon.shared.clocks?.[this._participantPokemon.instanceId]?.[id];
+        }
         if (!moveEntry || typeof moveEntry.moveId !== "string" || !Number.isSafeInteger(moveEntry.currentPp) || moveEntry.currentPp <= 0) return false;
         const metadata = this.getOrasMoveMetadata(moveEntry.moveId);
         if (!metadata || !(metadata.accuracy === null ||
@@ -615,6 +620,10 @@
 
     MiniBattleUI.prototype.useMove = function (moveId) {
         if (!this.canTakeBattleTurn()) return;
+        if(this.wildPokemon?.shared && this.game.battleSkills){
+            if(moveId!=="basic" && !this.isUsableBattleMove(this._participantPokemon.moves.find(m=>m.moveId===moveId)))return;
+            return global.WildBattle.turn(this,moveId==="basic"?"basic":"skill",moveId);
+        }
 
         const playerPokemon = this._participantPokemon;
         if (!playerPokemon || typeof playerPokemon.takeDamage !== "function") {
@@ -762,7 +771,76 @@
         if(target.shared)return global.WildBattle.submit(this,ballId);
         const outcome = Math.random() < chance ? "hit" : "miss";
         const result = await this.captureRecovery.start({ captureId, battleToken, pokemon: target, outcome, ballId });
+        await this.animateThrow(ballId,result,captureId);
         this.showCaptureResult(result, battleId, battleToken, captureId);
+    };
+
+    // Hoạt cảnh chỉ đọc kết quả đã xác nhận, không dùng RNG bắt hoặc gửi lại giao dịch.
+    MiniBattleUI.prototype.animateThrow = async function (ballId,result,captureId) {
+        if (!["missed","acquired"].includes(result.status) || this._battleResolved ||
+            (result.captureId && result.captureId!==captureId) || this._animatedId===captureId ||
+            global.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+        const target = this.containerEl?.querySelector(".rpg-battle-sprite");
+        if (!target?.animate || !target.isConnected) return;
+        const area = target.getBoundingClientRect();
+        const origin = this.containerEl.querySelectorAll(".rpg-battle-sprite")[1]?.getBoundingClientRect();
+        if (!origin || !area.width) return;
+        this._animatedId=captureId;
+        const win=result.status==="acquired";
+        const ball=document.createElement("div");
+        const color=ballId==="ultra_ball"?"#252a38":ballId==="great_ball"?"#248bfa":"#fa4551";
+        const accent=ballId==="ultra_ball"?"#faca32":ballId==="great_ball"?"#fa4551":"#fff";
+        ball.className="rpg-throw-fx";
+        ball.setAttribute("aria-hidden","true");
+        ball.style.cssText=`position:fixed;pointer-events:none;z-index:2147483646;
+            left:${area.left+area.width/2-14}px;top:${area.top+area.height/2-14}px;
+            width:28px;height:28px;border-radius:50%;border:3px solid #121726;box-sizing:border-box;
+            background:radial-gradient(circle,#fff 0 14%,#161a26 15% 26%,transparent 28%),
+            linear-gradient(transparent 42%,#161a26 43% 57%,#fff 58%),
+            linear-gradient(70deg,${color} 34%,${accent} 35% 48%,${color} 49%);
+            box-shadow:0 0 10px ${accent};`;
+        const x=origin.left+origin.width/2-area.left-area.width/2;
+        const y=origin.top+origin.height/2-area.top-area.height/2;
+        const floor=Math.max(0,area.height/2-12);
+        const animations=[];
+        this._cancelThrow=()=>{for(const a of animations)a.cancel();ball.remove();};
+        const clean=this._cancelThrow;
+        const play=(node,frames,duration,iterations=1)=>{
+            const a=node.animate(frames,{duration,iterations,fill:"forwards"});
+            animations.push(a);
+            return a.finished;
+        };
+        try {
+            document.body.append(ball);
+            await play(ball,[
+                {transform:`translate(${x}px,${y}px) scale(.5)`},
+                {offset:0.375,transform:`translate(${x}px,${y-22}px)`},
+                {offset:0.69,transform:`translate(${x/2}px,${Math.max(18-area.top,-45)}px) rotate(360deg)`},
+                {transform:"translate(0,0) rotate(720deg)"}
+            ],800);
+            await Promise.all([
+                play(target,[{opacity:1},{filter:"brightness(4)"},{transform:"scale(.05)",opacity:0}],500),
+                play(ball,[{scale:1},{scale:1.6,filter:"brightness(2)"},{scale:1}],500)
+            ]);
+            await play(ball,[0,floor,floor*0.5,floor].map(n=>({transform:`translateY(${n}px)`})),400);
+            const shakes=win?3:Array.from(captureId).reduce((v,c)=>(v+c.charCodeAt(0))%4,0);
+            if(shakes)await play(ball,[0,-24,18,-8,0].map(n=>({rotate:n+"deg"})),600,shakes);
+            if(win){
+                const stars=document.createElement("span");
+                stars.style.cssText="position:absolute;left:-23px;top:-25px;width:68px;text-align:center;color:#ffdf56;font:bold 18px monospace;text-shadow:0 1px 2px #542f10";
+                stars.textContent="✦ ★ ✦";
+                ball.append(stars);
+                await play(stars,[{opacity:0},{opacity:1,transform:"translateY(-10px)"}],500);
+            }else{
+                await Promise.all([play(ball,[{opacity:1},{opacity:0,scale:2}],500),
+                    play(target,[{opacity:0,transform:"scale(.1)"},{opacity:1,transform:"scale(1)"}],500)]);
+            }
+        }catch(error){
+            if(error.name!=="AbortError")console.warn("Hoạt cảnh ném bóng bị gián đoạn",error);
+        }finally{
+            clean();
+            if(this._cancelThrow===clean)this._cancelThrow=null;
+        }
     };
 
     MiniBattleUI.prototype.showCaptureResult = function (result, battleId, battleToken, captureId) {
@@ -938,7 +1016,7 @@
             const moveEntry = Array.isArray(lead && lead.moves)
                 ? lead.moves.find((entry) => entry && entry.moveId === moveId)
                 : null;
-            button.disabled = disabled || !this.isUsableBattleMove(moveEntry);
+            button.disabled = disabled || (moveId!=="basic" && !this.isUsableBattleMove(moveEntry));
         });
 
         const bagBtn = rootEl.querySelector("#rpg-btn-toggle-bag");
@@ -1046,10 +1124,11 @@
         this.isBagOpen = false;
         this.render();
         this.logMessage(`✨ ${result.message || "Đã dùng vật phẩm thành công."}`);
-        this.scheduleWildResponse(battleId, playerPokemon);
+        this.scheduleWildResponse(battleId, playerPokemon,"item",result.operationId);
     };
 
-    MiniBattleUI.prototype.scheduleWildResponse = function (battleId, playerPokemon) {
+    MiniBattleUI.prototype.scheduleWildResponse = function (battleId, playerPokemon, kind="item",operationId) {
+        if(this.wildPokemon?.shared && this.game.battleSkills)return global.WildBattle.turn(this,kind,null,operationId);
         if (this._turnTimer) {
             clearTimeout(this._turnTimer);
             this._turnTimer = null;
@@ -1135,6 +1214,7 @@
             reason = "CANCELLED";
         }
         const concludedWildPokemon = this.wildPokemon;
+        this._cancelThrow?.();
         this._battleResolved = true;
         this._switchMode = null;
         this._battleParticipants?.clear();
@@ -1285,7 +1365,10 @@
                 const currentPp = moveEntry && Number.isSafeInteger(moveEntry.currentPp) ? moveEntry.currentPp : "?";
                 const maxPp = metadata && Number.isSafeInteger(metadata.pp) ? metadata.pp : "?";
                 let unavailableReason = "";
-                if (!move || !metadata) unavailableReason = "Chưa có dữ liệu chiêu";
+                const skill=wild.shared && this.game.battleSkills?.[moveEntry.moveId];
+                const left=wild.shared?.clocks?.[lead.instanceId]?.[moveEntry.moveId];
+                if(skill)unavailableReason=skill.reason || (left?"Còn "+left+" lượt":"");
+                else if (!move || !metadata) unavailableReason = "Chưa có dữ liệu chiêu";
                 else if (category === "status" && !STAT_LOWERING_MOVES.has(moveEntry.moveId)) unavailableReason = "Chiêu trạng thái chưa được hỗ trợ";
                 else if (category !== "status" && (!Number.isSafeInteger(metadata.power) || metadata.power <= 0)) unavailableReason = "Chưa hỗ trợ sức mạnh biến đổi";
                 else if (!Number.isSafeInteger(moveEntry.currentPp) || moveEntry.currentPp <= 0) unavailableReason = "Hết PP";
@@ -1293,7 +1376,7 @@
                 const categoryLabel = { physical: "Vật lý", special: "Đặc biệt", status: "Trạng thái" }[category] || "Chưa rõ";
                 return `<button type="button" class="rpg-battle-btn rpg-move-action" data-move-id="${escapeHtml(moveEntry && moveEntry.moveId || "")}" ${disabled ? "disabled" : ""}>
                     <span>${escapeHtml(move?.name || "Chiêu chưa xác định")}</span>
-                    <small>${categoryLabel} · PP ${currentPp}/${maxPp}${unavailableReason ? ` · ${escapeHtml(unavailableReason)}` : ""}</small>
+                    <small>${categoryLabel} · ${skill?"Hồi "+skill.turns+" lượt":"PP "+currentPp+"/"+maxPp}${unavailableReason ? ` · ${escapeHtml(unavailableReason)}` : ""}</small>
                 </button>`;
             }).join("")
             : "";
@@ -1632,6 +1715,7 @@
 
                 <div id="rpg-battle-actions" class="rpg-battle-actions">
                     ${this._switchMode ? switchPanelHtml : `
+                    ${wild.shared && this.game.battleSkills ? '<button type="button" class="rpg-battle-btn rpg-move-action" data-move-id="basic">Đánh thường <small>Không hồi chiêu</small></button>' : ""}
                     ${moveButtonsHtml}
                     <button type="button" id="rpg-btn-switch" class="rpg-battle-btn" ${!this.canTakeBattleTurn() || !reserves.length ? "disabled" : ""}>
                         Đổi Pokémon
@@ -1668,6 +1752,13 @@
             button.addEventListener("click", () => this.chooseBattlePokemon(button.getAttribute("data-battle-switch"), battleId));
         });
         const moveBtns = rootEl.querySelectorAll(".rpg-move-action");
+        if(wild.shared?.effects && global.BattleRules){
+            const names=rootEl.querySelectorAll(".rpg-battle-name");
+            [wild.shared.effects,wild.shared.effects.party?.[lead?.instanceId]].forEach((p,i)=>{
+                const label=global.BattleRules.statusLabel(p);
+                if(label && names[i])names[i].append(" · "+label);
+            });
+        }
         moveBtns.forEach((button) => {
             button.addEventListener("click", (e) => {
                 e.preventDefault();

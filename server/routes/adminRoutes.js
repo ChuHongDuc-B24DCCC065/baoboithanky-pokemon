@@ -112,9 +112,12 @@ router.get('/pokemon/reference',adminAction(async()=>{
     const rules=require('../../public/js/engine/pokemon/evolutionRules');
     const names=new Map(species.map(p=>[p.id,p.name]));
     const catalog=require('../services/pokemonMoveCatalogService').getCatalogData(species);
+    const {revision,moves:overrides}=require('../services/battleCatalogService').current();
+    const {classify}=require('../../public/js/engine/pokemon/battleRules');
     const moves=catalog.moves.moves.map(move=>{
         const group=move.versionGroups['omega-ruby-alpha-sapphire'];
-        return [move.id,move.name,group.type,group.category,'PP '+group.pp,'Sức mạnh '+(group.power??'—')].join(' · ');
+        const turns=overrides[move.id]?.cooldown??classify(move.id,group).turns;
+        return [move.id,move.name,group.type,group.category,'Hồi '+turns+' lượt','Sức mạnh '+(group.power??'—')].join(' · ');
     });
     const evolution=[];
     for(const p of species){
@@ -125,8 +128,7 @@ router.get('/pokemon/reference',adminAction(async()=>{
             .find(item=>rules.forStone(from,item)?.toSpeciesId===p.id);
         evolution.push(names.get(from)+' → '+p.name+' · '+(stone||'Cấp '+level?.minimumLevel));
     }
-    const {revision}=require('../services/battleCatalogService').current();
-    const records=catalog.moves.moves.map(m=>({id:m.id,name:m.name,...m.versionGroups['omega-ruby-alpha-sapphire']}));
+    const records=catalog.moves.moves.map(m=>({id:m.id,name:m.name,cooldown:overrides[m.id]?.cooldown??null,...m.versionGroups['omega-ruby-alpha-sapphire']}));
     const branches=species.filter(p=>rules.previousSpecies(p.id)).map(p=>{
         const from=rules.previousSpecies(p.id);
         return {id:p.id,level:rules.forSpecies(from)?.minimumLevel,

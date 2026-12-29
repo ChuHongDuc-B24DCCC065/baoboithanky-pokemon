@@ -156,6 +156,7 @@ async function edit(actorUid,{action,quest,revision,version}){
             }
             if(previous&&previous.kind!==next.kind)fail('KIND_CHANGED',400);
             if(JSON.stringify(next).length>2500)fail('QUEST_TOO_LARGE',400);
+            if(next.reward?.items?.ether || next.reward?.items?.elixir)fail("RESTRICTED_ITEM",400);
             const quests={...current.quests,[id]:next};
             validate(quests,current.schema===2);
             if(action==='draft')tx.set(draft,next);

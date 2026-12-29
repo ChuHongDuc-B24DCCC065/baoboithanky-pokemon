@@ -215,6 +215,7 @@ const startServer = async () => {
         app.use("/api/auth", authRoutes);
         app.use("/api/admin", adminRoutes);
         app.use("/api/economy", economyRoutes);
+        app.use("/api/battle", require("./server/routes/battleRoutes"));
         app.use("/api/mailbox", require("./server/routes/mailboxRoutes"));
         app.use("/api/quests", require("./server/routes/questRoutes"));
         app.use("/api/party", pokemonPartyRoutes);

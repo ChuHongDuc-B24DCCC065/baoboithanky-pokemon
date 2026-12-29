@@ -378,7 +378,7 @@
             if (!this.loadFromSnapshot(result)) throw new Error("Dữ liệu túi đồ trả về không hợp lệ.");
             if (operationId !== null) this._clearPendingOperationId(key);
             this.notifyChange();
-            return { success: true, snapshot: result, battleReward: result.battleReward || null, alreadyProcessed: result.alreadyProcessed === true };
+            return { success: true, operationId, snapshot: result, battleReward: result.battleReward || null, alreadyProcessed: result.alreadyProcessed === true };
         } catch (error) {
             if (expectedUid && expectedUid !== this.userId) return captureUidMismatch();
             // Keep the same operation ID so a user retry after a lost response is idempotent.
@@ -471,6 +471,7 @@
                 success: true,
                 message: effectResult.message || `Đã sử dụng ${item.name}.`,
                 remainingQuantity: this.getItemQuantity(itemId),
+                operationId: mutation.operationId,
                 alreadyProcessed: mutation.alreadyProcessed
             };
         } catch (error) {

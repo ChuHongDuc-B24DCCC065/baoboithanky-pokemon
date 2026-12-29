@@ -149,7 +149,19 @@ Core.prototype.conn = function (socket) {
     });
 
     // 3. Đăng ký dọn dẹp khi socket ngắt kết nối (PLAYER_LEAVE)
+    socket.on("dungeon:attach",async runId=>{
+        if(typeof runId!=="string"||!socket.userId)return;
+        const service=require("../services/battleSessionService");
+        try {
+            if(await service.attach(socket.userId,runId,socket.id)){
+                socket.dungeonRun=runId;
+                if(socket.disconnected)await service.disconnected(socket.userId,runId,socket.id);
+            }
+        } catch {console.warn("Không thể đồng bộ kết nối bí cảnh");}
+    });
     socket.once("disconnect", () => {
+        if(socket.dungeonRun)require("../services/battleSessionService").disconnected(socket.userId,
+            socket.dungeonRun,socket.id).catch(()=>console.warn("Không thể lưu hạn bí cảnh"));
         if (socket.playerUid) {
             socket.broadcast.to(roomName(socket.mapId)).emit(EVENTS.PLAYER_LEAVE, {
                 uid: socket.playerUid,

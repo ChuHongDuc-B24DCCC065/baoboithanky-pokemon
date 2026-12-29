@@ -54,6 +54,97 @@ async function register(browser, base) {
 }
 
 module.exports = async function run(browser, base) {
+  if(process.argv.includes('--training')){
+    const {page}=await register(browser,base);
+    const uid=await page.evaluate(()=>window._pokeGameInstance.savedData.userId);
+    const db=getFirestore(),species=await getEffectiveSpecies();
+    const catalog=getCatalogData(species);
+    PI.configureMoveCatalog(catalog.moves,catalog.learnsets,PI.MOVE_VERSION_GROUP);
+    const mon=new PI(species[6],90).toJSON();
+    await service.getPartyDocumentRef(db,uid).set({...service.createInitialPartyData(),revision:1,starterChosen:true,
+      activePokemonId:mon.instanceId,pokemon:[mon],migration:{status:'completed',result:'imported'}});
+    await page.reload();
+    const open=async()=>{
+      await page.waitForFunction(()=>window._pokeGameInstance?.pokemonPartyService?.isReady);
+      await page.locator('#load_layer').waitFor({state:'hidden'});
+      await page.click('[data-modal-target=training]');
+    };
+    try{
+      await open();
+      const click=name=>page.getByRole('button',{name,exact:true}).click();
+      await click('Bắt đầu luyện tập');
+      await click('Đánh thường');
+      await page.locator('#training .rpg-modal-body:not([inert])').waitFor();
+      await page.reload();
+      await open();
+      await page.getByText(/Đối thủ [12]\/5/).waitFor();
+      for(let n=0;n<35;n++){
+        await page.locator('#training .rpg-modal-body:not([inert])').waitFor();
+        if(await page.getByText('Hoàn thành đợt',{exact:true}).count())break;
+        await click('Đánh thường');
+      }
+      await page.getByText('Hoàn thành đợt',{exact:true}).waitFor();
+      await page.screenshot({path:join(tmpdir(),'poke-training.png')});
+      await click('Rời sân');
+      await page.getByText(/Đợt 2 ·/).waitFor();
+      console.log('PASS training UI random opponents, F5, wave, exit');
+      const state=db.collection('users').doc(uid).collection('gameState');
+      await state.doc('character').update({level:60,exp:0});
+      await state.doc('quests').set({done:{story05:1,story15:1,story25:1,story40:1,story60:1}},{merge:true});
+      const clears={};
+      for(let i=0;i<5;i++)for(let j=0;j<4;j++)clears[i+'_'+j]=true;
+      await state.doc('farmProgress').set({clears},{merge:true});
+      await page.reload();
+      await open();
+      await page.locator('#training summary').click();
+      for(let i=0;i<5;i++){
+        await page.selectOption('#training select',String(i));
+        assert.equal(await page.locator('#training details button:enabled').count(),5);
+      }
+      await page.selectOption('#training select','0');
+      await page.locator('#training details button').first().click();
+      await click('Xác nhận vào');
+      await click('↑');
+      await page.locator('#training .rpg-modal-body:not([inert])').waitFor();
+      await page.reload();
+      await open();
+      await click('↑');
+      await page.getByRole('button',{name:/Giao chiến ·/}).click();
+      await click('Đánh thường');
+      await page.getByText(/1\/5 thường/).waitFor();
+      await page.screenshot({path:join(tmpdir(),'poke-dungeon.png')});
+      await click('Rời bí cảnh');
+      await page.locator('#training summary').filter({hasText:'Bí cảnh cá nhân'}).waitFor();
+      assert.equal((await state.doc('farmProgress').get()).get('freeUsed'),1);
+      console.log('PASS 25 unlocks, solo movement, F5, kill, reward and exit');
+      // Tách kiểm thử hiển thị khỏi giới hạn vé. Chỉ đặt lại bộ đếm trong tài khoản QA.
+      for(let map=0;map<5;map++){
+        await state.doc('farmProgress').update({freeUsed:0});
+        await page.reload();
+        await open();
+        for(let difficulty=0;difficulty<5;difficulty++){
+          await page.locator('#training summary').click();
+          await page.selectOption('#training select',String(map));
+          await page.locator('#training details button').nth(difficulty).click();
+          await click('Xác nhận vào');
+          await page.getByText(/◆ Bạn/).waitFor();
+          const current=(await state.doc('activeBattle').get()).data();
+          assert.deepEqual([current.id,current.difficulty],[map,difficulty]);
+          assert.equal(current.expiresAt-current.startedAt,(10+5*difficulty)*60000);
+          assert.equal(await page.locator('#training #rpg-btn-throw-ball').count(),0);
+          await click('Rời bí cảnh');
+          await page.locator('#training summary').filter({hasText:'Bí cảnh cá nhân'}).waitFor();
+        }
+        assert.equal((await state.doc('farmProgress').get()).get('freeUsed'),5);
+      }
+      console.log('PASS 25 UI entries, data and duration');
+    }catch(e){
+      console.error(await page.locator('#training').allTextContents().then(a=>a.join('').slice(-280)));
+      await page.screenshot({path:join(tmpdir(),'poke-training-error.png')});
+      throw e;
+    }
+    return;
+  }
   if(process.argv.includes('--journey'))return require('./journey.cjs')(browser,base,register);
   if(process.argv.includes('--admin'))return require('./admin.cjs')(browser,base,register);
   if(process.argv.includes('--wild')) return require('./wild.cjs')(browser,base,register);
@@ -350,7 +441,21 @@ module.exports = async function run(browser, base) {
       console.log('PASS map editor paint, undo, validate, draft');
       await page.click('[data-tab="settings"]');
       await page.waitForSelector('.settings-grid input');
-      assert.equal(await page.locator('.settings-grid input').count(),14);
+      // 14 nhóm gốc vẫn còn đủ, mỗi nhóm nay có thể chứa nhiều thông số.
+      const fields=await page.locator('.settings-grid input').evaluateAll(nodes=>nodes.map(n=>n.name));
+      const groups=await page.locator('.settings-grid strong').allTextContents();
+      assert.equal(new Set(groups).size,14);
+      const expected=['title','roster','rare','spawnSeconds','commonLifetime','catchPercent','grace',
+        'purchaseStack','purchaseLimit','pins','mailPage','campaignBatch','rolePage','auditPage',
+        'ticketBuy','ticketUse'];
+      for(const prefix of ['boss','elite'])for(const suffix of ['sleep','confusion','residual','debuff','grace'])
+        expected.push(prefix+suffix);
+      for(let i=0;i<4;i++)expected.push('trainingXp'+i,'trainingGold'+i);
+      for(let i=0;i<5;i++){
+        expected.push('ether'+i,'elixir'+i);
+        for(const stat of ['Level','Story','Xp','Char','Gold','Loot'])expected.push('dungeon'+stat+i);
+      }
+      assert.deepEqual(fields.sort(),expected.sort());
       await page.fill('.settings-grid [name="pins"]','4');
       await page.click('#settings-workspace [data-act="publish"]');
       await page.click('.admin-confirm [value="yes"]');
@@ -553,7 +658,16 @@ module.exports = async function run(browser, base) {
     for (let turn = 0; turn < 25; turn++) {
       await p.waitForSelector('.btn-finish, .rpg-move-action:enabled');
       if (await p.locator('.btn-finish').count()) break;
+      const previous = await p.evaluate(() => window._pokeGameInstance.miniBattleUI.wildPokemon?.shared?.turn ?? null);
       await move.click();
+      // Nút có thể vẫn hiện trong lúc chờ Socket.IO. Chỉ đếm lượt đã được máy chủ xử lý.
+      const finished = await p.waitForFunction(last => {
+        const ui = window._pokeGameInstance.miniBattleUI;
+        if (ui.pendingResult) return 'finished';
+        return !ui.isProcessing && (last === null || ui.wildPokemon?.shared?.turn > last) && 'ready';
+      }, previous);
+      // Kết quả đã có trước khi giao dịch thưởng thay các nút chiêu bằng nút Tiếp tục.
+      if (await finished.jsonValue() === 'finished') break;
     }
     await p.waitForSelector('.btn-finish');
     assert.equal(await p.evaluate(() => window._pokeGameInstance.miniBattleUI.pendingResult), result);
@@ -589,6 +703,9 @@ module.exports = async function run(browser, base) {
     await p.waitForFunction(() => window._pokeGameInstance.state === 'NORMAL');
   });
   await test('win', async () => {
+    // Tách khỏi HP và Pokémon dự bị của ca đổi đội, kể cả khi gặp đối thủ kháng hệ.
+    await seedTeam([pokemon('005', 25, 'win')]);
+    await reload();
     const beforeFight = (await read(eco)).balance;
     await encounter('010', 1);
     await fight('WIN', p.locator('.rpg-move-action:enabled').first());

@@ -87,6 +87,7 @@ function readOverrides(data) {
 }
 
 function mergeItem(baseItem, override) {
+    if (baseItem.effect?.type==="RESET_COOLDOWN") return {...baseItem,shop:{...baseItem.shop}};
     if (!override) return { ...baseItem, shop: { ...baseItem.shop } };
     return {
         ...baseItem,
@@ -120,6 +121,8 @@ function getEffectiveItemFromDocument(itemId, snapshot) {
 }
 
 async function updateItemMetadata(itemId, metadata, db = firebaseConfig.getFirestore()) {
+    if (ItemCatalog.getItem(itemId)?.effect?.type==="RESET_COOLDOWN")
+        throw Object.assign(Error("Vật phẩm chỉ phát từ Boss, sự kiện và mã thưởng."),{code:"RESTRICTED_ITEM",statusCode:400});
     const normalized = validateEditableMetadata(itemId, metadata);
     const catalogRef = getCatalogDocumentRef(db);
     return db.runTransaction(async (transaction) => {

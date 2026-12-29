@@ -488,6 +488,15 @@ async function buyShopItem(uid, payload, db = getFirestore()) {
         }
         const balance = currentSnapshot.balance - totalPrice;
         const normalized = toPublicSnapshot({ ...current, balance, items, updatedAt: null });
+        if (item.id==="dungeon_ticket") {
+            const sessions=require("./battleSessionService");
+            const progress=sessions.refs(db,uid).progress;
+            const daily=sessions.today((await transaction.get(progress)).data(),Date.now());
+            daily.ticketsBought+=payload.quantity;
+            if(daily.ticketsBought>limits.get("ticketBuy"))
+                throw createEconomyError("Đã đạt giới hạn mua vé hôm nay.","TICKET_LIMIT",409);
+            transaction.set(progress,daily);
+        }
 
         transaction.update(economyRef, {
             balance: normalized.balance,
@@ -635,6 +644,7 @@ async function awardBattleReward(uid, payload, db = getFirestore()) {
             return { ...currentSnapshot, battleReward: prior.battleReward, alreadyProcessed: true };
         }
 
+        await require("./battleSessionService").guardWorld(transaction,db,uid);
         const battleReward = calculateBattleReward(payload.wildLevel);
         // Đã kiểm tra biên nhận battleToken phía trên, mọi thay đổi sẽ cùng rollback nếu túi đầy.
         battleReward.character = await require('./characterProgressService').award(transaction,db,uid,payload.wildLevel);
@@ -719,6 +729,7 @@ async function resolveCaptureBall(uid, payload, db = getFirestore()) {
                 if (attempt.status === "consumed") return { ...current, alreadyProcessed: true };
                 throw createEconomyError("This capture attempt was already refunded.", "CAPTURE_ALREADY_REFUNDED", 409);
             }
+            await require("./battleSessionService").guardWorld(transaction,db,uid);
             const quantity = current.items[requestedBallId] || 0;
             if (quantity < 1) throw createEconomyError("Túi đồ không còn loại bóng đã chọn.", "ITEM_NOT_OWNED", 409);
             const items = { ...current.items };

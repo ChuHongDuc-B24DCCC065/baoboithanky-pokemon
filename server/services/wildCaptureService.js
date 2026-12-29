@@ -47,6 +47,7 @@ class Capture {
                 }
                 if(!spawn||!seat||seat.id!==id||seat.key!==key||seat.deadline||seat.throws!==turn||
                    (spawn.tier>=2&&turn>=5))throw Error('CLOSED');
+                await require("./battleSessionService").guardWorld(tx,db,uid);
                 const [shared,roster,inventory]=await tx.getAll(record,team,wallet);
                 const state=shared.data();
                 if(state?.closed||state?.winner)throw Error('CLOSED');
@@ -54,7 +55,7 @@ class Capture {
                 if(!data?.starterChosen||data.pokemon.length>=6||data.revision!==revision)throw Error('PARTY');
                 if(!(items?.[ballId]>0))throw Error('BALL');
                 const target=new Pokemon(this.species.get(spawn.speciesId),spawn.level);
-                if(hp>target.maxHp)throw Error('HP');
+                if(hp>target.maxHp || (seat.battle && hp!==seat.battle.enemy.currentHp))throw Error('HP');
                 target.currentHp=hp;
                 target.instanceId='wild_'+id;
                 const hit=roll<threshold(spawn,ballId,target);

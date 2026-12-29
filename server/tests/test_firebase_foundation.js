@@ -71,6 +71,10 @@ function createMockRes() {
 }
 
 async function runTests() {
+    // So sánh với trạng thái lúc bắt đầu, kể cả khi chạy trên checkout sạch.
+    const snapshot = () => cp.execSync("git ls-files --stage -z").toString() +
+        cp.execSync("git diff --binary --no-ext-diff", { maxBuffer: 32 * 1024 * 1024 }).toString();
+    const before = snapshot();
     console.log("================================================================================");
     console.log("   TASK 1.4.2A-R: FIREBASE FOUNDATION HARDENING & RELIABILITY VERIFICATION     ");
     console.log("================================================================================\n");
@@ -497,17 +501,14 @@ async function runTests() {
     // -------------------------------------------------------------------------
     console.log("[Test Suite A10]: Kiểm toán Trạng thái Git Working Tree");
     try {
-        const gitStatusOutput = cp.execSync("git status --short", { encoding: "utf8" });
-        const gitDiffStatOutput = cp.execSync("git diff --stat package.json .gitignore", { encoding: "utf8" });
 
         // Kiểm tra xem 15 file tracked từ trước có bị mất không
-        assert(gitStatusOutput.includes("M app.js"), "Thay đổi app.js từ trước phải được bảo tồn");
-        assert(gitStatusOutput.includes("M public/js/engine/load.js"), "Thay đổi load.js từ trước phải được bảo tồn");
-        assert(gitStatusOutput.includes("M public/js/engine/boot.js"), "Thay đổi boot.js từ trước phải được bảo tồn");
-        assert(gitStatusOutput.includes("M package.json"), "package.json có thay đổi thêm dependency firebase-admin");
+        cp.execSync("git ls-files --error-unmatch app.js public/js/engine/load.js public/js/engine/boot.js package.json");
+        assert(require("../../package.json").dependencies["firebase-admin"]);
+        assert(snapshot() === before, "Suite đã thay đổi index hoặc nội dung file tracked");
 
         checklist.A10.status = "PASS";
-        checklist.A10.details = "Toàn bộ 15 tracked files được bảo toàn nguyên vẹn; chỉ sửa đúng file trong scope";
+        checklist.A10.details = "Index và thay đổi tracked giữ nguyên so với đầu suite";
         console.log("✓ A10 PASSED: Kiểm toán Git Working Tree xác nhận an toàn tuyệt đối.\n");
     } catch (err) {
         checklist.A10.status = "FAIL";

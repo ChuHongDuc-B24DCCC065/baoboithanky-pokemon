@@ -10,6 +10,8 @@ async function send(actor,payload){
         typeof title!=='string'||!title.trim()||title.length>100||typeof body!=='string'||body.length>1500||
         !reward||!(targets==='all'||(Array.isArray(targets)&&targets.length&&targets.length<=250)))mail.fail('INVALID_CAMPAIGN',400);
     validateCodeReward(reward.gold,reward.items);
+    if(source!=="event" && (reward.items.ether || reward.items.elixir || reward.items.dungeon_ticket))
+        mail.fail("RESTRICTED_ITEM",400);
     const db=getFirestore(),ref=campaigns().doc(id);
     const selected=targets==='all'?'all':[...new Set(targets.map(mail.valid))];
     const spec={actor,source,title,body,reward:{gold:reward.gold,items:reward.items},targets:selected};

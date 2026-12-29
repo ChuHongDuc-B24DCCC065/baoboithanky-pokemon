@@ -237,7 +237,9 @@ console.log("\n=== SUITE 1: Item Catalog & Metadata Dictionary ===");
         })
     );
     assert("1.10: Item giao dịch được có giá nguyên dương và giá bán bằng nửa giá mua làm tròn xuống",
-        shopItems.every(([id, item]) => expectedTradeableItems.has(id)
+        ItemCatalog.getItem("dungeon_ticket") && shopItems.every(([id, item]) => id === "dungeon_ticket"
+            ? item.shop.buyable && item.shop.buyPrice === 3000 && !item.shop.sellable && item.shop.sellPrice === null
+            : expectedTradeableItems.has(id)
             ? item.shop.buyable && item.shop.sellable && Number.isInteger(item.shop.buyPrice) && item.shop.buyPrice > 0 &&
                 Number.isInteger(item.shop.sellPrice) && item.shop.sellPrice > 0 &&
                 item.shop.sellPrice === Math.floor(item.shop.buyPrice * 0.5)
@@ -576,7 +578,7 @@ console.log("\n=== SUITE 2: Inventory Service & Anti-Spam Safeguards ===");
     assert("2.18: Retry mua sau response lỗi dùng lại operation ID, không trừ vàng/cộng item lần hai",
         !ambiguousPurchase.success && retriedPurchase.success && retriedPurchase.alreadyProcessed &&
         pokeBallOperationIds.every((operationId) => operationId === pokeBallOperationIds[0]) &&
-        shopService.balance === 400 && shopService.getItemQuantity("poke_ball") === 1);
+        pokeBallPurchases.length >= 2 && shopService.balance === 700 - 150 && shopService.getItemQuantity("poke_ball") === 1);
     const callsBeforeInvalidBuy = shopApi.calls.length;
     const invalidBuy = await shopService.buyItem("town_map");
     assert("2.19: Vật phẩm không thể giao dịch bị từ chối ở client",

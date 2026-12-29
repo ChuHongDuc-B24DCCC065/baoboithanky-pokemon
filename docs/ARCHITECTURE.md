@@ -1,5 +1,16 @@
 # Kiến trúc kỹ thuật Poké-Engine
 
+### Chiến đấu theo lượt và các chế độ luyện tập
+
+Vàng bí cảnh được tính theo từng runId. `dungeonService.goldForKill` lấy chênh lệch giữa tổng được nhận và tổng đã trả để không làm tròn hụt từng trận. Các đoạn vàng gốc đến 1.500, 3.000, 4.800 và 7.800 tương ứng tỷ lệ 100%, 50%, 25% và 10%. Các mốc vàng đã nhận tương ứng là 1.500, 2.250, 2.700 và 3.000. Hết trần vẫn tích EXP và quay vật phẩm. Mở lại cùng phiên không đặt lại trần. Lượt mới bắt đầu từ 0.
+
+- `public/js/engine/pokemon/battleRules.js` phân nhóm chiêu, chọn đòn thường và giảm hồi chiêu theo cá thể. PP trong bản lưu đội, Box và catalog cũ vẫn đọc được. Trận chung dùng `wild:turn` qua `wildTurnService.js`, kiểm tra chỗ, socket, khóa phiên và số lượt. Trạng thái trận đặc biệt lưu cùng người tham gia. Cấu hình tắt thế giới chung vẫn dùng luồng chiến đấu cũ. Ném bóng chỉ chạy hoạt cảnh sau khi có kết quả. Không tính lại xác suất trong hoạt cảnh.
+- `server/services/battleTurnService.js` xử lý ưu tiên, Speed, hệ, hiệu ứng, AI và kết quả theo lượt. `battleCatalogService.js` giữ tùy chỉnh hồi chiêu tách khỏi chỉ số ORAS để giữ tương thích. `settingsService.js` bổ sung mặc định cho bản cài đặt cũ khi đọc và khôi phục. Dùng quyền và lịch sử phát hành Admin hiện có.
+- Menu Luyện tập dùng `trainingUI.js`. GET `/api/battle/state` trả cả lựa chọn và phiên của tài khoản. POST `/api/battle/start`, `/action`, `/resume` và `/leave` yêu cầu xác thực và CSRF. Mỗi thao tác có actionId. Sau khi bắt đầu, client gửi thêm runId và expectedRevision. Tải lại trang rồi mở Luyện tập để tiếp tục. Đóng cửa sổ không hủy phiên. Dùng Rời sân hoặc Rời bí cảnh để kết thúc.
+- `battleSessionService.js` ghi phiên tại `users/{uid}/gameState/activeBattle`, mốc ngày Việt Nam và thành tích tại `gameState/farmProgress`. Bộ đếm và chứng từ `battleRuns/{runId}/receipts/{actionId}` cập nhật cùng giao dịch đội, số dư, EXP và thư khi cần. Tiến độ luyện tập không đi qua thưởng thắng trận hoang dã. Không mở quyền ghi Firestore trực tiếp. Cần theo dõi dung lượng chứng từ nếu vận hành lâu dài.
+- `trainingService.js` duy trì đội bản sao, chia EXP và trả vàng một lần khi hoàn tất đợt. `dungeonService.js` sử dụng lưới riêng trong phiên, không ghi vị trí hoặc phát tọa độ bí cảnh vào phòng bản đồ thế giới. Thời gian hồi quái, thời hạn vào lại và hết lượt dựa trên mốc server. Hết hạn được kiểm tra khi đọc hoặc thực hiện thao tác, không cần tác vụ ghi theo từng giây. Socket ghi nhận mất kết nối theo ID để socket cũ không kết thúc nhầm kết nối mới.
+- `dungeonItems.js` xử lý thuốc và hồi chiêu. Max Ether và Max Elixir dùng lại khóa `ether` và `elixir`, áp dụng cả cho thư cũ. Việc đổi tên không tạo thêm bản sao hoặc làm tràn túi. Vé dùng `dungeon_ticket`, giá theo danh mục cửa hàng. Lượt mua và lượt dùng được tính riêng.
+
 ### Chiêu thức và điều kiện tiến hóa
 
 Trong Admin → Pokémon, `GET /api/admin/pokemon/reference` trả dữ liệu ORAS và phiên bản chung. `PATCH` cùng đường dẫn nhận `kind, id, value, revision`. Dùng cùng API trên Firebase chính và Emulator. Middleware kiểm tra phiên Admin, nguồn và CSRF. `battleCatalogService` kiểm tra lại quyền `pokemon.edit` trong giao dịch ghi `settingsSystem/battleCatalog` và `adminAudit`. Khi hai người cùng sửa một phiên bản, yêu cầu đến sau nhận 409. Đóng rồi mở lại danh mục trước khi thử lại. Giá trị null khôi phục một mục về tệp gốc.

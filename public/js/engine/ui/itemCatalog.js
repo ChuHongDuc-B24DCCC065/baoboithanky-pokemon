@@ -358,28 +358,37 @@
             unusableReason: "Chức năng hồi sinh Pokémon ngất đang được phát triển.",
             isEquipment: false
         },
+        "dungeon_ticket": {
+            id:"dungeon_ticket", name:"Vé Bí Cảnh", category:CATEGORIES.OTHER, icon:"🎟",
+            description:"Dùng khi đã hết lượt bí cảnh miễn phí trong ngày. Vé không hết hạn.",
+            shop:{buyable:true,buyPrice:3000,sellable:false,sellPrice:null},
+            isUsable:false, isEquipment:false, unusableReason:"Vé được dùng khi xác nhận vào bí cảnh."
+        },
+        // Nâng cấp ngay tại mã cũ để kho, thư và mã quà giữ nguyên số lượng 1:1.
         "ether": {
             id: "ether",
-            name: "Thuốc hồi PP một chiêu",
+            name: "Max Ether",
             category: CATEGORIES.RECOVERY,
             icon: "🧪",
             sprite: "/res/items/medicine/ether.png",
-            description: "Thuốc hồi phục 10 PP cho một kỹ năng của Pokémon.",
+            description: "Làm mới một chiêu đang hồi trong bí cảnh.",
             shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
-            isUsable: true,
-            effect: { type: "RESTORE_PP", amount: 10, target: "move" },
+            isUsable: false,
+            unusableReason:"Chỉ dùng trong bí cảnh.",
+            effect: { type: "RESET_COOLDOWN", target: "move" },
             isEquipment: false
         },
         "elixir": {
             id: "elixir",
-            name: "Thuốc hồi PP mọi chiêu",
+            name: "Max Elixir",
             category: CATEGORIES.RECOVERY,
             icon: "⚗️",
             sprite: "/res/items/medicine/elixir.png",
-            description: "Thuốc hồi phục 10 PP cho toàn bộ kỹ năng của Pokémon.",
+            description: "Làm mới toàn bộ chiêu của một Pokémon trong bí cảnh.",
             shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
-            isUsable: true,
-            effect: { type: "RESTORE_PP", amount: 10, target: "pokemon" },
+            isUsable: false,
+            unusableReason:"Chỉ dùng trong bí cảnh.",
+            effect: { type: "RESET_COOLDOWN", target: "pokemon" },
             isEquipment: false
         },
 
