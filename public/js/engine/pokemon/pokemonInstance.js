@@ -7,6 +7,10 @@
     "use strict";
 
     const MAX_LEVEL = 100;
+    const localRules=typeof module!=="undefined" && module.exports?require("./evolutionRules"):null;
+    const rules=()=>localRules||global.PokeEvolutionRules;
+    const threshold=level=>rules().threshold(level);
+
     const MAX_MOVES = 4;
     const MOVE_VERSION_GROUP = "omega-ruby-alpha-sapphire";
     let moveCatalog = null;
@@ -203,10 +207,14 @@
         this.currentHp = Math.max(0, Math.min(this.currentHp, this.maxHp));
     };
 
+    PokemonInstance.threshold=threshold;
+    PokemonInstance.prototype.levelCap=function(){return rules().cap(this.speciesId);};
+    // Chỉ cộng phần HP tối đa tăng thêm, không hồi sinh Pokémon đã gục.
     PokemonInstance.prototype.gainExp = function (amount) {
         const gained = Number.isFinite(amount) && amount > 0 ? Math.floor(amount) : 0;
         const previousLevel = this.level;
-        if (gained <= 0 || this.level >= MAX_LEVEL) {
+        const cap=this.levelCap();
+        if (gained <= 0 || this.level >= cap) {
             return {
                 expGained: 0,
                 previousLevel: previousLevel,
@@ -219,17 +227,21 @@
 
         this.exp += gained;
         const movesToLearn = [];
-        while (this.level < MAX_LEVEL && this.exp >= this.level * 50) {
+        while (this.level < cap && this.exp >= threshold(this.level)) {
             const previousLevel = this.level;
-            this.exp -= this.level * 50;
+            this.exp -= threshold(this.level);
+            const hp=this.maxHp;
             this.level++;
             this.recalculateStats();
+            if(this.currentHp>0)this.currentHp+=this.maxHp-hp;
             movesToLearn.push(...getMovesUnlockedBetween(this.speciesId, previousLevel, this.level, this.moves, movesToLearn));
         }
 
-        if (this.level >= MAX_LEVEL) this.exp = 0;
+        // Admin có thể hạ ngưỡng khi bản lưu còn EXP cũ. Chỉ bỏ phần dư của lần nhận này.
+        const overflow=this.level>=cap?Math.min(gained,this.exp):0;
+        this.exp-=overflow;
         return {
-            expGained: gained,
+            expGained: gained-overflow,
             previousLevel: previousLevel,
             newLevel: this.level,
             levelsGained: this.level - previousLevel,
@@ -240,7 +252,10 @@
 
     PokemonInstance.prototype.gainRareCandyLevel = function () {
         const previousExp = this.exp;
-        const growth = this.gainExp(this.level * 50);
+        if(this.level>=rules().settings().rare || this.level>=this.levelCap())return this.gainExp(0);
+        // Kẹo hiếm luôn tăng đúng một cấp, kể cả sau khi Admin giảm ngưỡng.
+        this.exp=0;
+        const growth = this.gainExp(threshold(this.level));
         this.exp = previousExp;
         return { ...growth, expGained: 0, exp: previousExp };
     };

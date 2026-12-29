@@ -490,12 +490,13 @@
                 <!-- TAB 3: POKÉMON CATALOG -->
                 <section id="panel-pokemon" class="content-panel">
                     <details id="species-reference">
-                        <summary>Chiêu thức và tiến hóa · Gen 6</summary>
+                        <summary>Chiêu thức, tiến hóa và EXP · Gen 1</summary>
                         <p>Thay đổi áp dụng khi tải lại game. Để trống độ chính xác nếu chiêu luôn trúng.</p>
-                        <div class="admin-tools"><select aria-label="Danh mục"><option value="moves">Chiêu thức</option><option value="evolution">Tiến hóa</option></select>
+                        <div class="admin-tools"><select aria-label="Danh mục"><option value="moves">Chiêu thức</option><option value="evolution">Tiến hóa</option><option value="growth">Tăng trưởng EXP</option><option value="caps">Giới hạn cấp</option></select>
                         <input type="search" placeholder="Tìm theo tên hoặc mã" aria-label="Tìm trong danh mục"></div>
                         <div class="system-list"></div>
                     </details>
+                    <details id="growth-tools"><summary>Mô phỏng EXP và lịch sử tăng trưởng</summary><div class="admin-tools"></div></details>
                     <div class="module-header-box">
                         <div>
                             <h2>Quản lý Pokémon</h2>
@@ -811,6 +812,8 @@
     <div id="admin-toast-container" class="toast-container" aria-live="polite"></div>
 
     <!-- Client Script -->
+    <script src="/js/engine/pokemon/evolutionRules.js" defer></script>
+    <script src="/js/engine/pokemon/pokemonInstance.js" defer></script>
     <script src="/js/engine/ui/vietnameseLabels.js" defer></script>
     <script src="/admin/js/quests.js" defer></script>
     <script src="/admin/js/maps.js" defer></script>

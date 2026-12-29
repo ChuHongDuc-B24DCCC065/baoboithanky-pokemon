@@ -5,6 +5,9 @@ const { requireAuth } = require("../middleware/authMiddleware");
 const { csrfProtection } = require("../middleware/csrfMiddleware");
 
 router.get("/", requireAuth, economyController.getSnapshot);
+router.get("/limits", requireAuth, (req,res)=>res.set("Cache-Control","no-store").json({
+    success:true,data:{itemStack:require("../services/economyService").itemLimit()}
+}));
 router.get("/item-catalog", requireAuth, economyController.getItemCatalog);
 router.get("/pokemon-catalog", requireAuth, economyController.getPokemonCatalog);
 router.post("/migrate-inventory", requireAuth, csrfProtection, economyController.migrateLegacyInventory);

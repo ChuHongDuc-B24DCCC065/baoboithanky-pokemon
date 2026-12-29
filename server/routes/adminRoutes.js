@@ -119,22 +119,22 @@ router.get('/pokemon/reference',adminAction(async()=>{
         const turns=overrides[move.id]?.cooldown??classify(move.id,group).turns;
         return [move.id,move.name,group.type,group.category,'Hồi '+turns+' lượt','Sức mạnh '+(group.power??'—')].join(' · ');
     });
-    const evolution=[];
-    for(const p of species){
-        const from=rules.previousSpecies(p.id);
-        if(!from)continue;
-        const level=rules.forSpecies(from);
-        const stone=Object.keys(require('../../public/js/engine/ui/itemCatalog').ITEMS)
-            .find(item=>rules.forStone(from,item)?.toSpeciesId===p.id);
-        evolution.push(names.get(from)+' → '+p.name+' · '+(stone||'Cấp '+level?.minimumLevel));
-    }
-    const records=catalog.moves.moves.map(m=>({id:m.id,name:m.name,cooldown:overrides[m.id]?.cooldown??null,...m.versionGroups['omega-ruby-alpha-sapphire']}));
-    const branches=species.filter(p=>rules.previousSpecies(p.id)).map(p=>{
-        const from=rules.previousSpecies(p.id);
-        return {id:p.id,level:rules.forSpecies(from)?.minimumLevel,
-            stone:rules.list().map(r=>r.requiredItemId).find(item=>item&&rules.forStone(from,item)?.toSpeciesId===p.id)};
+    const branches=rules.list().map(r=>{
+        const live=rules.branches(r.fromSpeciesId).find(x=>x.toSpeciesId===r.toSpeciesId);
+        return {id:r.toSpeciesId,level:live.minimumLevel,quantity:live.quantity,stone:live.requiredItemId,from:r.fromSpeciesId};
     });
-    return {moves,evolution,records,branches,revision,
+    const evolution=branches.map(b=>names.get(b.from)+' → '+names.get(b.id)+' · #'+b.id+' · Lv.'+b.level+' · '+b.quantity+' × '+b.stone);
+    const records=catalog.moves.moves.map(m=>({id:m.id,name:m.name,cooldown:overrides[m.id]?.cooldown??null,...m.versionGroups['omega-ruby-alpha-sapphire']}));
+    const labels={linear:'EXP cơ bản',curve:'Hệ số tăng trưởng',start:'Mốc tăng độ khó',candy:'EXP mỗi viên',rare:'Trần Kẹo hiếm',wild:'EXP hoang dã',training:'EXP sân luyện',dungeon:'EXP bí cảnh',solo:'Trần loài độc lập'};
+    const growthRows=Object.entries(rules.settings()).map(([id,value])=>({id,value}));
+    const capRows=species.filter(p=>Number(p.id)<=151&&!rules.branches(p.id).length).map(p=>({id:p.id,value:rules.cap(p.id)}));
+    const history=await require('../services/battleCatalogService').history();
+    const profiles=species.filter(s=>/^\d{3}$/.test(s.id)&&Number(s.id)<=151).map(s=>({
+        id:s.id,name:s.name,types:s.types,cap:rules.cap(s.id),baseStats:s.baseStats,legendary:!!s.legendary
+    }));
+    return {moves,evolution,records,branches,revision,growthRows,capRows,profiles,history,
+        growth:growthRows.map(r=>labels[r.id]+' · '+r.value),
+        caps:capRows.map(r=>'#'+r.id+' · '+names.get(r.id)+' · Lv.'+r.value),
         types:[...new Set(records.map(m=>m.type))],stones:[...new Set(rules.list().map(r=>r.requiredItemId).filter(Boolean))]};
 }));
 router.patch('/pokemon/reference',validateOrigin,csrfProtection,adminAction(async r=>{

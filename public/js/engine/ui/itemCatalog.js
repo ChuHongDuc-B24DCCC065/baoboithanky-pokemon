@@ -411,7 +411,7 @@
             category: CATEGORIES.OTHER,
             icon: "🍬",
             sprite: "/res/items/other-item/rare-candy.png",
-            description: "Viên kẹo kỳ diệu tràn đầy năng lượng giúp Pokémon tăng ngay 1 cấp độ.",
+            description: "Tăng 1 cấp, chỉ dùng đến Lv.20. Sau đó hãy dùng Kẹo EXP.",
             shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
             isUsable: true,
             effect: { type: "RARE_CANDY" },
@@ -427,6 +427,13 @@
             isUsable: true,
             effect: { type: "EXP_CANDY", amount: 200 },
             isEquipment: false
+        },
+        "evolution_stone": {
+            id:"evolution_stone",name:"Đá Tiến Hóa",category:CATEGORIES.OTHER,icon:"💎",
+            sprite:"/res/items/other-item/moon-stone.png",
+            description:"Dùng 1 viên ở cấp 30, 2 viên ở cấp 60 cho các nhánh tiến hóa thường.",
+            shop:{buyable:true,buyPrice:600,sellable:false,sellPrice:null},
+            isUsable:true,effect:{type:"EVOLUTION_STONE"},isEquipment:false
         },
         "fire_stone": {
             id: "fire_stone",
@@ -458,7 +465,7 @@
             category: CATEGORIES.OTHER,
             icon: "⚡",
             sprite: "/res/items/other-item/thunder-stone.png",
-            description: "Dùng ngoài trận để tiến hóa Pikachu thành Raichu.",
+            description: "Dùng ngoài trận để tiến hóa Pikachu hoặc Eevee.",
             shop: { buyable: false, buyPrice: null, sellable: false, sellPrice: null },
             isUsable: true,
             effect: { type: "EVOLUTION_STONE" },

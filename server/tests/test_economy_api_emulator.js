@@ -235,21 +235,10 @@ async function run() {
             [{ ...defaultPayload, balance: 99 }, "INVALID_MIGRATION_PAYLOAD"],
             [{ items: [], equipment: { ...emptyEquipment } }, "INVALID_MIGRATION_PAYLOAD"],
             [{ items: { not_a_species_or_item: 1 }, equipment: { ...emptyEquipment } }, "UNKNOWN_ITEM_ID"],
-            ...[-1, 0, 1.5, NaN, Infinity, 1000].map((quantity) => [
+            ...[-1, 0, 1.5, NaN, Infinity, 100000].map((quantity) => [
                 { items: { potion_standard: quantity }, equipment: { ...emptyEquipment } },
                 "INVALID_ITEM_QUANTITY"
             ]),
-            [{
-                items: {
-                    potion_standard: 999,
-                    super_potion: 999,
-                    antidote: 999,
-                    poke_ball: 999,
-                    great_ball: 999,
-                    ultra_ball: 6
-                },
-                equipment: { ...emptyEquipment }
-            }, "MIGRATION_QUANTITY_LIMIT"],
             [{ items: { running_shoes: 1 }, equipment: { ...emptyEquipment, armor: "running_shoes" } }, "INVALID_EQUIPMENT"],
             [{ items: {}, equipment: { ...emptyEquipment, shoes: "running_shoes" } }, "INVALID_EQUIPMENT"]
         ];
@@ -258,12 +247,12 @@ async function run() {
         }
 
         assert.strictEqual(
-            economyService.validateLegacyInventoryPayload({ items: { potion_standard: 999 }, equipment: { ...emptyEquipment } }).items.potion_standard,
-            999,
-            "Quantity 999 is the allowed per-item boundary"
+            economyService.validateLegacyInventoryPayload({ items: { potion_standard: 99999 }, equipment: { ...emptyEquipment } }).items.potion_standard,
+            99999,
+            "Quantity 99999 is the allowed per-item boundary"
         );
         const maximumTotalItems = {
-            potion_standard: 999,
+            potion_standard: 99999,
             super_potion: 999,
             antidote: 999,
             poke_ball: 999,
@@ -275,8 +264,8 @@ async function run() {
                 items: maximumTotalItems,
                 equipment: { ...emptyEquipment }
             }).items).reduce((sum, quantity) => sum + quantity, 0),
-            5000,
-            "Total quantity 5000 is the allowed boundary"
+            104000,
+            "Inventory has no aggregate quantity limit"
         );
 
         // Migration accepts up to the distinct-item cap when the total quantity is within bounds.

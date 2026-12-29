@@ -70,9 +70,7 @@ function engage(ctx,slot) {
 function drop(ctx,gift) {
     const inventory={...ctx.wallet.items};
     for (const [id,n] of Object.entries(gift)) inventory[id]=(inventory[id]||0)+n;
-    const counts=Object.values(inventory);
-    if(counts.some(n=>n>economy.MAX_ECONOMY_ITEM_QUANTITY)||
-        counts.reduce((a,b)=>a+b,0)>economy.MAX_MIGRATION_TOTAL_QUANTITY) {
+    if(economy.overflow(ctx.wallet.items,gift).length) {
         ctx.mail=gift;
         ctx.run.reward.mailed=true;
     } else {
@@ -102,13 +100,15 @@ function victory(ctx,slot) {
     const [xp,char,gold,chance]=run.multipliers||map.multipliers;
     const n=run.enemy.level;
     const scale=({normal:1,elite:2,boss:5})[slot.rank]*(10+run.difficulty)/10;
-    training.award(ctx,{pokemon:Math.floor(12*n*xp*scale),character:Math.floor(4*n*char*scale),
+    training.award(ctx,{pokemon:Math.floor(require("../../public/js/engine/pokemon/evolutionRules").settings().dungeon*n*xp*scale),character:Math.floor(4*n*char*scale),
         gold:goldForKill(run,Math.floor((5+Math.min(n,30))*gold*scale))});
     const gift={};
     if(random()*100<chance)gift[map.loot[Math.floor(random()*map.loot.length)]]=1;
     if(slot.rank==="boss") {
         if(random()*100<d.ether)gift.ether=1;
         if(random()*100<d.elixir)gift.elixir=1;
+        if(random()<0.25)gift.evolution_stone=1;
+        if(random()<0.10)gift[['fire','water','thunder','leaf','moon'][Math.floor(random()*5)]+'_stone']=1;
         daily.clears??={};
         daily.clears[run.id+"_"+run.difficulty]=true;
         run.bossDown=true;

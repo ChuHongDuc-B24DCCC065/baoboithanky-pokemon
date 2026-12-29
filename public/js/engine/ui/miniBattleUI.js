@@ -454,6 +454,7 @@
             for (const expResult of this.awardWinExperience(battleId)) {
                 if (expResult.expGained > 0) {
                     message += ` ${expResult.pokemon.name} nhận ${expResult.expGained} EXP.`;
+                    global.PokeGrowthFX?.level(expResult.previousLevel,expResult.newLevel,expResult.pokemon);
                     if (expResult.levelsGained > 0) message += ` Lên cấp ${expResult.newLevel}!`;
                 }
                 if (expResult.movesToLearn.length > 0) {
@@ -580,10 +581,26 @@
 
         this._expAwardedBattleId = battleId;
         const party = this.partyService?.getParty?.() || [];
+        const server=this.wildPokemon?.shared?.effects?.growth;
+        if(server){
+            this.partyService.revision=server.revision;
+            return server.awards.map(award=>{
+                const pokemon=party.find(p=>p.instanceId===award.id);
+                if(!pokemon)return null;
+                // Áp lại kết quả server vào đối tượng đang hiển thị để giữ tham chiếu trong trận.
+                const before=pokemon.maxHp;
+                pokemon.level=award.newLevel;
+                pokemon.exp=award.exp;
+                pokemon.recalculateStats();
+                if(pokemon.currentHp>0)pokemon.currentHp+=pokemon.maxHp-before;
+                return {...award,pokemon};
+            }).filter(Boolean);
+        }
+        if(this.wildPokemon?.shared)return [];
         const participants = this._battleParticipants || [this._participantPokemon?.instanceId];
         const eligible = Array.from(participants, (id) => id && party.find((pokemon) => pokemon?.instanceId === id))
             .filter((pokemon) => pokemon && pokemon.currentHp > 0 && !pokemon.isFainted?.() &&
-                pokemon.level < (pokemon.constructor?.MAX_LEVEL ?? 100) && typeof pokemon.gainExp === "function");
+                pokemon.level < (pokemon.levelCap?.() ?? 100) && typeof pokemon.gainExp === "function");
         const wildLevel = this.wildPokemon && this.wildPokemon.level;
         if (!Number.isFinite(wildLevel) || wildLevel <= 0 || !eligible.length) return [];
         const baseTotal = Math.floor(wildLevel * 20);

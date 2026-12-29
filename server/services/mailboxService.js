@@ -79,12 +79,15 @@ async function change(uid,id,action,revision) {
         const state=economy.validateMutationState((await tx.get(eco)).data());
         const {gold,items:gift}=letter.reward;
         economy.validateCodeReward(gold,gift);
-        // Tính thử toàn bộ túi sau khi nhận. Nếu vượt giới hạn một loại hoặc tổng số lượng, giữ cả vàng và vật phẩm trong thư.
+        // Tính thử toàn bộ túi sau khi nhận. Nếu vượt giới hạn một loại, giữ cả vàng và vật phẩm trong thư.
         const items={...state.items}, balance=state.balance+gold;
         if(!Number.isSafeInteger(balance))fail('BALANCE_LIMIT_EXCEEDED');
         for(const [key,n] of Object.entries(gift))items[key]=(items[key]||0)+n;
-        if(Object.values(items).some(n=>n>economy.MAX_ECONOMY_ITEM_QUANTITY) ||
-            Object.values(items).reduce((a,b)=>a+b,0)>economy.MAX_MIGRATION_TOTAL_QUANTITY)fail('INVENTORY_LIMIT_EXCEEDED');
+        // Chỉ kiểm tra loại có trong quà. Đồ tồn vượt trần mới không chặn thư khác.
+        const blocked=economy.overflow(state.items,gift);
+        if(blocked.length)throw Object.assign(new Error('INVENTORY_LIMIT_EXCEEDED'),{
+            code:'INVENTORY_LIMIT_EXCEEDED',statusCode:409,blocked
+        });
         const claimedAt=Date.now();
         // Ghi túi, biên nhận và trạng thái thư cùng lúc để tránh cộng tiền xong mà thư vẫn nhận được.
         tx.update(eco,{items,balance,updatedAt:require('../config/firebase').FieldValue.serverTimestamp()});
@@ -100,7 +103,7 @@ async function claimAll(uid){
     const results=[];
     for(const d of pending.docs){
         try{results.push(await change(uid,d.id,'claim',d.data().revision))}
-        catch(err){if(!err.statusCode)throw err;results.push({id:d.id,error:err.code})}
+        catch(err){if(!err.statusCode)throw err;results.push({id:d.id,error:err.code,blocked:err.blocked})}
     }
     return results;
 }

@@ -146,6 +146,7 @@
         this.activePokemonId = snapshot.activePokemonId;
         this.starterChosen = snapshot.starterChosen;
         this.revision = snapshot.revision;
+        this.pendingMoves=snapshot.pendingMoves||[];
         this.updatedAt = Number.isFinite(snapshot.updatedAt) ? snapshot.updatedAt : Date.now();
         this.migration = { ...snapshot.migration };
         this._serverSnapshot = {
@@ -475,6 +476,8 @@
                 expectedRevision: this.revision,
                 itemId,
                 instanceId: selection.instanceId,
+                ...(isExpCandy?{quantity:selection.quantity??1}:{}),
+                ...(isGrowthCandy||isEvolutionStone?{growthRevision:this.game.growthRevision}:{}),
                 ...(isGrowthCandy ? { moveChoices: selection.moveChoices } : {}),
                 ...(!isGrowthCandy && !isEvolutionStone ? { moveId: selection.moveId } : {})
             };
@@ -514,10 +517,12 @@
                 if (isEvolutionStone) {
                     this.progressService?.markCaught?.(receipt.fromSpeciesId);
                     this.progressService?.markCaught?.(receipt.speciesId);
+                    if(!result.alreadyProcessed)global.PokeGrowthFX?.evolve(this.speciesCatalog,receipt,this.party.find(m=>m.instanceId===receipt.instanceId));
                 }
                 this.setPendingPartyItem(null);
                 this.notifyChange();
                 inventory.notifyChange();
+                if(isGrowthCandy && !result.alreadyProcessed)global.PokeGrowthFX?.level(receipt.previousLevel,receipt.level,this.party.find(m=>m.instanceId===receipt.instanceId));
                 if (isRareCandy) {
                     return { success: true, message: result.alreadyProcessed
                         ? `Đã xác nhận lượt dùng Kẹo hiếm tăng lên cấp ${receipt.level}.`

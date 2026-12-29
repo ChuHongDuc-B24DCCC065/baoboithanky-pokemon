@@ -56,9 +56,20 @@ async function run(){
     await catalog.edit(owner,{...edit,revision:1,value:null});
     assert.equal(rules.forStone('025','thunder_stone').toSpeciesId,'026');
     assert.equal((await db.collection('adminAudit').get()).size,5);
+    await catalog.edit(owner,{kind:'growth',id:'candy',value:250,revision:2});
+    await catalog.edit(owner,{kind:'evolution',id:'134',value:{minimumLevel:33},revision:3});
+    assert.deepEqual(rules.branches('133').map(r=>r.minimumLevel),[33,33,33]);
+    await assert.rejects(catalog.edit(owner,{kind:'evolution',id:'134',value:'fire_stone',revision:4}),
+        {code:'INVALID_BATTLE_RULE'});
+    await assert.rejects(catalog.edit(player,{kind:'restoreGrowth',value:2,revision:4}),{code:'PERMISSION_DENIED'});
+    await catalog.edit(owner,{kind:'restoreGrowth',value:2,revision:4});
+    assert.equal(rules.settings().candy,200);
+    assert.equal(rules.cap('133'),30);
+    assert.equal((await catalog.history())[0].revision,4);
+    console.log('PASS evolution branch validation, permissions and restore growth');
     const settings=require('../services/settingsService');
     const {values,revision}=await settings.read();
-    const patch={action:'publish',expectedRevision:revision,values:{...values,title:'Kiểm tra lưu cấu hình'}};
+    const patch={action:'publish',expectedRevision:revision,values:{...values,itemStack:10,title:'Kiểm tra lưu cấu hình'}};
     await assert.rejects(settings.edit(player,patch),{code:'PERMISSION_DENIED'});
     await settings.edit(owner,patch);
     await assert.rejects(settings.edit(owner,patch),{code:'REVISION_CONFLICT'});
@@ -67,7 +78,20 @@ async function run(){
     const reloaded=require('../services/settingsService');
     await reloaded.load();
     assert.equal(reloaded.get('title'),patch.values.title);
+    // Hạ trần không được xóa đồ cũ hoặc làm kẹt thư chứa loại khác.
+    const bag=require('../services/economyService'),mail=require('../services/mailboxService');
+    const wallet=bag.getEconomyDocumentRef(db,player);
+    await wallet.set({...bag.createInitialEconomyData(),migration:{status:'completed'},items:{poke_ball:12}});
+    const batch=db.batch();
+    mail.deliver(batch,player,'other','quest','Test','',{gold:1,items:{antidote:10}});
+    mail.deliver(batch,player,'large','quest','Test','',{gold:1,items:{poke_ball:11}});
+    await batch.commit();
+    await mail.change(player,'other','claim',1);
+    await assert.rejects(mail.change(player,'large','claim',1),{code:'INVENTORY_LIMIT_EXCEEDED'});
+    assert.deepEqual((await wallet.get()).data().items,{poke_ball:12,antidote:10});
     await reloaded.edit(owner,{action:'restore',expectedRevision:revision+1,version:revision});
+    await mail.change(player,'large','claim',1);
+    assert.equal((await wallet.get()).data().items.poke_ball,23);
     assert.equal(reloaded.get('title'),values.title);
     console.log('PASS settings permissions, stale write, reload and restore');
     console.log('PASS catalog permissions, validation, concurrent edit, reload, reset, audit');

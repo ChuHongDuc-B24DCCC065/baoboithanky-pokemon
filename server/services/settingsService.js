@@ -8,7 +8,7 @@ const fields={
     commonLifetime:['Chiến đấu','Thời gian tiếp cận Pokémon thường (giây)',30,10,300],
     catchPercent:['Bắt Pokémon','Hệ số bắt loài thường (%)',100,50,150],
     grace:['Multiplayer','Thời gian khôi phục trận mới (giây)',300,60,600],
-    purchaseStack:['Kho đồ','Giới hạn mỗi loại sau khi mua',999,1,999],
+    itemStack:['Kho đồ','Giới hạn mỗi loại vật phẩm trong túi',99999,1,99999],
     purchaseLimit:['Kinh tế','Số vật phẩm mua mỗi giao dịch',999,1,999],
     ticketBuy:['Kinh tế','Vé Bí Cảnh được mua mỗi ngày',3,0,99],
     ticketUse:['Chiến đấu','Vé Bí Cảnh được dùng mỗi ngày',5,0,99],
@@ -52,7 +52,7 @@ function validate(values){
             if(typeof value!=='string'||!value.trim()||value.length>64)return false;
         }else if(!Number.isInteger(value)||value<min||value>max)return false;
     }
-    return values.purchaseLimit<=values.purchaseStack && ["dungeonLevel","dungeonStory"].every(key=>
+    return ["dungeonLevel","dungeonStory"].every(key=>
         [1,2,3,4].every(i=>values[key+i]>=values[key+(i-1)])) &&
         ["trainingXp","trainingGold"].every(key=>
         [1,2,3].every(i=>values[key+i]<=values[key+(i-1)]));
@@ -66,7 +66,9 @@ async function load(){
     }
 }
 function upgrade(values){
-    return {...defaults,...values};
+    // Mốc cũ 999 chỉ giới hạn mua. Giữ cấu hình thấp hơn nếu quản trị viên từng đặt riêng.
+    const {purchaseStack,...rest}=values||{};
+    return {...defaults,...(purchaseStack<999?{itemStack:purchaseStack}:{}),...rest};
 }
 async function read(){
     const history=await getFirestore().collection('settingsReleases').orderBy('revision','desc').limit(30).get();

@@ -84,7 +84,8 @@ async function seed(){
     await db.runTransaction(async tx=>{
         const old=(await tx.get(ref)).data();
         if(old?.schema===2){
-            if(old.rewardRevision>=2)return;
+            if(old.rewardRevision>=3)return;
+            const originalCatalog=require('../data/quests/journey').build(world,false);
             // Chỉ nâng phần thưởng nguyên bản. Bản Admin đã xuất bản, bản nháp và nhiệm vụ đang làm giữ nguyên.
             const drafts=await tx.get(ref.collection('drafts'));
             const skip=new Set(drafts.docs.map(d=>d.id));
@@ -93,15 +94,16 @@ async function seed(){
             let changed=0;
             for(const [id,q] of Object.entries(quests)){
                 const prev=next[id];
-                if(!prev||prev.version!==1||skip.has(id)||same(prev.reward,q.reward))continue;
-                const original={gold:{main:25,npc:10,side:15,daily:25}[q.kind],items:id==='story01'?{}:q.reward.items};
-                if(!same(prev,{...q,reward:original}))continue;
-                tx.set(ref.collection('versions').doc(id+'-1'),prev);
-                next[id]={...prev,reward:q.reward,version:2};
+                if(!prev||skip.has(id)||same(prev.reward,q.reward))continue;
+                const base=originalCatalog[id];
+                const original={gold:{main:25,npc:10,side:15,daily:25}[q.kind],items:id==='story01'?{}:base.reward.items};
+                if(!same(prev,base)&&!(prev.version===2&&same(prev,{...base,version:2}))&&!same(prev,{...base,reward:original}))continue;
+                tx.set(ref.collection('versions').doc(id+'-'+prev.version),prev);
+                next[id]={...prev,reward:q.reward,version:prev.version+1};
                 changed++;
             }
             validate(next);
-            tx.update(ref,{quests:next,revision:old.revision+Number(changed>0),rewardRevision:2});
+            tx.update(ref,{quests:next,revision:old.revision+Number(changed>0),rewardRevision:3});
             return;
         }
         if(old){
@@ -116,7 +118,7 @@ async function seed(){
         // Ghi danh mục và bản gốc cùng giao dịch. Mất kết nối không để lại danh mục dở dang.
         const entries=db.collection('questReleases').doc('journey-v1').collection('entries');
         for(const q of Object.values(quests))tx.set(entries.doc(q.id),q);
-        tx.set(ref,{quests,revision:(old?.revision||0)+1,schema:2,rewardRevision:2});
+        tx.set(ref,{quests,revision:(old?.revision||0)+1,schema:2,rewardRevision:3});
     });
 }
 async function read(){

@@ -1,5 +1,20 @@
 # Changelog
 
+## Túi đồ và nhận thư
+
+- economyService, dungeonService, mailboxService, settingsService và các route economy, mailbox bỏ trần tổng. Mỗi loại mặc định 99.999. Giữ mức mua cũ nếu Admin từng đặt dưới 999. Giới hạn giao dịch riêng vẫn giữ nguyên.
+- inventoryUI.js, mailbox.js, rpg-theme.css và admin.js hiển thị sức chứa, mở thư ngay sau đổi mã, báo lượng cần giảm, cập nhật giới hạn nhập quà. Xem ARCHITECTURE.md.
+- PASS npm run test:world trên demo-poke-engine (18/18, Admin, 38 cổng, đổi mã, bán bớt và nhận lại). PASS test_economy_api_emulator.js, test_owner_emulator.js và 5 kiểm tra Node cho HUD, mua hàng, chuyển túi, bí cảnh và danh mục Admin.
+- Có thể đổi lại trần qua Cài đặt → Kho đồ. Trước khi quay về mã cũ cần kiểm tra các túi và thư đã vượt trần cũ để tránh bị chặn. Chưa triển khai lên máy chủ chính.
+
+## Tăng trưởng và tiến hóa Gen 1
+
+- Thêm 72 quan hệ cho 151 loài trong `evolutionRules.js`, khóa EXP tại cấp 30/60 và trần 50/100. Không kích hoạt Mega. Giữ nguyên cấp và EXP của bản lưu cũ, kể cả Pokémon trong Box, bằng cách tính giới hạn khi dùng thay vì hạ cấp hàng loạt.
+- Đá thường giá 600 vàng, không bán lại. Nguồn bổ sung gồm nhiệm vụ chính, chuỗi NPC, nhiệm vụ ngày và Boss. Boss có hai lượt quay độc lập, 25% đá thường và 10% một trong năm loại đặc thù. Cấu hình cũ của nhiệm vụ đã nhận được ghim theo phiên bản.
+- Tính EXP trận chung ở server, hỗ trợ học chiêu chờ, Kẹo hiếm đến Lv.20 và chọn số Kẹo EXP trong Túi đồ. Thêm xem trước chỉ số, hiệu ứng lên cấp và tiến hóa có thể bỏ qua. Admin có trình chỉnh sửa, lưu nháp cục bộ, mô phỏng, lịch sử và khôi phục.
+- `npm run test:growth` trả mã 0 trên Firebase Emulator demo. Kiểm tra 15.100 tổ hợp cấp, giao dịch đá, kẹo, học chiêu, sáu kích thước hoạt cảnh và tải lại. Mô phỏng 7 nhóm × 1.000 lần theo số trận thắng, quái hoang dã cấp tối đa 30. Dòng Charmander trung bình 89 trận đến Lv.30, 277 đến Lv.60 và 1.072 đến Lv.100. Mô hình giả định có sẵn đá đặc thù, chưa tính chi phí thuốc, thời gian di chuyển hay trận thua.
+- Đã kiểm thử `test:admin`, `test:admin-services`, `test:world`, `test:journey`, `test:wild`, `test:battle-rpg`, `test:playwright` và 22 file Node độc lập với mã 0 trong quá trình triển khai. Kiểm tra thêm khôi phục tăng trưởng, đồng bộ mốc Eevee, 18/18 ca gameplay, 338 nhiệm vụ và 25 cấu hình bí cảnh. Xem hợp đồng lưu và phương án hoàn tác tại `docs/ARCHITECTURE.md`. Chưa triển khai lên Firebase chính.
+
 ## Chiến đấu, sân luyện, bí cảnh solo
 
 - Sau chỉnh vàng, 7 lệnh npm `test:battle-rpg`, `test:wild`, `test:world`, `test:admin`, `test:admin-services`, `test:journey`, `test:playwright` và 23 file test Node ngoài các lệnh này đều trả mã 0. Firebase dùng Emulator demo, Playwright ở cổng 3217. Xác nhận 18/18 ca, 38 cổng và hành trình 338 nhiệm vụ với fixture.

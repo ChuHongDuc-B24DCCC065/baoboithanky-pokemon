@@ -9,7 +9,7 @@ const mail=require('../services/mailboxService');
 const eco=require('../services/economyService');
 async function run(){
     const db=config.getFirestore(),uid=randomUUID(),ref=eco.getEconomyDocumentRef(db,uid);
-    await ref.set({...eco.createInitialEconomyData(),migration:{status:'completed'},items:{poke_ball:999}});
+    await ref.set({...eco.createInitialEconomyData(),migration:{status:'completed'},items:{poke_ball:99999,antidote:99999}});
     const gift={items:{poke_ball:1},gold:7};
     const batch=db.batch();
     for(let i=0;i<23;i++)mail.deliver(batch,uid,'m'+i,'quest','Test','',i?{gold:2,items:{}}:gift);
@@ -23,9 +23,9 @@ async function run(){
     await assert.rejects(mail.change(uid,'m0','revoke',1),{code:'MAIL_PROTECTED'});
     await assert.rejects(mail.change(uid,'m0','delete'),{code:'MAIL_PROTECTED'});
     await mail.change(uid,'m0','read');
-    await assert.rejects(claim(),{code:'INVENTORY_LIMIT_EXCEEDED'});
+    await assert.rejects(claim(),{code:'INVENTORY_LIMIT_EXCEEDED',blocked:[{id:'poke_ball',owned:99999,amount:1,limit:99999,excess:1}]});
     assert.equal((await ref.get()).data().balance,0);
-    await ref.update({'items.poke_ball':998});
+    await ref.update({'items.poke_ball':99998});
     await assert.rejects(mail.change(uid,'m0','claim',2),{code:'MAIL_CHANGED'});
     // Giả lập hai tab cùng nhận một lá thư. Một yêu cầu phải được nhận diện là trùng và số dư chỉ tăng một lần.
     const pair=await Promise.all([claim(),claim()]);

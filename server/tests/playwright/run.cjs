@@ -81,7 +81,7 @@ async function main() {
     const channel =
       process.env.POKE_BROWSER_CHANNEL || (existsSync(chromium.executablePath()) ? undefined : 'chrome');
     browser = await chromium.launch({ channel });
-    await require('./flows.cjs')(browser, base);
+    await require(process.argv.includes('--growth')?'./growth.cjs':'./flows.cjs')(browser, base);
   } finally {
     try {
       await browser?.close();

@@ -58,8 +58,10 @@ window.renderTraining=function(game,close) {
             if(run?.mode==="dungeon"&&!run.closed && ["start","state","resume"].includes(op))
                 game.socket?.emit("dungeon:attach",run.runId);
             if(run?.reward||run?.closed) {
+                const before=new Map(game.pokemonPartyService.party.map(p=>[p.instanceId,p.level]));
                 await Promise.all([game.pokemonPartyService.refreshCaptureParty(),
                     game.inventoryService.refreshCaptureEconomy(game.savedData.userId),game.quests.sync()]);
+                for(const p of game.pokemonPartyService.party)window.PokeGrowthFX?.level(before.get(p.instanceId),p.level,p);
             }
             if(run?.closed) {
                 const fresh=await window.gameApi(game,"/api/battle/state");

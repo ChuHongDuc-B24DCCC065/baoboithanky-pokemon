@@ -4,6 +4,38 @@ const Pokemon=require("../../public/js/engine/pokemon/pokemonInstance");
 const rules=require("../../public/js/engine/pokemon/battleRules");
 const {fight,check}=require("./battleSessionService");
 
+// Lưu EXP và biên nhận trong cùng giao dịch. Gửi lại lượt cuối không cộng lần hai.
+async function award(db,seat,run){
+    const ref=party.getPartyDocumentRef(db,seat.uid);
+    const mark=ref.collection('operations').doc('wildGrowth:'+seat.id);
+    const wallet=require('./economyService').getEconomyDocumentRef(db,seat.uid);
+    const species=await require('./pokemonCatalogService').getEffectiveSpecies(db);
+    return db.runTransaction(async tx=>{
+        const [prior,doc,money]=await tx.getAll(mark,ref,wallet);
+        if(prior.exists)return prior.get('result');
+        const roster=party.toPublicSnapshot(doc.data());
+        const eligible=run.team.filter(p=>run.participants.includes(p.instanceId)&&p.currentHp>0&&
+            p.level<require('../../public/js/engine/pokemon/evolutionRules').cap(p.speciesId));
+        const egg=money.get('equipment.held_item')==='lucky_egg';
+        const bonus=egg?require('../../public/js/engine/ui/itemCatalog').getItem('lucky_egg').stats.expBonus:0;
+        const total=Math.floor(run.enemy.level*require("../../public/js/engine/pokemon/evolutionRules").settings().wild*(100+bonus)/100);
+        const awards=[];
+        for(const [i,p] of eligible.entries()){
+            const old=roster.pokemon.find(m=>m.instanceId===p.instanceId);
+            check(old && old.level===p.level && old.speciesId===p.speciesId && old.exp===p.exp);
+            const mon=Pokemon.fromJSON({...old,currentHp:p.currentHp,legendary:species.find(s=>s.id===old.speciesId).legendary});
+            const growth=mon.gainExp(Math.floor(total/eligible.length)+(i<total%eligible.length?1:0));
+            Object.assign(old,mon.toJSON());
+            party.queueMoves(roster,old,growth.movesToLearn);
+            awards.push({...growth,id:p.instanceId});
+        }
+        const result={awards,revision:roster.revision+1};
+        tx.update(ref,{pokemon:roster.pokemon,pendingMoves:roster.pendingMoves||[],revision:result.revision,updatedAt:require('../config/firebase').FieldValue.serverTimestamp()});
+        tx.create(mark,{result,createdAt:require('../config/firebase').FieldValue.serverTimestamp()});
+        return result;
+    });
+}
+
 // Trận chung giữ chỗ theo seat. Chỉ máy chủ tạo chỉ số đối thủ, tra chiêu và tính sát thương.
 async function play(store,room,seat,input) {
     let run=seat.battle;
@@ -44,11 +76,13 @@ async function play(store,room,seat,input) {
         });
         lead.currentHp=Math.min(lead.maxHp,lead.currentHp+amount);
     }
+    next.participants=[...new Set([...(next.participants||[]),lead.instanceId])];
     fight({run:next,input,random:Math.random});
     const state={turn:next.turn,clocks:next.clocks,events:next.events,hp:next.enemy.currentHp,
         status:next.enemy.status||null,confusion:next.enemy.confusion||0,
         lead:lead.instanceId,party:Object.fromEntries(next.team.map(p=>[p.instanceId,
             {hp:p.currentHp,status:p.status||null,confusion:p.confusion||0}]))};
+    if(!state.hp)state.growth=await award(store.db,seat,next);
     await store.save(room,{...seat,state,battle:next});
     Object.assign(seat,{state,battle:next});
     return state;

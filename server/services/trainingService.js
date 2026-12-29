@@ -13,7 +13,7 @@ function reward(level,elite,wave,pinned=rates(wave)) {
     const [exp,gold]=pinned;
     const n=elite?Math.min(100,level+2):level;
     const factor=(elite?2:1)*exp/100;
-    return {pokemon:Math.floor(10*n*factor),character:Math.floor(2*n*factor),
+    return {pokemon:Math.floor(require("../../public/js/engine/pokemon/evolutionRules").settings().training*n*factor),character:Math.floor(2*n*factor),
         gold:elite?Math.floor((10+3*Math.min(level,30))*gold/100):0};
 }
 function spawn(ctx) {
@@ -28,16 +28,20 @@ function spawn(ctx) {
 }
 function award(ctx,amount) {
     const {run,roster,player,wallet,species}=ctx;
-    const eligible=run.team.filter(p=>run.participants.includes(p.instanceId)&&p.currentHp>0&&p.level<100);
+    const eligible=run.team.filter(p=>run.participants.includes(p.instanceId)&&p.currentHp>0&&p.level<require("../../public/js/engine/pokemon/evolutionRules").cap(p.speciesId));
+    let received=0;
     for (const [i,p] of eligible.entries()) {
         const original=roster.pokemon.find(m=>m.instanceId===p.instanceId);
         const source=species.find(s=>s.id===original.speciesId);
         const instance=Pokemon.fromJSON({...original,legendary:source.legendary});
         const share=Math.floor(amount.pokemon/eligible.length)+(i<amount.pokemon%eligible.length?1:0);
         const result=instance.gainExp(share);
+        received+=result.expGained;
         for (const move of result.movesToLearn) if (instance.moves.length<4) instance.learnMove(move);
+        require("./pokemonPartyService").queueMoves(roster,instance,result.movesToLearn);
         // HP bản đồ không bị ghi đè bởi bản sao dùng trong sân.
         Object.assign(original,instance.toJSON(),{currentHp:original.currentHp,faintedAt:original.faintedAt});
+        if(p.currentHp>0)p.currentHp+=original.maxHp-p.maxHp;
         for (const k of ["level","stats","maxHp","moves","exp"]) p[k]=structuredClone(original[k]);
         ctx.partyChanged=true;
     }
@@ -48,6 +52,7 @@ function award(ctx,amount) {
         wallet.balance+=amount.gold;
         ctx.walletChanged=true;
     }
+    amount.pokemon=received;
     run.reward=amount;
     run.total??={pokemon:0,character:0,gold:0};
     for(const key of Object.keys(run.total))run.total[key]+=amount[key];

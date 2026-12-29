@@ -100,6 +100,7 @@ function toPublicSnapshot(data) {
         revision: data.revision,
         updatedAt: data.updatedAt && typeof data.updatedAt.toMillis === "function" ? data.updatedAt.toMillis() : null
     };
+    if(data.pendingMoves?.length)snapshot.pendingMoves=data.pendingMoves;
     if (snapshot.pokemon.length > MAX_PARTY_SIZE) {
         throw createPartyError("Party exceeds the maximum size.", "PARTY_DATA_INVALID", 500);
     }
@@ -127,7 +128,7 @@ function getLevelMoves(learnsetById, speciesId, level, includePreviousForms = fa
     }));
 }
 
-function normalizePokemon(raw, speciesById, moveById, learnsetById) {
+function normalizePokemon(raw, speciesById, moveById, learnsetById, storedGrowth=false) {
     if (!hasExactKeys(raw, POKEMON_FIELDS) && !hasExactKeys(raw, POKEMON_FIELDS_WITHOUT_MOVES)) {
         throw createPartyError("Pokémon instance contains missing or unsupported fields.", "INVALID_POKEMON_INSTANCE", 400);
     }
@@ -150,7 +151,7 @@ function normalizePokemon(raw, speciesById, moveById, learnsetById) {
         throw createPartyError("Pokémon instance fields are invalid.", "INVALID_POKEMON_INSTANCE", 400);
     }
     // At the cap, keep any EXP carried over from level 99 by a Rare Candy.
-    if (raw.exp >= Math.min(raw.level, MAX_LEVEL - 1) * 50) {
+    if (!storedGrowth && raw.exp >= PokemonInstance.threshold(Math.min(raw.level, MAX_LEVEL - 1))) {
         throw createPartyError("Pokémon EXP is outside the current level range.", "INVALID_POKEMON_INSTANCE", 400);
     }
 
@@ -245,7 +246,7 @@ function validateStoredMoveState(raw, moveById, learnsetById) {
     });
 }
 
-function normalizeMutationPayload(payload, species) {
+function normalizeMutationPayload(payload, species, verifyAgainstRoster=false) {
     if (!hasExactKeys(payload, PARTY_FIELDS)) {
         throw createPartyError("Party mutation contains missing or unsupported fields.", "INVALID_PARTY_PAYLOAD", 400);
     }
@@ -264,7 +265,7 @@ function normalizeMutationPayload(payload, species) {
     const speciesById = new Map(species.map((entry) => [String(entry.id).padStart(3, "0"), entry]));
     const moveById = new Map(catalogData.moves.moves.map((entry) => [entry.id, entry]));
     const learnsetById = new Map(catalogData.learnsets.species.map((entry) => [entry.speciesId, entry]));
-    const pokemon = payload.pokemon.map((entry) => normalizePokemon(entry, speciesById, moveById, learnsetById));
+    const pokemon = payload.pokemon.map((entry) => normalizePokemon(entry, speciesById, moveById, learnsetById,verifyAgainstRoster));
     const instanceIds = pokemon.map((entry) => entry.instanceId);
     if (new Set(instanceIds).size !== instanceIds.length) {
         throw createPartyError("Pokémon instance IDs must be unique.", "DUPLICATE_INSTANCE_ID", 400);
@@ -404,7 +405,7 @@ async function mutateParty(uid, payload, db = getFirestore()) {
 
     const normalMutation = isCapture
         ? null
-        : normalizeMutationPayload(payload, await pokemonCatalogService.getEffectiveSpecies(db));
+        : normalizeMutationPayload(payload, await pokemonCatalogService.getEffectiveSpecies(db),process.env.WILD_SHARED==='1');
     const partyRef = getPartyDocumentRef(db, uid);
     const captureId = isCapture ? payload.captureId : null;
     const operationRef = isCapture
@@ -483,12 +484,14 @@ async function mutateParty(uid, payload, db = getFirestore()) {
         if(process.env.WILD_SHARED==='1' && !isCapture){
             const added=normalized.pokemon.filter(m=>!existingById.has(m.instanceId));
             if(added.length && (current.starterChosen || current.pokemon.length || added.length!==1 ||
-                !normalized.starterChosen || added[0].level!==5 || !['001','004','007'].includes(added[0].speciesId))){
+                !normalized.starterChosen || added[0].level!==5 || added[0].exp!==0 || !['001','004','007'].includes(added[0].speciesId))){
                 throw createPartyError("Cần biên nhận bắt Pokémon.", "WILD_REQUIRED", 409);
             }
         }
         for (const member of normalized.pokemon) {
             const existing = existingById.get(member.instanceId);
+            if (existing && process.env.WILD_SHARED==='1' && (existing.level!==member.level || existing.exp!==member.exp))
+                throw createPartyError("Cấp và EXP do máy chủ quản lý.","GROWTH_CONFLICT",409);
             if (existing && existing.speciesId !== member.speciesId) {
                 throw createPartyError("Hãy dùng thao tác tiến hóa để thay đổi loài.", "EVOLUTION_REQUIRED", 409);
             }
@@ -503,7 +506,9 @@ async function mutateParty(uid, payload, db = getFirestore()) {
         await assertNoBoxDuplicates(transaction, partyRef, normalized.pokemon, isCapture ? "INVALID_CAPTURE_PARTY" : undefined);
 
         const nextRevision = current.revision + 1;
+        const remaining=(current.pendingMoves||[]).filter(q=>!normalized.pokemon.find(p=>p.instanceId===q.instanceId)?.moves.some(m=>m.moveId===q.moveId));
         const nextData = {
+            ...(current.pendingMoves?{pendingMoves:remaining}:{}),
             schemaVersion: PARTY_SCHEMA_VERSION,
             pokemon: normalized.pokemon,
             activePokemonId: normalized.activePokemonId,
@@ -702,24 +707,68 @@ async function evolvePartyPokemon(uid, payload, db = getFirestore()) {
         if (party.revision !== expectedRevision) {
             throw createPartyError("Đội hình đã thay đổi. Hãy chọn lại Pokémon.", "EVOLUTION_REVISION_CONFLICT", 409, { snapshot: party });
         }
-        const { pokemon, fromSpeciesId, speciesId } = await calculateEvolution(party, instanceId, db);
+        const { pokemon, fromSpeciesId, speciesId, consumed } = await calculateEvolution(party, instanceId, db);
+        const wallet=require('./economyService').getEconomyDocumentRef(db,uid);
+        const [money,active]=await Promise.all([transaction.get(wallet),transaction.get(partyRef.parent.doc('activeBattle'))]);
+        if(active.exists)throw createPartyError("Hãy rời sân luyện hoặc bí cảnh.","BATTLE_ACTIVE",409);
+        const items={...money.get('items')};
+        if(!(items.evolution_stone>=consumed))throw createPartyError("Thiếu Đá Tiến Hóa.","ITEM_NOT_OWNED",409);
+        if(!(items.evolution_stone-=consumed))delete items.evolution_stone;
+        transaction.update(wallet,{items,updatedAt:FieldValue.serverTimestamp()});
+        transaction.set(require('./pokedexService').getPokedexDocumentRef(db,uid),{
+            schemaVersion:1,entries:{[speciesId]:{seen:true,caught:true}},updatedAt:FieldValue.serverTimestamp()
+        },{merge:true});
         const revision = party.revision + 1;
         const receipt = { operationId, instanceId, fromSpeciesId, speciesId, revision };
         // Tiến hóa bằng đá được tính riêng trong economyService vì thao tác đó còn phải trừ vật phẩm.
         require("./questService").record(transaction,db,uid,"evolve");
-        transaction.update(partyRef, { pokemon, revision, updatedAt: FieldValue.serverTimestamp() });
+        transaction.update(partyRef, { pokemon, revision, pendingMoves:party.pendingMoves||[], updatedAt: FieldValue.serverTimestamp() });
         transaction.create(operationRef, { fingerprint, receipt, createdAt: FieldValue.serverTimestamp() });
         return { party: { ...party, pokemon, revision, updatedAt: null }, receipt, alreadyProcessed: false };
     });
 }
 
+// Hàng chờ nằm ngoài từng Pokémon để không thay đổi hợp đồng Party/Box cũ.
+function queueMoves(roster,member,ids){
+    for(const moveId of ids){
+        if(member.moves.some(m=>m.moveId===moveId))continue;
+        roster.pendingMoves??=[];
+        if(!roster.pendingMoves.some(q=>q.instanceId===member.instanceId&&q.moveId===moveId))
+            roster.pendingMoves.push({instanceId:member.instanceId,moveId});
+    }
+}
+async function resolveMove(uid,input,db=getFirestore()){
+    const ref=getPartyDocumentRef(db,uid);
+    const species=await pokemonCatalogService.getEffectiveSpecies(db);
+    const catalog=pokemonMoveCatalogService.getCatalogData(species);
+    return db.runTransaction(async tx=>{
+        const [doc,active]=await tx.getAll(ref,ref.parent.doc('activeBattle'));
+        const roster=toPublicSnapshot(doc.data());
+        const {instanceId,moveId,slot,expectedRevision}=input;
+        const member=roster.pokemon.find(m=>m.instanceId===instanceId);
+        const index=roster.pendingMoves?.findIndex(q=>q.instanceId===instanceId&&q.moveId===moveId)??-1;
+        if(!member||active.exists||index<0||expectedRevision!==roster.revision)
+            throw createPartyError("Hãy tải lại đội hình sau trận.","REVISION_CONFLICT",409);
+        if(slot!==null){
+            PokemonInstance.configureMoveCatalog(catalog.moves,catalog.learnsets,PokemonInstance.MOVE_VERSION_GROUP);
+            const mon=PokemonInstance.fromJSON(member);
+            if(!Number.isInteger(slot)||slot<0||slot>3||!mon.learnMove(moveId,slot).success)
+                throw createPartyError("Không thể học chiêu.","INVALID_MOVE",400);
+            member.moves=mon.moves;
+        }
+        roster.pendingMoves.splice(index,1);
+        roster.revision++;
+        tx.update(ref,{pokemon:roster.pokemon,pendingMoves:roster.pendingMoves,revision:roster.revision,updatedAt:FieldValue.serverTimestamp()});
+        return roster;
+    });
+}
 async function calculateEvolution(party, instanceId, db, itemId = null) {
     const member = party.pokemon.find((entry) => entry.instanceId === instanceId);
     if (!member) throw createPartyError("Không tìm thấy Pokémon trong đội hình.", "EVOLUTION_MEMBER_NOT_FOUND", 404);
     const rule = itemId === null
         ? EvolutionRules.forSpecies(member.speciesId)
         : EvolutionRules.forStone(member.speciesId, itemId);
-    if (!rule || (itemId === null && member.level < rule.minimumLevel)) {
+    if (!rule || member.level < rule.minimumLevel || (itemId===null && rule.requiredItemId!=="evolution_stone")) {
         throw createPartyError("Pokémon này chưa đủ điều kiện tiến hóa.", "EVOLUTION_INELIGIBLE", 409);
     }
     const species = await pokemonCatalogService.getEffectiveSpecies(db);
@@ -749,11 +798,13 @@ async function calculateEvolution(party, instanceId, db, itemId = null) {
         maxHp: stats.maxHp,
         currentHp: member.currentHp <= 0 ? 0 : Math.max(1, stats.maxHp - missingHp),
         moves
-    }, speciesById, moveById, learnsetById);
+    }, speciesById, moveById, learnsetById,true);
+    const native=getLevelMoves(learnsetById,member.speciesId,member.level);
+    queueMoves(party,evolved,[...getLevelMoves(learnsetById,target.id,member.level)].filter(id=>!native.has(id)));
     return {
         pokemon: party.pokemon.map((entry) => entry === member ? evolved : entry),
         fromSpeciesId: member.speciesId,
-        speciesId: evolved.speciesId
+        speciesId: evolved.speciesId, consumed:rule.quantity
     };
 }
 
@@ -786,7 +837,7 @@ async function calculateCandyGrowth(party, instanceId, moveChoices, effect, db) 
     const errorPrefix = isExpCandy ? "EXP_CANDY" : "RARE_CANDY";
     const member = party.pokemon.find((entry) => entry.instanceId === instanceId);
     if (!member) throw createPartyError("Pokémon không còn trong đội hình.", errorPrefix + "_TARGET_NOT_FOUND", 404);
-    if (member.level >= MAX_LEVEL) {
+    if (member.level >= EvolutionRules.cap(member.speciesId) || (!isExpCandy && member.level>=EvolutionRules.settings().rare)) {
         throw createPartyError("Pokémon đã đạt cấp tối đa.", errorPrefix + "_MAX_LEVEL", 409);
     }
 
@@ -802,7 +853,7 @@ async function calculateCandyGrowth(party, instanceId, moveChoices, effect, db) 
         throw createPartyError("Dữ liệu Pokémon đã lưu không hợp lệ.", "PARTY_DATA_INVALID", 500);
     }
 
-    const growth = isExpCandy ? target.gainExp(effect.amount) : target.gainRareCandyLevel();
+    const growth = isExpCandy ? target.gainExp(EvolutionRules.settings().candy * (effect.quantity??1)) : target.gainRareCandyLevel();
     if (!isExpCandy && growth.levelsGained !== 1) {
         throw createPartyError("Không thể tăng đúng một cấp.", "PARTY_DATA_INVALID", 500);
     }
@@ -817,19 +868,20 @@ async function calculateCandyGrowth(party, instanceId, moveChoices, effect, db) 
         if (!target.learnMove(moveId, moveChoices[moveId]).success) throw invalidChoices();
         learnedMoves.push(moveId);
     }
-    const updated = normalizePokemon(target.toJSON(), speciesById, moveById, learnsetById);
+    if(isExpCandy && growth.expGained<=0)throw createPartyError("EXP cũ đã đủ mốc. Hãy chiến đấu để cập nhật cấp.","EXP_CANDY_MAX_LEVEL",409);
+    const updated = normalizePokemon(target.toJSON(), speciesById, moveById, learnsetById,true);
     return {
         pokemon: party.pokemon.map((entry) => entry === member ? updated : entry),
         previousLevel: member.level,
         level: updated.level,
         learnedMoves,
-        ...(isExpCandy ? { previousExp: member.exp, exp: updated.exp, expAmount: effect.amount } : {})
+        ...(isExpCandy ? { previousExp: member.exp, exp: updated.exp, expAmount: growth.expGained, consumed: Math.ceil(growth.expGained/EvolutionRules.settings().candy) } : {})
     };
 }
 
 module.exports = {
     evolvePartyPokemon,
-    calculateEvolution,
+    calculateEvolution,queueMoves,resolveMove,
     getPokemonBox,
     transferPokemonBox,
     toPublicSnapshot,

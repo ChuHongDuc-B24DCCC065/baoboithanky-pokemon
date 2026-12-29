@@ -60,7 +60,7 @@ module.exports = async function run(browser, base) {
     const db=getFirestore(),species=await getEffectiveSpecies();
     const catalog=getCatalogData(species);
     PI.configureMoveCatalog(catalog.moves,catalog.learnsets,PI.MOVE_VERSION_GROUP);
-    const mon=new PI(species[6],90).toJSON();
+    const mon=new PI(species[8],90).toJSON();
     await service.getPartyDocumentRef(db,uid).set({...service.createInitialPartyData(),revision:1,starterChosen:true,
       activePokemonId:mon.instanceId,pokemon:[mon],migration:{status:'completed',result:'imported'}});
     await page.reload();
@@ -182,7 +182,7 @@ module.exports = async function run(browser, base) {
       migration: { status: 'completed', result: 'imported' },
     });
   }
-  const mons = [pokemon('004', 16, 0), pokemon('007', 5, 1), pokemon('019', 5, 2)];
+  const mons = [pokemon('004', 30, 0), pokemon('007', 5, 1), pokemon('019', 5, 2)];
   mons[0].currentHp = 2;
   await seedTeam(mons);
   await eco.update({ balance: 100 });
@@ -446,7 +446,7 @@ module.exports = async function run(browser, base) {
       const groups=await page.locator('.settings-grid strong').allTextContents();
       assert.equal(new Set(groups).size,14);
       const expected=['title','roster','rare','spawnSeconds','commonLifetime','catchPercent','grace',
-        'purchaseStack','purchaseLimit','pins','mailPage','campaignBatch','rolePage','auditPage',
+        'itemStack','purchaseLimit','pins','mailPage','campaignBatch','rolePage','auditPage',
         'ticketBuy','ticketUse'];
       for(const prefix of ['boss','elite'])for(const suffix of ['sleep','confusion','residual','debuff','grace'])
         expected.push(prefix+suffix);
@@ -456,15 +456,20 @@ module.exports = async function run(browser, base) {
         for(const stat of ['Level','Story','Xp','Char','Gold','Loot'])expected.push('dungeon'+stat+i);
       }
       assert.deepEqual(fields.sort(),expected.sort());
+      const stack=page.locator('.settings-grid [name="itemStack"]');
+      assert.equal(await stack.inputValue(),'99999');
+      await stack.fill('1234');
       await page.fill('.settings-grid [name="pins"]','4');
       await page.click('#settings-workspace [data-act="publish"]');
       await page.click('.admin-confirm [value="yes"]');
       await page.getByText('Đang áp dụng v1',{exact:true}).waitFor();
+      assert.equal(await page.evaluate(async()=> (await (await fetch('/api/economy/limits')).json()).data.itemStack),1234);
       await page.selectOption('#settings-workspace select','0');
       await page.click('#settings-workspace [data-act="restore"]');
       await page.click('.admin-confirm [value="yes"]');
       await page.getByText('Đang áp dụng v2',{exact:true}).waitFor();
       assert.equal(await page.inputValue('.settings-grid [name="pins"]'),'3');
+      assert.equal(await stack.inputValue(),'99999');
       console.log('PASS settings 14 groups, publish and restore');
       await page.click('[data-tab="quests"]');
       await page.waitForFunction(()=>document.querySelector('#quest-list').options.length===339);
@@ -595,11 +600,15 @@ module.exports = async function run(browser, base) {
     await close();
   });
   await test('evolve', async () => {
+    await eco.update({'items.evolution_stone':1});
+    await reload();
     await open('Pokémon');
     await p.click('[data-pokemon-status-index="0"]');
     await p.getByRole('button', { name: /Tiến hóa thành/ }).click();
     await p.click('#game-dialog [value="accept"]');
     await check(async () => (await read(party)).pokemon[0].speciesId === '005');
+    await p.click('.growth-scene button');
+    assert.equal((await read(eco)).items.evolution_stone||0,0);
     await close();
   });
   await test('switchParty', async () => {
@@ -710,6 +719,11 @@ module.exports = async function run(browser, base) {
     await encounter('010', 1);
     await fight('WIN', p.locator('.rpg-move-action:enabled').first());
     assert.ok((await read(eco)).balance > beforeFight, 'Missing battle reward');
+    if(process.env.WILD_SHARED!=='0'){
+      const saved=(await read(party)).pokemon[0];
+      assert(saved.exp>0,'EXP trận hoang dã phải được ghi trên server');
+      assert.equal(await p.evaluate(()=>window._pokeGameInstance.pokemonPartyService.party[0].exp),saved.exp);
+    }
   });
 
   await test('defeat', async () => {
@@ -724,7 +738,7 @@ module.exports = async function run(browser, base) {
     assert.equal(saved.currentHp, 0);
   });
   // Two more cases use a separate Eevee fixture for stone evolution and cancelled release.
-  const eevee = pokemon('133', 16, 'eevee');
+  const eevee = pokemon('133', 30, 'eevee');
   await seedTeam([eevee, pokemon('007', 5, 'reserve'), pokemon('019', 5, 'cancel')]);
   await eco.update({ 'items.fire_stone': 1 });
   await reload();
@@ -766,8 +780,8 @@ module.exports = async function run(browser, base) {
   console.log('PASS 18/18');
   if(process.env.POKE_WORLD_UI==='1'){
     const fullCode='FULL'+Date.now();
-    await createRewardCode({code:fullCode,gold:7,items:{potion_standard:1}},db);
-    await eco.update({'items.potion_standard':999});
+    await createRewardCode({code:fullCode,gold:7,items:{potion_standard:10000,poke_ball:6000}},db);
+    await eco.update({'items.potion_standard':90000});
     await reload();
     const balance=(await read(eco)).balance;
     try{
@@ -775,19 +789,20 @@ module.exports = async function run(browser, base) {
       await p.fill('#rpg-reward-code',fullCode);
       await btn('Nhận thưởng');
       await p.locator('#rpg-reward-code-status').filter({hasText:'Đã gửi vào Hộp thư'}).waitFor();
-      await close();
+      await p.locator('#rpg-inventory-total-items').filter({hasText:'99.999/loại'}).waitFor();
+      await btn('Mở Hộp thư');
       const card=p.locator('article').filter({hasText:fullCode});
-      await open('Hộp thư');
+      const balls=(await read(eco)).items.poke_ball||0;
       await card.getByText('Đánh dấu đã đọc').click();
       await card.getByText('Đánh dấu đã đọc').waitFor({state:'hidden'});
       await card.getByText('Nhận quà').click();
-      await p.getByText(/Túi đầy\. Hãy bán/).waitFor();
+      await p.getByText(/Túi đầy.*90\.000.*99\.999.*10\.000.*dùng bớt 1\./).waitFor();
       assert.equal((await read(eco)).balance,balance);
       await close();
       await open('Cửa hàng');
       await p.locator('.rpg-shop-tab').last().click();
-      await p.locator('.rpg-shop-entry').filter({hasText:'Đang có: 999'}).locator('.rpg-shop-sell').click();
-      await check(async()=> (await read(eco)).items.potion_standard===998);
+      await p.locator('.rpg-shop-entry').filter({hasText:'Đang có: 90000'}).locator('.rpg-shop-sell').click();
+      await check(async()=> (await read(eco)).items.potion_standard===89999);
       // Bán đồ cũng làm tăng vàng. Lấy số dư sau khi bán làm mốc để kiểm tra đúng phần vàng do lá thư cấp.
       const afterSale=(await read(eco)).balance;
       await close();
@@ -795,7 +810,8 @@ module.exports = async function run(browser, base) {
       await card.getByText('Nhận quà').click();
       await p.getByText('Đã nhận quà',{exact:true}).waitFor();
       assert.equal((await read(eco)).balance,afterSale+7);
-      assert.equal((await read(eco)).items.potion_standard,999);
+      assert.equal((await read(eco)).items.potion_standard,99999);
+      assert.equal((await read(eco)).items.poke_ball,balls+6000);
       await card.getByText('Xóa thư đã nhận').click();
       await card.waitFor({state:'hidden'});
       assert((await db.doc('users/'+uid+'/mailReceipts/code:'+fullCode).get()).exists);
@@ -847,3 +863,5 @@ module.exports = async function run(browser, base) {
     }
   }
 };
+
+module.exports.register=register;

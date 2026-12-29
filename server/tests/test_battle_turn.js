@@ -518,6 +518,7 @@ function assertSharedExperience(equipped = false) {
     const last = member("Third");
     const fainted = member("Fainted", { hp: 0 });
     const benched = member("Benched");
+    for(const m of [lead,next,last,fainted,benched])m.speciesId="003";
     let heldItem = equipped ? ItemCatalog.getItem("lucky_egg") : null;
     const inventory = { getEquipment: () => ({ held_item: heldItem }) };
     const { battle } = battleFixture(lead, member("Wild"), inventory);

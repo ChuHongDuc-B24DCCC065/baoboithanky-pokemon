@@ -237,7 +237,7 @@ console.log("\n=== SUITE 1: Item Catalog & Metadata Dictionary ===");
         })
     );
     assert("1.10: Item giao dịch được có giá nguyên dương và giá bán bằng nửa giá mua làm tròn xuống",
-        ItemCatalog.getItem("dungeon_ticket") && shopItems.every(([id, item]) => id === "dungeon_ticket"
+        ItemCatalog.getItem("dungeon_ticket") && shopItems.every(([id, item]) => id === "evolution_stone" ? item.shop.buyable && item.shop.buyPrice===600 && !item.shop.sellable && item.shop.sellPrice===null : id === "dungeon_ticket"
             ? item.shop.buyable && item.shop.buyPrice === 3000 && !item.shop.sellable && item.shop.sellPrice === null
             : expectedTradeableItems.has(id)
             ? item.shop.buyable && item.shop.sellable && Number.isInteger(item.shop.buyPrice) && item.shop.buyPrice > 0 &&
@@ -401,6 +401,7 @@ console.log("\n=== SUITE 2: Inventory Service & Anti-Spam Safeguards ===");
     }
     const retryButton = { style: {} };
     const stoneUI = Object.create(InventoryUI.prototype);
+    stoneUI.inventoryService={getItemQuantity:()=>1};
     stoneUI.hud = { game: { pokemonPartyService: { getPendingPartyItem: () => ({ itemId: "thunder_stone" }) } } };
     stoneUI.syncPartyItemRetry({ querySelector: () => retryButton });
     assert("2.13c-3: Túi đồ hiện nút xác nhận Đá Sấm kể cả khi không chọn vật phẩm",
@@ -422,7 +423,7 @@ console.log("\n=== SUITE 2: Inventory Service & Anti-Spam Safeguards ===");
         addEventListener(event, listener) { this.listeners[event] = listener; }
     });
     try {
-        const chosenEevee = { instanceId: "eevee_test", name: "Eevee", speciesId: "133", level: 23 };
+        const chosenEevee = { instanceId: "eevee_test", name: "Eevee", speciesId: "133", level: 30 };
         const pikachu = { instanceId: "pikachu_test", name: "Pikachu", speciesId: "025", level: 13 };
         const party = {
             revision: 8, isReady: true, isSynchronized: true,
@@ -439,7 +440,7 @@ console.log("\n=== SUITE 2: Inventory Service & Anti-Spam Safeguards ===");
             stoneUI.submitPartyItem = (value) => { selection = value; };
             button.listeners.click();
             assert(`2.13c-5: ${itemId} lọc Pikachu và hiển thị đúng nhánh Eevee`,
-                picker.children.length === 2 && preview.textContent === `Eevee → ${target}` &&
+                picker.children.length === 2 && preview.textContent === `Eevee → ${target} · Cấp 30 · Cần 1 viên` &&
                 selection?.itemId === itemId && selection.instanceId === chosenEevee.instanceId && selection.expectedRevision === 8);
         }
     } finally {

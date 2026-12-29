@@ -1175,10 +1175,11 @@
             const target=reference.querySelector('.system-list');
             try{
                 const data=await adminApi('pokemon/reference');
+                renderGrowthTools(data,reference);
                 reference.oninput=()=>{
                     const query=reference.querySelector('input').value.trim().toLowerCase();
                     const kind=reference.querySelector('select').value;
-                    const rows=kind==='moves'?data.records:data.branches;
+                    const rows=({moves:data.records,evolution:data.branches,growth:data.growthRows,caps:data.capRows})[kind];
                     target.replaceChildren(...data[kind].flatMap((line,i)=>{
                         if(!line.toLowerCase().includes(query))return [];
                         const el=document.createElement('p');
@@ -1220,9 +1221,27 @@
                         if(row.power!==null)field('power','Sức mạnh',null,250);
                         field('accuracy','Chính xác (%)',null,100);
                         field('cooldown','Hồi chiêu (1–5 lượt, trống dùng mặc định)',null,5);
-                    }else if(row.level)field('level','Cấp tiến hóa',null,100);
-                    else field('stone','Đá tiến hóa',data.stones);
+                    }else if(kind==='evolution'){
+                        field('level','Cấp tiến hóa',null,99);
+                        field('stone','Đá tiến hóa',data.stones);
+                        field('quantity','Số viên',null,99);
+                    }else field('value','Giá trị',null,kind==='caps'?100:5000);
                     const message=document.createElement('span');
+                    const draftKey='growth-draft:'+kind+':'+row.id;
+                    if(kind!=='moves'){
+                        const draft=document.createElement('button');
+                        draft.type='button';draft.textContent='Lưu nháp trên máy';
+                        draft.onclick=()=>{
+                            localStorage.setItem(draftKey,JSON.stringify({revision:data.revision,values:Object.fromEntries(new FormData(box))}));
+                            message.textContent='Đã lưu nháp. Nhấn Lưu để xuất bản.';
+                        };
+                        box.append(draft);
+                        const saved=JSON.parse(localStorage.getItem(draftKey)||'null');
+                        if(saved?.revision===data.revision){
+                            for(const [k,v] of Object.entries(saved.values))if(box.elements.namedItem(k))box.elements.namedItem(k).value=v;
+                            message.textContent='Đang xem bản nháp trên máy';
+                        }
+                    }
                     for(const label of ['Lưu','Khôi phục gốc','Hủy']){
                         const btn=document.createElement('button');
                         btn.type=label==='Lưu'?'submit':'button';
@@ -1235,6 +1254,7 @@
                         if(!await window.adminConfirm((value===null?'Khôi phục ':'Lưu ')+el.firstChild.textContent+'?'))return;
                         try{
                             await adminApi('pokemon/reference',{kind,id:row.id,value,revision:data.revision},'PATCH');
+                            localStorage.removeItem(draftKey);
                             await reference.ontoggle();
                         }catch(err){
                             message.textContent=err.message==='CATALOG_CHANGED'?'Dữ liệu đã đổi. Đóng và mở lại danh mục.':'Không thể lưu. Kiểm tra điều kiện và quyền sửa.';
@@ -1246,7 +1266,7 @@
                         if(kind==='moves'){
                             for(const k of ['accuracy','power','cooldown'])v[k]=v[k]?Number(v[k]):null;
                             save(v);
-                        }else save(v.stone||Number(v.level));
+                        }else save(kind==='evolution'?{minimumLevel:Number(v.level),requiredItemId:v.stone,quantity:Number(v.quantity)}:Number(v.value));
                     };
                     box.append(message);
                     el.after(box);
@@ -1633,7 +1653,7 @@
                 const messages = {
                     REWARD_CODE_EXISTS: "Mã này đã tồn tại.",
                     INVALID_REWARD_CODE: "Mã phải dài 3–40 ký tự và chỉ dùng chữ cái, số hoặc dấu gạch ngang.",
-                    INVALID_CODE_REWARD: "Hãy nhập phần thưởng hợp lệ. Mỗi vật phẩm tối đa 999 và tổng tối đa 5.000.",
+                    INVALID_CODE_REWARD: "Hãy nhập phần thưởng hợp lệ. Mỗi vật phẩm tối đa 99.999.",
                     INVALID_REWARD_CODE_CONFIG: "Kiểm tra hạn dùng và tổng lượt nhận. Hạn dùng phải ở tương lai.",
                     REWARD_CODE_NOT_FOUND: "Không tìm thấy mã thưởng."
                 };
@@ -1719,7 +1739,7 @@
                 const row = document.createElement("div");
                 row.className = "reward-code-item";
                 row.innerHTML = '<label>Vật phẩm <select required></select></label>' +
-                    '<label>Số lượng <input type="number" min="1" max="999" step="1" value="1" required></label>' +
+                    '<label>Số lượng <input type="number" min="1" max="99999" step="1" value="1" required></label>' +
                     '<button type="button" class="btn btn-secondary btn-sm">Bỏ vật phẩm</button>';
                 const select = row.querySelector("select");
                 select.append(new Option("Chọn vật phẩm", ""));
@@ -1797,4 +1817,94 @@
         if (refreshItems) refreshItems.addEventListener("click", fetchItemCatalog);
         checkAdminAuth();
     });
+
+// Mô phỏng trên cấu hình đang xuất bản. Không thay đổi bất kỳ tài khoản nào.
+function renderGrowthTools(data,reference){
+    const root=document.querySelector('#growth-tools .admin-tools');
+    if(!root)return;
+    root.replaceChildren();
+    const config=Object.fromEntries(data.growthRows.map(r=>[r.id,r.value]));
+    window.PokeEvolutionRules.applyOverrides({}, {},config);
+    function field(label,values,max=100){
+        const el=document.createElement(Array.isArray(values)?'select':'input');
+        if(Array.isArray(values))for(const [key,title] of values)el.add(new Option(title,key));
+        else {el.type='number';el.min=0;el.max=max;el.value=values;}
+        const wrap=document.createElement('label');
+        wrap.append(label,el);root.append(wrap);return el;
+    }
+    const type=field('Hệ',[['','Tất cả'],...data.types.map(v=>[v,v])]);
+    const species=field('Pokémon',data.profiles.map(p=>[p.id,p.id+' '+p.name]));
+    type.onchange=()=>{
+        for(const o of species.options)o.hidden=!!type.value&&!data.profiles.find(p=>p.id===o.value).types.includes(type.value);
+        species.value=[...species.options].find(o=>!o.hidden)?.value||'';
+    };
+    const goal=field('Đích tiến hóa',[]);
+    const start=field('Cấp đầu',1),end=field('Cấp đích',100),enemy=field('Cấp đối thủ',20);
+    const source=field('Nguồn',[['wild','Hoang dã'],['training','Sân luyện'],['dungeon','Bí cảnh cơ bản']]);
+    const members=field('Tham chiến',1,6),bonus=field('Bonus %',0,500),candy=field('Kẹo',0,999);
+    const out=document.createElement('p');root.append(out);
+    function render(){
+        let s=data.profiles.find(p=>p.id===species.value);
+        if(!s)return;
+        const branches=data.branches.filter(b=>b.from===s.id);
+        if(goal.dataset.id!==s.id){
+            goal.dataset.id=s.id;goal.replaceChildren();
+            for(const b of branches)goal.add(new Option(data.profiles.find(p=>p.id===b.id).name,b.id));
+            goal.disabled=branches.length<2;
+        }
+        const fields=[start,end,enemy,members,bonus,candy];
+        if(fields.some(el=>!el.value||!el.checkValidity())||+start.value<1||+end.value<+start.value||+enemy.value<1||+members.value<1){
+            out.textContent='Kiểm tra cấp và số lượng.';return;
+        }
+        let xp=0,l=+start.value;
+        const gates=[];
+        // Cộng riêng từng giai đoạn vì EXP dư bị chặn khi tiến hóa.
+        const segments=[];
+        let segment=0;
+        while(l<=+end.value){
+            if(l>=s.cap){
+                const b=data.branches.find(b=>b.from===s.id&&(b.id===goal.value||s.id!==species.value));
+                if(!b)break;
+                segments.push(segment);
+                segment=0;
+                gates.push('Lv.'+l+' · '+b.quantity+' × '+b.stone);
+                s=data.profiles.find(p=>p.id===b.id);
+                continue;
+            }
+            if(l===+end.value)break;
+            const step=window.PokeEvolutionRules.threshold(l);
+            xp+=step;segment+=step;l++;
+        }
+        const per=Math.floor(config[source.value]*enemy.value*(100+Number(bonus.value))/100/members.value);
+        let candies=0,battles=0,available=Number(candy.value);
+        for(const part of [...segments,segment]){
+            const needed=Math.ceil(part/config.candy),used=Math.min(available,needed);
+            candies+=needed;
+            available-=used;
+            if(per)battles+=Math.ceil(Math.max(0,part-used*config.candy)/per);
+        }
+        const {maxHp,stats}=window.PokePokemonInstance.calculateStats(s.baseStats,l,s.legendary);
+        out.textContent=[s.name+' Lv.'+l,xp+' EXP',candies+' viên nếu chỉ dùng kẹo',
+            per?battles+' trận ước tính':'EXP mỗi trận quá thấp',...gates,
+            'HP '+maxHp,'ATK '+stats.attack,'DEF '+stats.defense,'Sp.ATK '+stats.specialAttack,
+            'Sp.DEF '+stats.specialDefense,'SPD '+stats.speed].join(' · ');
+    }
+    root.oninput=render;type.addEventListener('change',render);render();
+    if(!window.adminAccess.permissions.includes('pokemon.edit')||!data.history.length)return;
+    const history=field('Phiên bản',data.history.map(h=>[h.revision,'#'+h.revision+' · '+(h.kind||'Gốc')+' '+(h.id||'')]));
+    const restore=document.createElement('button');restore.type='button';restore.textContent='Khôi phục tăng trưởng';
+    restore.onclick=async()=>{
+        if(!await window.adminConfirm('Khôi phục EXP và tiến hóa bản '+history.value+'?'))return;
+        try{
+            await adminApi('pokemon/reference',{kind:'restoreGrowth',value:Number(history.value),revision:data.revision},'PATCH');
+            await reference.ontoggle();
+        }catch{out.textContent='Không thể khôi phục. Kiểm tra quyền và phiên bản.';}
+    };
+    root.append(restore);
+}
+document.querySelector('#growth-tools')?.addEventListener('toggle',async function(){
+    if(!this.open)return;
+    try{renderGrowthTools(await adminApi('pokemon/reference'),document.querySelector('#species-reference'));}
+    catch{this.querySelector('div').textContent='Không tải được cấu hình.';}
+});
 })();

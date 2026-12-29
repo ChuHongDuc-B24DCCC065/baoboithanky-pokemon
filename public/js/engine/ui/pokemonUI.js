@@ -226,7 +226,9 @@
         };
         refresh();
         try {
-            const result = await party.evolvePokemon(selection);
+            const result = selection?.itemId
+                ? await party.usePartyItem(selection,this.game.inventoryService)
+                : await party.evolvePokemon(selection);
             this.modalManager.showToast(result.message);
         } catch {
             this.modalManager.showToast("Chưa xác nhận được lượt tiến hóa. Hãy kiểm tra lại trong Đội hình.");
@@ -395,13 +397,16 @@
             level.setAttribute("data-status-field", "level");
             const currentLevel = Number.isInteger(pokemon.level) && pokemon.level > 0 ? pokemon.level : 1;
             const currentExp = Number.isFinite(pokemon.exp) && pokemon.exp >= 0 ? pokemon.exp : 0;
-            const expToNextLevel = currentLevel >= 100 ? 0 : currentLevel * 50;
+            const expToNextLevel = currentLevel >= EvolutionRules.cap(pokemon.speciesId) ? 0 : EvolutionRules.threshold(currentLevel);
             const expProgress = expToNextLevel > 0
                 ? Math.max(0, Math.min(100, (currentExp / expToNextLevel) * 100))
                 : 100;
+            const nextStep=EvolutionRules.forSpecies(pokemon.speciesId);
+            const hasStone=EvolutionRules.branches(pokemon.speciesId).some(r=>
+                this.game.inventoryService?.getItemQuantity(r.requiredItemId)>=r.quantity);
             const exp = addText(summary, "div", "pokemon-status-exp", expToNextLevel > 0
                 ? "EXP: " + currentExp + " / " + expToNextLevel
-                : "EXP: MAX");
+                : nextStep?(hasStone?"🔒 EXP · Sẵn sàng tiến hóa":"🔒 EXP · Thiếu đá tiến hóa"):"EXP: MAX");
             exp.setAttribute("data-status-field", "exp");
             const expTrack = document.createElement("div");
             expTrack.className = "pokemon-status-exp-track";
@@ -415,6 +420,7 @@
             expFill.className = "pokemon-status-exp-fill";
             expFill.setAttribute("data-status-field", "exp-progress");
             expFill.style.cssText = "width: " + expProgress + "%; height: 100%; background: #38d9a9; transition: width 0.2s ease;";
+            expFill.style.background=expToNextLevel?"#65b9ff":nextStep?(hasStone?"#ffdf69":"#fb923c"):"#c5a4ff";
             expTrack.appendChild(expFill);
             summary.appendChild(expTrack);
             const hp = addText(summary, "div", "pokemon-status-hp", "HP: " + pokemon.currentHp + " / " + pokemon.maxHp);
@@ -454,20 +460,55 @@
         const footer = document.createElement("div");
         footer.className = "rpg-modal-footer";
         const pending = partyService?.getPendingEvolution?.();
-        const rule = EvolutionRules.forSpecies(pokemon?.speciesId);
-        if (pending || (rule && !rule.requiredItemId && pokemon.level >= rule.minimumLevel)) {
+        const pendingMove=partyService?.pendingMoves?.find(q=>q.instanceId===pokemon?.instanceId);
+        if(pendingMove){
+            const select=document.createElement("select");
+            select.setAttribute("aria-label","Chọn chiêu thay thế");
+            select.add(new Option("Bỏ qua "+pendingMove.moveId,""));
+            if(pokemon.moves.length<4)select.add(new Option("Học "+pendingMove.moveId,"0"));
+            else pokemon.moves.forEach((m,i)=>select.add(new Option("Thay "+m.moveId+" bằng "+pendingMove.moveId,String(i))));
+            body.appendChild(select);
+            const learn=addText(body,"button","rpg-btn-primary","Xác nhận chiêu chờ học");
+            learn.onclick=async()=>{
+                learn.disabled=true;
+                try{
+                    const {csrfToken}=await partyService._captureRequest("/api/auth/csrf-token");
+                    const state=await partyService._captureRequest("/api/party/learn",{method:"POST",
+                        headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},
+                        body:JSON.stringify({...pendingMove,slot:select.value===""?null:Number(select.value),expectedRevision:partyService.revision})});
+                    partyService.applySnapshot(state,true);
+                    this.modalManager.showModalContent("pokemon_status");
+                }catch{this.modalManager.showToast("Chưa cập nhật được chiêu. Hãy tải lại đội hình.");learn.disabled=false;}
+            };
+        }
+        const branches=EvolutionRules.branches(pokemon?.speciesId);
+        for(const rule of pending?[null]:branches){
             const target = this.game?.speciesCatalog?.find((entry) => entry.id === rule?.toSpeciesId);
             const selection = pending ? null : {
                 instanceId: pokemon.instanceId,
-                fromSpeciesId: pokemon.speciesId,
+                fromSpeciesId: pokemon.speciesId,itemId:rule.requiredItemId,
                 expectedRevision: partyService.revision
             };
             const button = addText(footer, "button", "rpg-btn-primary",
                 pending ? "Xác nhận lại lượt tiến hóa" : target ? `Tiến hóa thành ${target.name}` : "Chưa có dữ liệu dạng tiến hóa");
             button.type = "button";
-            button.disabled = Boolean(this._evolutionBusy || (!pending && !target));
+            const stone=global.PokeItemCatalog?.getItem(rule?.requiredItemId);
+            const owned=this.game.inventoryService?.getItemQuantity(rule?.requiredItemId)||0;
+            if(!pending){
+                const info=addText(body,"div","growth-preview","");
+                addText(info,"strong","growth-title",target?.name+" · Lv."+rule.minimumLevel+" · "+stone?.name+" "+owned+"/"+rule.quantity);
+                if(target && pokemon.constructor.calculateStats){
+                    const next=pokemon.constructor.calculateStats(target.baseStats,pokemon.level,target.legendary===true);
+                    const labels={attack:"ATK",defense:"DEF",specialAttack:"Sp.ATK",specialDefense:"Sp.DEF",speed:"SPD"};
+                    addText(info,"span","growth-type",target.types.join(" / "));
+                    addText(info,"span","","HP "+pokemon.maxHp+" → "+next.maxHp);
+                    for(const key of Object.keys(next.stats))addText(info,"span","",(labels[key]||key)+" "+pokemon.stats[key]+" → "+next.stats[key]);
+                }
+                if(branches.length>1)body.appendChild(button);
+            }
+            button.disabled = Boolean(this._evolutionBusy || (!pending && (!target||pokemon.level<rule.minimumLevel||owned<rule.quantity)));
             button.addEventListener("click", async () => {
-                if (pending || (target && await global.gameDialog(`Tiến hóa ${pokemon.name} thành ${target.name}?`, "Tiến hóa", "Tiến hóa"))) {
+                if (pending || (target && await global.gameDialog(`Tiến hóa ${pokemon.name} thành ${target.name} với ${rule.quantity} ${stone.name}?`, "Tiến hóa", "Tiến hóa"))) {
                     this.submitEvolution(selection);
                 }
             });

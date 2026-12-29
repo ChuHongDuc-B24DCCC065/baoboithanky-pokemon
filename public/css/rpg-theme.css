@@ -292,3 +292,25 @@ body :is(button,summary,input,select):focus-visible {outline:2px solid var(--gol
     #rpg-battle-container .rpg-battle-msg-box,#rpg-battle-container .rpg-battle-actions {grid-column:2;margin:0}
     #rpg-battle-container .rpg-battle-btn {padding:6px}
 }
+
+.growth-preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr));gap:5px 12px;padding:12px;margin:12px 0 6px;color:#cef4ea;background:#0f2031;border:1px solid #30615e;border-radius:8px;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.65;overflow-wrap:anywhere}
+.growth-title,.growth-type{grid-column:1/-1;color:#ffdf89}
+.growth-type{color:#7fd4cf;font-size:11px;letter-spacing:1px}
+.growth-scene,.growth-level{color:#ffe08a;border:3px solid #72dac6;background:#101f36;text-align:center;padding:18px;box-shadow:0 0 0 4px #07111e;font:700 16px system-ui}
+.growth-scene{margin:auto;width:min(90vw,430px);border-radius:10px}
+.growth-scene::backdrop{background:#020915cc}
+.growth-level{position:fixed;z-index:2147483646;top:12%;left:50%;transform:translateX(-50%);pointer-events:none}
+.growth-orbit{position:relative;margin:16px auto;width:min(55vw,35vh,240px);aspect-ratio:1;background:radial-gradient(circle,#bcfff9,#267c91 37%,transparent 70%)}
+.growth-orbit:before{content:"✦    ◆    ✦";position:absolute;inset:0;border:3px dashed #ffe59b;border-radius:50%;animation:growOrbit 4s ease-in forwards}
+.growth-orbit img{position:absolute;inset:15%;width:70%;height:70%;object-fit:contain;image-rendering:pixelated;animation:growOut 4s both}
+.growth-orbit img+img{animation:growIn 1s 3.5s both}
+@keyframes growOrbit{to{transform:rotate(720deg) scale(.2);opacity:0}}
+@keyframes growOut{40%{filter:brightness(1)}80%{opacity:1;filter:brightness(10)}100%{opacity:0;transform:scale(.3)}}
+@keyframes growIn{from{opacity:0;transform:scale(.4);filter:brightness(10)}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.growth-orbit:before,.growth-orbit img:first-child{display:none}.growth-orbit img+img{animation:none}}
+
+/* Cho phép đọc thông báo dài khi nhiều loại quà cùng vượt giới hạn. */
+.rpg-modal-footer.mail-status {display:block;max-height:25vh;overflow:auto;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+#rpg-inventory-total-items {white-space:normal;line-height:1.4;min-width:0}
+.bag-space {color:#67e8cd;font-size:13px}
+#rpg-reward-code-status .mail-action {margin:4px}

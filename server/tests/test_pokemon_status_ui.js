@@ -87,6 +87,7 @@ async function run() {
         assert.strictEqual(closeCalls, 1);
         assert.strictEqual(JSON.stringify(pokemon.toJSON()), before, "Status navigation must remain read-only");
 
+        pokemon.speciesId="003";
         pokemon.level = 100;
         pokemon.exp = 0;
         const maxLevelSnapshot = JSON.stringify(pokemon.toJSON());
@@ -105,6 +106,8 @@ async function run() {
         assert.strictEqual(maxExpFill.style.cssText.includes("width: 100%"), true);
         assert.strictEqual(JSON.stringify(pokemon.toJSON()), maxLevelSnapshot, "MAX rendering must remain read-only");
 
+        global.PokeItemCatalog=require("../../public/js/engine/ui/itemCatalog");
+        ui.game.inventoryService={getItemQuantity:()=>2};
         const evolutionLabels = [];
         const evolutionSelections = [];
         global.gameDialog = (message) => {
@@ -115,7 +118,7 @@ async function run() {
         ui.game.speciesCatalog = sourceSpecies;
         ui.game.pokemonPartyService.revision = 12;
         for (const [from, targetLabel] of [["004", "Charmeleon"], ["005", "Charizard"], ["008", "Blastoise"]]) {
-            party[0] = new PokemonInstance(sourceSpecies.find((entry) => entry.id === from), 36);
+            party[0] = new PokemonInstance(sourceSpecies.find((entry) => entry.id === from), 60);
             ui.selectedPokemonInstanceId = party[0].instanceId;
             let evolveButton = null;
             walk(ui.renderStatus(() => {}), (element) => {
@@ -123,9 +126,9 @@ async function run() {
             });
             assert(evolveButton);
             await evolveButton.listeners.click();
-            assert.strictEqual(evolutionLabels.at(-1), `Tiến hóa ${party[0].name} thành ${targetLabel}?`);
+            assert.strictEqual(evolutionLabels.at(-1), `Tiến hóa ${party[0].name} thành ${targetLabel} với ${from==="004"?1:2} Đá Tiến Hóa?`);
             assert.deepStrictEqual(evolutionSelections.at(-1), {
-                instanceId: party[0].instanceId, fromSpeciesId: from, expectedRevision: 12
+                instanceId: party[0].instanceId, fromSpeciesId: from, itemId:"evolution_stone", expectedRevision: 12
             });
         }
 

@@ -34,7 +34,8 @@ async function run(){
     const initial=await editorSettings.read();
     const values={...initial.values,pins:4};
     assert.equal(editorSettings.validate({...values,pins:0}),false);
-    assert.equal(editorSettings.validate({...values,purchaseStack:1}),false);
+    assert.equal(editorSettings.validate({...values,itemStack:100000}),false);
+    assert.equal(editorSettings.validate({...values,itemStack:1}),true);
     await editorSettings.edit(uid,{action:'publish',values,expectedRevision:initial.revision});
     await assert.rejects(editorSettings.edit(uid,{action:'publish',values,expectedRevision:initial.revision}),{code:'REVISION_CONFLICT'});
     const restored=await editorSettings.edit(uid,{action:'restore',version:initial.revision,expectedRevision:initial.revision+1});

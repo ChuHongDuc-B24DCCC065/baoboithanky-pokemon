@@ -64,9 +64,9 @@ module.exports=async function(browser,base,register){
         assert.equal(await power(),47);
 
         await admin.selectOption('#species-reference select','evolution');
-        await changeRule(/Bulbasaur → Ivysaur/,'level','35',400);
-        await changeRule(/Bulbasaur → Ivysaur/,'level','17');
-        assert.equal((await gameCatalog()).evolution['002'],17);
+        await changeRule(/Bulbasaur → Ivysaur/,'level','65',400);
+        await changeRule(/Bulbasaur → Ivysaur/,'level','31');
+        assert.equal((await gameCatalog()).evolution['002'].minimumLevel,31);
         async function verifyClient(power,level){
             await b.page.reload({waitUntil:'domcontentloaded'});
             await b.page.waitForFunction(()=>window._pokeGameInstance?.pokemonPartyService?.isReady);
@@ -75,14 +75,25 @@ module.exports=async function(browser,base,register){
                 window.PokeEvolutionRules.forSpecies('001').minimumLevel
             ]),[power,level]);
         }
-        await verifyClient(47,17);
+        await verifyClient(47,31);
         await changeRule(/Bulbasaur → Ivysaur/);
         assert.deepEqual((await gameCatalog()).evolution,{});
         await admin.selectOption('#species-reference select','moves');
         await changeRule(/^POUND ·/);
         await panel.locator('p').filter({hasText:/^POUND ·.*Hồi 1 lượt/}).waitFor();
         assert.equal(await power(),40);
-        await verifyClient(40,16);
+        await verifyClient(40,30);
+        await admin.selectOption('#species-reference select','growth');
+        await changeRule(/^EXP mỗi viên/,'value','250');
+        assert.equal((await gameCatalog()).growth.candy,250);
+        await changeRule(/^EXP mỗi viên/);
+        await admin.click('#growth-tools summary');
+        const projection=admin.locator('#growth-tools p');
+        await projection.filter({hasText:/582460 EXP.*HP .*ATK .*SPD/}).waitFor();
+        await admin.locator('#growth-tools').getByLabel('Cấp đích').fill('30');
+        await projection.filter({hasText:/Ivysaur Lv\.30.*22320 EXP.*1 × evolution_stone/}).waitFor();
+        await admin.click('#growth-tools summary');
+        console.log('PASS growth configuration and projection');
         console.log('PASS edit and reset move and evolution, reject reversed levels');
         await admin.selectOption('#species-reference select','evolution');
         await admin.getByText(/Bulbasaur → Ivysaur/).first().waitFor();

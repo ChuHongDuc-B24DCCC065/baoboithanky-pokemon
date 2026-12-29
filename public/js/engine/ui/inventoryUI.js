@@ -236,7 +236,13 @@
         this.syncPartyItemRetry(container);
         this.renderItemsGrid(container);
         this.renderItemDetail(container);
-
+        // Chỉ cập nhật nhãn khi phản hồi về để không làm mất số lượng người chơi đang nhập.
+        if (global.gameApi && this.hud?.game?.savedData) {
+            global.gameApi(this.hud.game, "/api/economy/limits").then(({itemStack})=>{
+                this.itemStack=itemStack;
+                this.showCapacity(container);
+            }).catch(()=>this.showCapacity(container));
+        }
         return container;
     };
 
@@ -273,6 +279,12 @@
                 parts.push(`${quantity} × ${Catalog.getItem(id)?.name || id}`);
             }
             status.textContent = (result.alreadyProcessed ? "Mã này đã được ghi nhận. " : "Đã gửi vào Hộp thư · ") + parts.join(", ") + ".";
+            const link=document.createElement("button");
+            link.type="button";
+            link.className="mail-action";
+            link.textContent="Mở Hộp thư";
+            link.onclick=()=>this.modalManager.openModal("mailbox");
+            status.append(" ",link);
             input.value = "";
         } catch (error) {
             status.textContent = "Chưa xác nhận được kết quả. Hãy thử lại cùng mã.";
@@ -375,6 +387,9 @@
         pokemonSelect.setAttribute("aria-label", `Pokémon dùng ${item.name}`);
         const preview = document.createElement("p");
         preview.setAttribute("aria-live", "polite");
+        const amount=document.createElement("input");
+        amount.type="number"; amount.min="1"; amount.max=String(Math.min(999,this.inventoryService.getItemQuantity(item.id)));
+        amount.value="1"; amount.setAttribute("aria-label","Số kẹo EXP");
         const movePanel = document.createElement("div");
         const button = document.createElement("button");
         button.type = "button";
@@ -400,7 +415,8 @@
                 preview.textContent = "Đội hình chưa sẵn sàng.";
                 return;
             }
-            if (!member || member.level >= Instance.MAX_LEVEL) {
+            if(member && !isExpCandy && member.level>=global.PokeEvolutionRules.settings().rare){preview.textContent="Đã đạt giới hạn Kẹo hiếm. Hãy dùng Kẹo EXP.";return;}
+            if (!member || member.level >= member.levelCap()) {
                 preview.textContent = member ? "Pokémon đã đạt cấp tối đa." : "Chọn Pokémon để xem cấp mới và chiêu có thể học.";
                 return;
             }
@@ -409,13 +425,15 @@
                 preview.textContent = "Chưa đọc được dữ liệu chiêu của Pokémon.";
                 return;
             }
-            const growth = isExpCandy ? target.gainExp(item.effect.amount) : target.gainRareCandyLevel();
+            if(isExpCandy&&!amount.checkValidity()){preview.textContent="Số kẹo phải từ 1 đến "+amount.max;return;}
+            const growth = isExpCandy ? target.gainExp(global.PokeEvolutionRules.settings().candy*Number(amount.value)) : target.gainRareCandyLevel();
             preview.textContent = `Cấp ${member.level} → ${growth.newLevel} · EXP ${member.exp} → ${growth.exp}`;
             if (isExpCandy) {
-                const after = growth.newLevel === Instance.MAX_LEVEL
-                    ? "cấp tối đa. EXP vượt mốc cấp 100 sẽ bị bỏ."
-                    : `${growth.exp}/${growth.newLevel * 50}`;
-                preview.textContent = `+${item.effect.amount} EXP · Cấp ${member.level} → ${growth.newLevel} · EXP ${member.exp}/${member.level * 50} → ${after}`;
+                const used=Math.ceil(growth.expGained/global.PokeEvolutionRules.settings().candy);
+                button.textContent="Dùng "+used+" viên";
+                preview.textContent="Cấp "+member.level+" → "+growth.newLevel+" · +"+growth.expGained+" EXP · Còn "+(Number(amount.max)-used)+" viên"+
+                    (used*global.PokeEvolutionRules.settings().candy>growth.expGained?" · EXP dư của viên cuối sẽ mất":"");
+                if(!used)return;
             }
             for (const [index, moveId] of growth.movesToLearn.entries()) {
                 const name = moveNames.get(moveId) || moveId;
@@ -456,9 +474,23 @@
             itemId: item.id,
             instanceId: pokemonSelect.value,
             expectedRevision,
-            moveChoices: Object.fromEntries(choices)
+            quantity:Number(amount.value),moveChoices: Object.fromEntries(choices)
         }));
         controls.replaceChildren(pokemonSelect, preview, movePanel, button);
+        if(isExpCandy){
+            amount.required=true;
+            const change=()=>{choices.clear();renderPreview();};
+            amount.oninput=change;
+            const row=document.createElement("div");
+            row.append(amount);
+            for(const n of [1,5,10,50,"Tối đa"]){
+                const b=document.createElement("button");
+                b.type="button"; b.textContent=n;b.className="rpg-btn-primary";
+                b.onclick=()=>{amount.value=String(Math.min(Number(amount.max),Number(n)||Number(amount.max)));change();};
+                row.append(b);
+            }
+            controls.insertBefore(row,preview);
+        }
         renderPreview();
     };
 
@@ -493,7 +525,13 @@
             else if (!ready) preview.textContent = "Đội hình chưa sẵn sàng.";
             else if (!targets.size) preview.textContent = `Đội hình chưa có Pokémon có thể dùng ${item.name}.`;
             else preview.textContent = selected ? `${selected.member.name} → ${selected.target.name}` : "Chọn Pokémon cần tiến hóa.";
-            button.disabled = this._isUsingItem || Boolean(pending) || !ready || !selected;
+            const rule=selected&&rules.forStone(selected.member.speciesId,item.id);
+            if(rule){
+                button.textContent="Dùng "+rule.quantity+" "+item.name;
+                preview.textContent+=" · Cấp "+rule.minimumLevel+" · Cần "+rule.quantity+" viên";
+            }
+            button.disabled = this._isUsingItem || Boolean(pending) || !ready || !selected ||
+                selected.member.level<rule.minimumLevel || this.inventoryService.getItemQuantity(item.id)<rule.quantity;
         };
         pokemonSelect.addEventListener("change", updatePreview);
         button.addEventListener("click", () => {
@@ -519,6 +557,17 @@
         }
     };
 
+    InventoryUI.prototype.showCapacity = function(container) {
+        const limit=this.itemStack;
+        const summary=container.querySelector(".bag-limit");
+        if(summary)summary.textContent=limit?" · Tối đa "+limit.toLocaleString("vi-VN")+"/loại":"";
+        const detail=container.querySelector(".bag-space");
+        if(detail && limit){
+            const space=limit-Number(detail.dataset.qty);
+            detail.textContent=(space<0?"Vượt giới hạn ":"Có thể nhận thêm ")+Math.abs(space).toLocaleString("vi-VN");
+        }
+    };
+
     InventoryUI.prototype.renderItemsGrid = function (container) {
         const gridEl = container.querySelector("#rpg-items-grid");
         const totalItemsEl = container.querySelector("#rpg-inventory-total-items");
@@ -529,7 +578,11 @@
 
         if (totalItemsEl) {
             const summary = this.getInventorySummary();
-            totalItemsEl.textContent = `Tổng loại: ${summary.totalTypes} (${summary.totalQuantity} món)`;
+            totalItemsEl.textContent = summary.totalTypes+" loại · "+summary.totalQuantity.toLocaleString("vi-VN")+" món · Không giới hạn tổng";
+            const label=document.createElement("span");
+            label.className="bag-limit";
+            totalItemsEl.append(label);
+            this.showCapacity(container);
         }
 
         if (items.length === 0) {
@@ -651,7 +704,7 @@
                     </div>
                 </div>
                 <div class="rpg-detail-meta">
-                    <strong>Số lượng sở hữu:</strong> x${qty}
+                    <strong>Số lượng sở hữu:</strong> x${qty.toLocaleString("vi-VN")}<div class="bag-space" data-qty="${qty}"></div>
                 </div>
                 <div class="rpg-detail-desc">${itemDef.description}</div>
                 ${effectHtml}
@@ -682,6 +735,7 @@
             </div>
         `;
 
+        this.showCapacity(container);
         detailEl.querySelector(".rpg-detail-icon").appendChild(createItemIconElement(itemDef, "rpg-detail-icon-image"));
 
         // Switch to equipment modal if clicked

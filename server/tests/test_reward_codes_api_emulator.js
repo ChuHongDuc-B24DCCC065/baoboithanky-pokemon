@@ -204,16 +204,16 @@ async function run() {
         assert.equal((await setStatus(disabled, true)).status, 404);
 
         assert.equal((await create(full, { gold: 20, items: { poke_ball: 1 } })).status, 201);
-        await a.economy.update({ "items.poke_ball": 999 });
+        await a.economy.update({ "items.poke_ball": 99999 });
         const before = (await a.economy.get()).data();
         assert.equal((await redeem(a, full)).status,200);
         await assert.rejects(claim(a,full),{code:"INVENTORY_LIMIT_EXCEEDED"});
         assert.deepEqual((await a.economy.get()).data(), before);
         assert.equal((await ref(full).get()).data().redeemedCount, 1);
         assert.equal((await operation(a, full).get()).exists, true);
-        await a.economy.update({ "items.poke_ball": 998 });
+        await a.economy.update({ "items.poke_ball": 99998 });
         await claim(a,full);
-        assert.equal((await redeem(a, full)).data.items.poke_ball, 999);
+        assert.equal((await redeem(a, full)).data.items.poke_ball, 99999);
 
         const mail=require("../services/mailboxService");
         const campaign={id:randomUUID(),title:"QA",body:"",source:"event",targets:[a.uid,b.uid],reward:{gold:5,items:{}}};

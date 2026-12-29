@@ -168,4 +168,10 @@ async function throwWild(req,res){
     }
 }
 
-module.exports = { throwWild, getSnapshot, getCaptureStatus, mutate, migrate, restorePp, useRareCandy, useExpCandy, getBox, transferBox, evolve, evolveWithStone };
+async function resolveMove(req,res){
+    const uid=getSessionUid(req);
+    if(!uid||req.get('X-Expected-Uid')!==uid)return res.sendStatus(403);
+    try{return res.json({success:true,data:await pokemonPartyService.resolveMove(uid,req.body||{})});}
+    catch(e){return res.status(e.statusCode||500).json({success:false,code:e.code||'MOVE_ERROR'});}
+}
+module.exports = { resolveMove, throwWild, getSnapshot, getCaptureStatus, mutate, migrate, restorePp, useRareCandy, useExpCandy, getBox, transferBox, evolve, evolveWithStone };

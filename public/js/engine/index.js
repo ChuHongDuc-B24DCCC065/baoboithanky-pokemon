@@ -443,8 +443,9 @@ Game.prototype.loadSpeciesCatalog = function () {
             self.speciesCatalog = catalogData.pokemon;
             self.moveCatalog = catalogData.moves;
             self.battleSkills = catalogData.battleSkills;
+            self.growthRevision=catalogData.growthRevision;
             self.pokemonLearnsets = catalogData.learnsets;
-            window.PokeEvolutionRules?.applyOverrides(catalogData.evolution);
+            window.PokeEvolutionRules?.applyOverrides(catalogData.evolution,catalogData.caps,catalogData.growth);
             if (typeof PokePokemonInstance !== "undefined" && typeof PokePokemonInstance.configureMoveCatalog === "function") {
                 PokePokemonInstance.configureMoveCatalog(self.moveCatalog, self.pokemonLearnsets, "omega-ruby-alpha-sapphire");
             }

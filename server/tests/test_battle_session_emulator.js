@@ -16,7 +16,7 @@ const data=require("../services/pokemonMoveCatalogService").getCatalogData(speci
 Pokemon.configureMoveCatalog(data.moves,data.learnsets,Pokemon.MOVE_VERSION_GROUP);
 async function test(){
     const uid=randomUUID(), r=service.refs(db,uid);
-    const mon=new Pokemon(species[0],30).toJSON();
+    const mon=new Pokemon(species[0],29).toJSON();
     await r.party.set({...party.createInitialPartyData(),starterChosen:true,pokemon:[mon],activePokemonId:mon.instanceId});
     await r.wallet.set(eco.createInitialEconomyData());
     await r.character.set(character.initial());

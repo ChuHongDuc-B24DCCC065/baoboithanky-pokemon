@@ -47,7 +47,7 @@ const daily=[
     ['visit','Hành trình']
 ];
 const num=i=>String(i).padStart(2,'0');
-function build(world){
+function build(world,withStones=true){
     const result={};
     function add(id,kind,index,type,title,goal,extra={}){
         const map=regions[index][0],info=world.getMap(map);
@@ -59,6 +59,12 @@ function build(world){
         // Nói chuyện đầu tiên không đòi hỏi vốn. Quà đủ giao thuốc hai lần và thử bắt ngay.
         const items=id==='story01'?{potion_standard:2,poke_ball:3}:
             kind==='main'&&index%2===1&&Number(id.slice(-2))%2===0?{poke_ball:1}:{};
+        // Đảm bảo có đá trước mốc khóa và đủ cả 5 nhánh đặc thù qua tuyến truyện.
+        if(withStones){
+            if(['story05','story15','story20','day50'].includes(id)||/^npc\d+_8$/.test(id))items.evolution_stone=1;
+            const branch=['story10','story25','story35','story45','story55'].indexOf(id);
+            if(branch>=0)items[['fire','water','thunder','leaf','moon'][branch]+'_stone']=2;
+        }
         if(result[id])throw new Error('Trùng nhiệm vụ '+id);
         result[id]={id,kind,title,type,map,npc:npc.id,goal,version:1,disabled:false,requires:[],
             giver:npc.name,hint:info.displayName,item:'potion_standard',

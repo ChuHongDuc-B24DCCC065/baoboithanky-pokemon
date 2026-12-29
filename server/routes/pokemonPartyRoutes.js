@@ -11,6 +11,7 @@ router.get("/box", requireAuth, pokemonPartyController.getBox);
 router.post("/mutation", requireAuth, csrfProtection, pokemonPartyController.mutate);
 router.post("/migration", requireAuth, csrfProtection, pokemonPartyController.migrate);
 router.post("/restore-pp", requireAuth, csrfProtection, pokemonPartyController.restorePp);
+router.post("/learn", requireAuth, csrfProtection, pokemonPartyController.resolveMove);
 router.post("/rare-candy", requireAuth, csrfProtection, pokemonPartyController.useRareCandy);
 router.post("/exp-candy", requireAuth, csrfProtection, pokemonPartyController.useExpCandy);
 router.post("/evolve", requireAuth, csrfProtection, pokemonPartyController.evolve);

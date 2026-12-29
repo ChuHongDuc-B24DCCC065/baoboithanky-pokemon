@@ -14,9 +14,17 @@ const {
 const ECONOMY_SCHEMA_VERSION = 1;
 const EQUIPMENT_SLOTS = ["armor", "shoes", "accessory", "held_item"];
 const MAX_MIGRATION_ITEM_TYPES = 13;
-const MAX_MIGRATION_ITEM_QUANTITY = 999;
-const MAX_MIGRATION_TOTAL_QUANTITY = 5000;
-const MAX_ECONOMY_ITEM_QUANTITY = 999;
+// Tách giới hạn dữ liệu hợp lệ khỏi sức chứa do Admin đặt. Hạ trần không xóa đồ cũ.
+const MAX_ECONOMY_ITEM_QUANTITY = 99999;
+const itemLimit=()=>require('./settingsService').get('itemStack');
+function overflow(items,gift,limit=itemLimit()){
+    const blocked=[];
+    for(const [id,amount] of Object.entries(gift)){
+        const owned=items[id]||0;
+        if(owned+amount>limit)blocked.push({id,owned,amount,limit,excess:owned+amount-limit});
+    }
+    return blocked;
+}
 const BATTLE_REWARD_ITEM_POOLS = {
     common: ["potion_standard", "antidote", "repel", "poke_ball"],
     uncommon: ["super_potion", "great_ball"],
@@ -152,18 +160,13 @@ function validateLegacyInventoryPayload(payload) {
     }
 
     const normalizedItems = {};
-    let totalQuantity = 0;
     for (const itemId of itemIds) {
         if (!Object.prototype.hasOwnProperty.call(ItemCatalog.ITEMS, itemId)) {
             throw createMigrationError(`Unknown item ID: ${itemId}.`, "UNKNOWN_ITEM_ID");
         }
         const quantity = items[itemId];
-        if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX_MIGRATION_ITEM_QUANTITY) {
+        if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > itemLimit()) {
             throw createMigrationError(`Invalid quantity for item: ${itemId}.`, "INVALID_ITEM_QUANTITY");
-        }
-        totalQuantity += quantity;
-        if (totalQuantity > MAX_MIGRATION_TOTAL_QUANTITY) {
-            throw createMigrationError("Total item quantity exceeds the migration limit.", "MIGRATION_QUANTITY_LIMIT");
         }
         normalizedItems[itemId] = quantity;
     }
@@ -313,9 +316,8 @@ function validateMutationState(data) {
         throw createEconomyError("Inventory migration must complete before changes are allowed.", "ECONOMY_MIGRATION_PENDING", 409);
     }
     const quantities = Object.entries(snapshot.items);
-    const totalQuantity = quantities.reduce((total, [, quantity]) => total + quantity, 0);
     if (quantities.some(([itemId, quantity]) => !ItemCatalog.getItem(itemId) || quantity > MAX_ECONOMY_ITEM_QUANTITY) ||
-        quantities.length > Object.keys(ItemCatalog.ITEMS).length || totalQuantity > MAX_MIGRATION_TOTAL_QUANTITY) {
+        quantities.length > Object.keys(ItemCatalog.ITEMS).length) {
         throw createEconomyError("Authoritative inventory data exceeds supported limits.", "ECONOMY_DATA_INVALID", 409);
     }
     for (const slot of EQUIPMENT_SLOTS) {
@@ -354,9 +356,8 @@ async function runInventoryMutation(uid, operationId, operationType, operationDa
         const next = mutate(currentSnapshot);
         const normalized = toPublicSnapshot({ ...current, ...next, updatedAt: null });
         const itemTypes = Object.keys(normalized.items);
-        const totalQuantity = Object.values(normalized.items).reduce((total, quantity) => total + quantity, 0);
-        if (itemTypes.length > Object.keys(ItemCatalog.ITEMS).length || totalQuantity > MAX_MIGRATION_TOTAL_QUANTITY ||
-            Object.values(normalized.items).some((quantity) => quantity > MAX_ECONOMY_ITEM_QUANTITY)) {
+        if (itemTypes.length > Object.keys(ItemCatalog.ITEMS).length ||
+            Object.entries(normalized.items).some(([id,n])=>n>itemLimit() && n>(currentSnapshot.items[id]||0))) {
             throw createEconomyError("Inventory quantity limit exceeded.", "INVENTORY_LIMIT_EXCEEDED", 409);
         }
 
@@ -429,7 +430,7 @@ async function buyShopItem(uid, payload, db = getFirestore()) {
     if (!baseItem) {
         throw createEconomyError("This item cannot be purchased.", "ITEM_NOT_BUYABLE", 400);
     }
-    if (!Number.isSafeInteger(payload.quantity) || payload.quantity < 1 || payload.quantity > MAX_ECONOMY_ITEM_QUANTITY) {
+    if (!Number.isSafeInteger(payload.quantity) || payload.quantity < 1 || payload.quantity > 999) {
         throw createEconomyError("Purchase quantity is invalid.", "INVALID_QUANTITY", 400);
     }
 
@@ -466,8 +467,7 @@ async function buyShopItem(uid, payload, db = getFirestore()) {
             throw createEconomyError("This item cannot be purchased.", "ITEM_NOT_BUYABLE", 400);
         }
         const limits=require('./settingsService');
-        if(payload.quantity>limits.get('purchaseLimit')||
-            (currentSnapshot.items[item.id]||0)+payload.quantity>limits.get('purchaseStack'))
+        if(payload.quantity>limits.get('purchaseLimit'))
             throw createEconomyError("Vượt giới hạn mua hoặc sức chứa.", "INVENTORY_LIMIT_EXCEEDED",409);
         const totalPrice = item.shop.buyPrice * payload.quantity;
         if (!Number.isSafeInteger(totalPrice)) {
@@ -478,14 +478,10 @@ async function buyShopItem(uid, payload, db = getFirestore()) {
         }
 
         const quantity = (currentSnapshot.items[item.id] || 0) + payload.quantity;
-        if (quantity > MAX_ECONOMY_ITEM_QUANTITY) {
+        if (quantity > itemLimit()) {
             throw createEconomyError("Số lượng vật phẩm đã đạt giới hạn.", "INVENTORY_LIMIT_EXCEEDED", 409);
         }
         const items = { ...currentSnapshot.items, [item.id]: quantity };
-        const totalQuantity = Object.values(items).reduce((total, count) => total + count, 0);
-        if (totalQuantity > MAX_MIGRATION_TOTAL_QUANTITY) {
-            throw createEconomyError("Túi đồ đã đạt giới hạn tổng số vật phẩm.", "INVENTORY_LIMIT_EXCEEDED", 409);
-        }
         const balance = currentSnapshot.balance - totalPrice;
         const normalized = toPublicSnapshot({ ...current, balance, items, updatedAt: null });
         if (item.id==="dungeon_ticket") {
@@ -524,7 +520,7 @@ async function sellShopItem(uid, payload, db = getFirestore()) {
     if (!baseItem) {
         throw createEconomyError("This item cannot be sold.", "ITEM_NOT_SELLABLE", 400);
     }
-    if (!Number.isSafeInteger(payload.quantity) || payload.quantity < 1 || payload.quantity > MAX_ECONOMY_ITEM_QUANTITY) {
+    if (!Number.isSafeInteger(payload.quantity) || payload.quantity < 1 || payload.quantity > 999) {
         throw createEconomyError("Sale quantity is invalid.", "INVALID_QUANTITY", 400);
     }
 
@@ -655,16 +651,12 @@ async function awardBattleReward(uid, payload, db = getFirestore()) {
         const items = { ...currentSnapshot.items };
         if (battleReward.itemId) {
             const quantity = (items[battleReward.itemId] || 0) + 1;
-            if (quantity > MAX_ECONOMY_ITEM_QUANTITY) {
+            if (quantity > itemLimit()) {
                 throw createEconomyError("Inventory quantity limit exceeded.", "INVENTORY_LIMIT_EXCEEDED", 409);
             }
             items[battleReward.itemId] = quantity;
         }
         const normalized = toPublicSnapshot({ ...current, balance, items, updatedAt: null });
-        const totalQuantity = Object.values(normalized.items).reduce((total, quantity) => total + quantity, 0);
-        if (totalQuantity > MAX_MIGRATION_TOTAL_QUANTITY) {
-            throw createEconomyError("Inventory quantity limit exceeded.", "INVENTORY_LIMIT_EXCEEDED", 409);
-        }
 
         transaction.update(economyRef, {
             balance: normalized.balance,
@@ -753,8 +745,7 @@ async function resolveCaptureBall(uid, payload, db = getFirestore()) {
             throw createEconomyError("Capture attempt is not refundable.", "CAPTURE_NOT_REFUNDABLE", 409);
         }
         const items = { ...current.items, [storedBallId]: (current.items[storedBallId] || 0) + 1 };
-        const totalQuantity = Object.values(items).reduce((total, quantity) => total + quantity, 0);
-        if (items[storedBallId] > MAX_ECONOMY_ITEM_QUANTITY || totalQuantity > MAX_MIGRATION_TOTAL_QUANTITY) {
+        if (items[storedBallId] > itemLimit()) {
             throw createEconomyError("Inventory quantity limit exceeded.", "INVENTORY_LIMIT_EXCEEDED", 409);
         }
         transaction.update(economyRef, { items, updatedAt: FieldValue.serverTimestamp() });
@@ -782,7 +773,7 @@ function validateCodeReward(gold, items) {
             quantity < 1 || quantity > MAX_ECONOMY_ITEM_QUANTITY) throw invalid();
         total += quantity;
     }
-    if (total > MAX_MIGRATION_TOTAL_QUANTITY || (gold === 0 && total === 0)) throw invalid();
+    if (gold === 0 && total === 0) throw invalid();
 }
 
 async function redeemRewardCode(uid, payload, db = getFirestore()) {
@@ -866,7 +857,9 @@ async function useExpCandy(uid, payload, db = getFirestore()) {
 }
 
 function useGrowthCandy(uid, payload, candyId, db) {
-    validateOperationPayload(payload, ["operationId", "expectedRevision", "itemId", "instanceId", "moveChoices"]);
+    validateOperationPayload(payload, ["operationId", "expectedRevision", "itemId", "instanceId", "moveChoices", ...(payload&&Object.hasOwn(payload,"growthRevision")?["growthRevision"]:[]), ...(payload && Object.hasOwn(payload,"quantity")?["quantity"]:[])]);
+    const count=payload.quantity===undefined?1:payload.quantity;
+    if(!Number.isSafeInteger(count)||count<1||count>(candyId==="rare_candy"?1:999))throw createEconomyError("Số lượng kẹo không hợp lệ.","INVALID_QUANTITY",400);
     const { expectedRevision, itemId, instanceId, moveChoices } = payload;
     const item = ItemCatalog.getItem(candyId);
     const errorPrefix = item.effect.type;
@@ -884,16 +877,16 @@ function useGrowthCandy(uid, payload, candyId, db) {
         notReadyCode: errorPrefix + "_NOT_READY",
         conflictCode: errorPrefix + "_OPERATION_CONFLICT",
         conflictMessage: `Lượt dùng ${item.name} đã được ghi nhận với lựa chọn khác.`,
-        fingerprint: JSON.stringify({ expectedRevision, itemId, instanceId, moveChoices: choices.map((id) => [id, moveChoices[id]]) }),
+        fingerprint: JSON.stringify({ expectedRevision, itemId, instanceId, ...(count>1?{count}:{}), moveChoices: choices.map((id) => [id, moveChoices[id]]) }),
         async apply(party) {
-            const { pokemon, ...details } = await calculateCandyGrowth(party, instanceId, moveChoices, item.effect, db);
+            const { pokemon, ...details } = await calculateCandyGrowth(party, instanceId, moveChoices, {...item.effect,quantity:count}, db);
             return { pokemon, details };
         }
     });
 }
 
 async function evolveWithStone(uid, payload, db = getFirestore()) {
-    validateOperationPayload(payload, ["operationId", "expectedRevision", "itemId", "instanceId"]);
+    validateOperationPayload(payload, ["operationId", "expectedRevision", "itemId", "instanceId",...(payload&&Object.hasOwn(payload,"growthRevision")?["growthRevision"]:[])]);
     const { operationId, expectedRevision, itemId, instanceId } = payload;
     const item = typeof itemId === "string" ? ItemCatalog.getItem(itemId) : null;
     if (!item?.isUsable || item.effect?.type !== "EVOLUTION_STONE" || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0 ||
@@ -907,8 +900,8 @@ async function evolveWithStone(uid, payload, db = getFirestore()) {
         conflictMessage: "Yêu cầu gửi lại khác với lượt dùng đá đã lưu.",
         fingerprint: JSON.stringify({ expectedRevision, itemId, instanceId }),
         async apply(party) {
-            const { pokemon, fromSpeciesId, speciesId } = await calculateEvolution(party, instanceId, db, itemId);
-            return { pokemon, details: { operationId, fromSpeciesId, speciesId } };
+            const { pokemon, fromSpeciesId, speciesId, consumed } = await calculateEvolution(party, instanceId, db, itemId);
+            return { pokemon, details: { operationId, fromSpeciesId, speciesId, consumed } };
         }
     });
 }
@@ -943,14 +936,27 @@ async function runPartyItemOperation(uid, payload, db, operationConfig) {
         }
         const quantity = economy.items[itemId] || 0;
         if (quantity < 1) throw createEconomyError("Item quantity is insufficient.", "ITEM_NOT_OWNED", 409);
+        // Kiểm tra sau biên nhận để retry thành công kể cả khi Admin vừa đổi cấu hình.
+        if(payload.growthRevision!==undefined){
+            const version=(await transaction.get(db.doc("settingsSystem/battleCatalog"))).get("revision")??0;
+            if(version!==payload.growthRevision||version!==require("./battleCatalogService").current().revision)
+                throw createEconomyError("Luật tăng trưởng đã đổi. Hãy tải lại game.","CATALOG_CHANGED",409);
+        }
+        if((await transaction.get(partyRef.parent.doc('activeBattle'))).exists)
+            throw createEconomyError("Hãy rời sân luyện hoặc bí cảnh.","BATTLE_ACTIVE",409);
         const { pokemon, details } = await apply(party);
+        if(type==="evolve-with-stone")transaction.set(require('./pokedexService').getPokedexDocumentRef(db,uid),{
+            schemaVersion:1,entries:{[details.speciesId]:{seen:true,caught:true}},updatedAt:FieldValue.serverTimestamp()
+        },{merge:true});
         const revision = party.revision + 1;
         const receipt = { itemId, instanceId, ...details, revision };
         const items = { ...economy.items };
-        if (quantity === 1) delete items[itemId];
-        else items[itemId] = quantity - 1;
+        const consumed=details.consumed??1;
+        if(quantity<consumed)throw createEconomyError("Không đủ vật phẩm.","ITEM_NOT_OWNED",409);
+        if(quantity===consumed)delete items[itemId];
+        else items[itemId]=quantity-consumed;
         transaction.update(economyRef, { items, updatedAt: FieldValue.serverTimestamp() });
-        transaction.update(partyRef, { pokemon, revision, updatedAt: FieldValue.serverTimestamp() });
+        transaction.update(partyRef, { pokemon, revision, pendingMoves:party.pendingMoves||[], updatedAt: FieldValue.serverTimestamp() });
         // Tiến hóa bằng đá đi qua luồng dùng vật phẩm nhưng chỉ tính vào mục tiêu tiến hóa.
         require("./questService").record(transaction,db,uid,type==="evolve-with-stone"?"evolve":"use");
         transaction.create(operationRef, {
@@ -978,8 +984,7 @@ module.exports = {
     getEconomySnapshot,
     toPublicSnapshot,
     MAX_MIGRATION_ITEM_TYPES,
-    MAX_MIGRATION_ITEM_QUANTITY,
-    MAX_MIGRATION_TOTAL_QUANTITY,
+    itemLimit, overflow,
     validateLegacyInventoryPayload,
     migrateLegacyInventory,
     useInventoryItem,

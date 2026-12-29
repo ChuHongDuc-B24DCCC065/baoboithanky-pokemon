@@ -11,14 +11,24 @@
         }
         const response=await fetch(url,options);
         const result=await response.json();
-        if(!result.success)throw new Error(result.code);
+        if(!result.success)throw Object.assign(new Error(result.code),{blocked:result.blocked});
         return result.data;
+    }
+    function capacityMessage(blocked){
+        const fmt=n=>n.toLocaleString('vi-VN');
+        const details=blocked.map(({id,owned,amount,limit,excess})=>{
+            const name=window.PokeItemCatalog.getItem(id)?.name||id;
+            const hint=amount>limit?'Cần Admin tăng giới hạn lên ít nhất '+fmt(amount)+'.':
+                'Hãy bán hoặc dùng bớt '+fmt(excess)+'.';
+            return name+' ('+fmt(owned)+'/'+fmt(limit)+', nhận thêm '+fmt(amount)+'). '+hint;
+        });
+        return 'Túi đầy · '+details.join(' ')+' Quà vẫn trong thư.';
     }
     window.gameApi=api;
     window.renderMailbox=function(game,close){
         const el=document.createElement('div');
         el.className='rpg-modal-container';
-        el.innerHTML='<header class="rpg-modal-header"><strong>✉ Hộp thư</strong><button class="rpg-modal-close-btn">✕</button></header><div class="rpg-modal-body"></div><footer role="status" class="rpg-modal-footer"></footer>';
+        el.innerHTML='<header class="rpg-modal-header"><strong>✉ Hộp thư</strong><button class="rpg-modal-close-btn">✕</button></header><div class="rpg-modal-body"></div><footer role="status" class="rpg-modal-footer mail-status"></footer>';
         el.querySelector('button').onclick=close;
         const list=el.querySelector('.rpg-modal-body'), note=el.querySelector('footer');
         const base='/api/mailbox';
@@ -38,7 +48,7 @@
             busy=true;
             note.textContent='Đang tải…';
             try{note.textContent=await fn() || 'Thư đã nhận được lưu 30 ngày.'}
-            catch(e){note.textContent=e.message==='INVENTORY_LIMIT_EXCEEDED'?'Túi đầy. Hãy bán bớt vật phẩm rồi nhận lại.':'Không thể xử lý thư. Hãy mở lại hộp thư.'}
+            catch(e){note.textContent=e.message==='INVENTORY_LIMIT_EXCEEDED'?capacityMessage(e.blocked||[]):'Không thể xử lý thư. Hãy mở lại hộp thư.'}
             finally{busy=false}
         }
         async function receive(url,payload){
@@ -50,7 +60,7 @@
             await load();
             if(!sync.success)return 'Hãy tải lại để đồng bộ túi đồ.';
             if(Array.isArray(result)&&result.some(r=>r.error))return result.some(r=>r.error==='INVENTORY_LIMIT_EXCEEDED')?
-                'Túi đầy. Hãy bán bớt vật phẩm để nhận các thư còn lại.':'Một số thư chưa nhận được.';
+                result.filter(r=>r.blocked).map(r=>capacityMessage(r.blocked)).join(' '):'Một số thư chưa nhận được.';
             return 'Đã nhận quà';
         }
         async function load(){
