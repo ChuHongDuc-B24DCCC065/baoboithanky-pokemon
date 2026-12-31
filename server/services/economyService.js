@@ -640,10 +640,16 @@ async function awardBattleReward(uid, payload, db = getFirestore()) {
             return { ...currentSnapshot, battleReward: prior.battleReward, alreadyProcessed: true };
         }
 
+        // Token chỉ định trận. Bằng chứng thắng và cấp đối thủ phải đến từ wildTurnService.
+        const winRef = getPartyDocumentRef(db, uid).collection("operations").doc("wildGrowth:" + payload.battleToken);
+        const wildLevel = (await transaction.get(winRef)).get("wildLevel");
+        if (!Number.isSafeInteger(wildLevel) || wildLevel !== payload.wildLevel) {
+            throw createEconomyError("Không thể xác nhận chiến thắng này.", "BATTLE_WIN_NOT_VERIFIED", 409);
+        }
         await require("./battleSessionService").guardWorld(transaction,db,uid);
-        const battleReward = calculateBattleReward(payload.wildLevel);
+        const battleReward = calculateBattleReward(wildLevel);
         // Đã kiểm tra biên nhận battleToken phía trên, mọi thay đổi sẽ cùng rollback nếu túi đầy.
-        battleReward.character = await require('./characterProgressService').award(transaction,db,uid,payload.wildLevel);
+        battleReward.character = await require('./characterProgressService').award(transaction,db,uid,wildLevel);
         const balance = currentSnapshot.balance + battleReward.gold;
         if (!Number.isSafeInteger(balance)) {
             throw createEconomyError("Economy balance limit exceeded.", "BALANCE_LIMIT_EXCEEDED", 409);

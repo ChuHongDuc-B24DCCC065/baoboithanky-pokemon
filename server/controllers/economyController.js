@@ -1,4 +1,12 @@
 const economyService = require("../services/economyService");
+const { activeSocketsByUid } = require("../socket/activeSockets");
+const Move = require("../core/move");
+
+function syncMovementSpeed(uid, snapshot) {
+    for (const socket of activeSocketsByUid.get(uid) || []) {
+        socket.canRun = Move.hasRunningShoes(snapshot);
+    }
+}
 const itemCatalogService = require("../services/itemCatalogService");
 const pokemonCatalogService = require("../services/pokemonCatalogService");
 const pokemonMoveCatalogService = require("../services/pokemonMoveCatalogService");
@@ -75,6 +83,7 @@ async function migrateLegacyInventory(req, res) {
 
     try {
         const result = await economyService.migrateLegacyInventory(uid, req.body);
+        syncMovementSpeed(uid, result);
         return res.status(200).json({ success: true, data: result });
     } catch (error) {
         const statusCode = error.statusCode || 500;
@@ -96,6 +105,8 @@ async function runInventoryOperation(req, res, operation, options) {
     }
     try {
         const snapshot = await operation(uid, req.body);
+        if (operation === economyService.equipInventoryItem || operation === economyService.unequipInventoryItem)
+            syncMovementSpeed(uid, snapshot);
         return res.status(200).json({ success: true, data: snapshot });
     } catch (error) {
         if (options && options.businessErrorsAsOk === true && error.code === "INSUFFICIENT_FUNDS") {

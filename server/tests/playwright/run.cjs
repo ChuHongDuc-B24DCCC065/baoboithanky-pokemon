@@ -55,6 +55,15 @@ async function main() {
     process.env.WILD_SHARED='1';
     await require('./wild.cjs').seed();
   }
+  // Không dùng danh sách mời thật trong các suite demo.
+  delete process.env.BETA_USERS;
+  const beta=process.argv.includes('--beta');
+  if(beta){
+    process.env.RENDER='true';
+    process.env.BETA_USERS=JSON.stringify({
+      qaone:randomBytes(24).toString('hex'),qatwo:randomBytes(24).toString('hex'),qareturn:null
+    });
+  }
   const server = fork(process.argv.includes('--wild')?'server/tests/playwright/wild-server.cjs':'app.js', [], { stdio: ['ignore', 'pipe', 'inherit', 'ipc'] });
   const stopped = new Promise((resolve) => server.once('close', resolve));
   let browser;
@@ -81,7 +90,7 @@ async function main() {
     const channel =
       process.env.POKE_BROWSER_CHANNEL || (existsSync(chromium.executablePath()) ? undefined : 'chrome');
     browser = await chromium.launch({ channel });
-    await require(process.argv.includes('--growth')?'./growth.cjs':'./flows.cjs')(browser, base);
+    await require(beta?'./beta.cjs':process.argv.includes('--growth')?'./growth.cjs':'./flows.cjs')(browser, base);
   } finally {
     try {
       await browser?.close();

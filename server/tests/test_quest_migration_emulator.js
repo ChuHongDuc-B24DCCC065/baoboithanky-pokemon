@@ -38,7 +38,12 @@ async function run(){
         await assert.rejects(character.importLegacy(uid,{level:3,exp:150}),{code:'INVALID_CHARACTER_PROGRESS'});
         await economy.getEconomyDocumentRef(db,uid).create({...economy.createInitialEconomyData(),migration:{status:'completed'}});
         const payload={operationId:randomUUID(),battleToken:randomUUID(),wildLevel:10};
-        await Promise.all([economy.awardBattleReward(uid,payload),economy.awardBattleReward(uid,payload)]);
+        await require('../services/pokemonPartyService').getPartyDocumentRef(db,uid)
+            .collection('operations').doc('wildGrowth:'+payload.battleToken).create({wildLevel:10});
+        const rewards=await Promise.all([economy.awardBattleReward(uid,payload),
+            economy.awardBattleReward(uid,{...payload,operationId:randomUUID()})]);
+        assert.equal(rewards.filter(r=>!r.alreadyProcessed).length,1);
+        assert.deepEqual(rewards[0].battleReward,rewards[1].battleReward);
         const doc=character.ref(db,uid);
         assert.equal((await doc.get()).get('pendingExp'),200);
         const [one,two]=await Promise.all(before.devices.map(save=>character.importLegacy(uid,save)));

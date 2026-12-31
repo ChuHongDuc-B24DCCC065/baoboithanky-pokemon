@@ -20,6 +20,7 @@
 
     const form = document.getElementById("register-form");
     const usernameInput = document.getElementById("username");
+    const inviteInput = document.getElementById("invite-code");
     const passwordInput = document.getElementById("password");
     const confirmPasswordInput = document.getElementById("confirm-password");
     const submitBtn = document.getElementById("btn-register");
@@ -44,6 +45,7 @@
         if (!submitBtn) return;
         submitBtn.disabled = isLoading;
         if (usernameInput) usernameInput.disabled = isLoading;
+        if (inviteInput) inviteInput.disabled = isLoading;
         if (passwordInput) passwordInput.disabled = isLoading;
         if (confirmPasswordInput) confirmPasswordInput.disabled = isLoading;
 
@@ -176,6 +178,7 @@
                     credentials: "same-origin",
                     body: JSON.stringify({
                         username: username,
+                        inviteCode: inviteInput?.value.trim(),
                         password: password,
                         character: character
                     })

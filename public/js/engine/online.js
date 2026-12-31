@@ -38,7 +38,14 @@ Game.prototype.socketListener = function () {
         };
         update();
     });
-    this.socket.on("disconnect",()=>{this.wildJoining=false;});
+    this.socket.on("disconnect",()=>{
+        this.movePacing = false;
+        this.moveReadyAt = 0;
+        this.wildJoining=false;
+        this.awaitingPosition=true;
+        clearTimeout(this._savePositionTimer);
+        this._savePositionTimer=null;
+    });
     this.socket.on("wild:ended",id=>{
         if(this.miniBattleUI?.wildPokemon?.overworldSpawnInstanceId!==id)return;
         this.miniBattleUI.endBattle("CANCELLED");
@@ -47,13 +54,16 @@ Game.prototype.socketListener = function () {
     this.socket.on("wild:delta", packet=>this.applyWildPacket?.(packet));
     this.socket.on("connect", ()=>this.syncWild?.());
     this.socket.on("wild:position", p=>{
-        if(p.mapId!==this.savedData.map || !this.player) return;
-        const actor=this.player;
-        actor.motion=null;
-        actor.walkInProgress=false;
-        Object.assign(actor.position,{x:p.x,y:p.y,facing:p.facing});
-        actor.$el.style.left=p.x*this.tileSize+"px";
-        actor.$el.style.top=p.y*this.tileSize+"px";
+        this.correctPosition(p);
+        this.scheduleSavePosition();
+    });
+    this.socket.on("move:pace", remaining => {
+        if (!this.movePacing || !Number.isFinite(remaining)) return;
+        const waiting = this.moveReadyAt === Infinity;
+        // Chừa 10 ms trong dung sai 80 ms của GAME-01. Không rút ngắn hoạt ảnh.
+        this.moveReadyAt = performance.now() + Math.max(0, remaining - 70);
+        // Nếu hoạt ảnh kết thúc trước phản hồi, lúc này mới được hẹn tự lưu.
+        if (waiting && this.player && !this.player.walkInProgress) this.scheduleSavePosition();
     });
     this.socket.on(
         Game.EVENTS.PLAYER_MOVE,
@@ -73,6 +83,14 @@ Game.prototype.socketListener = function () {
     this.socket.on("connect", () => this.requestMapSnapshot());
 
     if (this.socket.connected) this.requestMapSnapshot();
+};
+
+Game.prototype.correctPosition = function (p) {
+    if (p.mapId !== this.savedData.map || !this.player) return;
+    const stopped = this.player.stop;
+    this.player.setTilePosition(p.x,p.y,p.facing);
+    this.player.stop = stopped;
+    this.cameraResetToPlayer();
 };
 
 Game.prototype.clearOnlinePlayers = function () {
@@ -97,6 +115,7 @@ Game.prototype.addOnlinePlayer = function (data) {
         data.direction || data.facing || "down",
         { character: data.character, type: 1 }
     );
+    this.onlinePlayers[data.uid].moveId = data.moveId;
     this.onlinePlayers[data.uid].addToScene();
 };
 
@@ -107,10 +126,22 @@ Game.prototype.addOnlinePlayerSnapshot = function (players) {
 
 Game.prototype.requestMapSnapshot = function () {
     if (!this.socket || !this.socket.connected) return;
+    const socketId = this.socket.id;
     this.socket.emit(Game.EVENTS.MAP_SYNC, function (result) {
-        if (!result || !result.ok || result.mapId !== this.savedData.map) return;
+        if (!this.socket.connected || this.socket.id !== socketId || !result?.ok) return;
+        this.movePacing = result.movePacing === true;
+        if (this.awaitingPosition) {
+            // Mất mạng trước khi lưu cổng chuyển vùng. Nạp lại bản đồ từ checkpoint.
+            if (result.mapId !== this.savedData.map) return window.location.reload();
+            this.correctPosition({mapId: result.mapId, ...result.position});
+            this.awaitingPosition = false;
+            // Tab khác đang giữ checkpoint. GAME-01 sẽ chuyển quyền khi bước tiếp theo hợp lệ.
+            if (!result.positionStale) this.scheduleSavePosition();
+        }
+        if (result.mapId !== this.savedData.map) return;
         this.clearOnlinePlayers();
         this.addOnlinePlayerSnapshot(result.players);
+        this.socket.emit("move:v1", this.movePacing);
     }.bind(this));
 };
 
@@ -138,6 +169,15 @@ Game.prototype.requestServerMapTransition = function (transitionId) {
 
 // When a online player moves
 Game.prototype.dispatchOnlinePlayer = function (data) {
+    if (Array.isArray(data)) {
+        const [moveId, x, y, index] = data;
+        const direction = ["up", "down", "left", "right"][index];
+        if (!Number.isSafeInteger(moveId) || !direction || !Number.isInteger(x) || !Number.isInteger(y)) return;
+        const uid = Object.keys(this.onlinePlayers).find(id => this.onlinePlayers[id].moveId === moveId);
+        // Bỏ qua mã đã rời phòng khi đang chuyển bản đồ.
+        if (!uid) return;
+        data = { uid, x, y, direction, mapId: this.savedData.map };
+    }
     if (!data || !data.uid || data.mapId !== this.savedData.map) return;
 
     if ( !(data.uid in this.onlinePlayers) ) {

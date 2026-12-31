@@ -14,15 +14,19 @@
     "test:journey": "firebase emulators:exec --project demo-poke-engine --only auth,firestore \"node server/tests/playwright/run.cjs --journey\"",
     "test:playwright": "firebase emulators:exec --project demo-poke-engine --only auth,firestore \"node server/tests/playwright/run.cjs\""
   },
-  "author": "Ivopc <ivoopc@gmail.com>",
+  "author": "Ivopc",
   "license": "MIT",
   "dependencies": {
     "dotenv": "^16.6.1",
-    "express": "^4.17.1",
+    "express": "^4.22.3",
     "firebase-admin": "^14.5.0",
-    "socket.io": "^2.3.0"
+    "socket.io": "^2.5.1"
   },
   "devDependencies": {
     "playwright": "1.62.1"
+  },
+  "overrides": {
+    "debug@4": "4.4.3",
+    "cookie": "0.7.2"
   }
 }

@@ -16,12 +16,11 @@ const {
     setCsrfCookie,
     extractCookie
 } = require("../middleware/csrfMiddleware");
-const { disconnectAllSocketsForUser } = require("../socket/activeSockets");
+const { disconnectAllSocketsForUser, activeSocketsByUid } = require("../socket/activeSockets");
 const worldRegistryService = require("../services/worldRegistryService");
 
 // Map IDs and the default spawn come from the shared World Registry.
 const DEFAULT_SPAWN_POSITION = worldRegistryService.getDefaultPosition();
-const MAP_WHITELIST = worldRegistryService.getMapIds();
 const VALID_FACINGS = ["up", "down", "left", "right"];
 
 /**
@@ -359,7 +358,8 @@ const savePosition = async (req, res, next) => {
 
         // 2. Kiểm tra tên bản đồ thuộc whitelist hợp lệ
         const selectedMap = (typeof map === "string" && map.trim().length > 0) ? map.trim() : "test";
-        if (!MAP_WHITELIST.includes(selectedMap)) {
+        // Admin có thể xuất bản map sau khi module đã nạp, kể cả lúc phục hồi từ Firestore.
+        if (!worldRegistryService.getMap(selectedMap)) {
             return res.status(400).json({
                 success: false,
                 message: "Bản đồ không hợp lệ trong danh mục trò chơi.",
@@ -382,10 +382,15 @@ const savePosition = async (req, res, next) => {
             ? facing.trim().toLowerCase()
             : "down";
 
+        const socket = [...(activeSocketsByUid.get(uid) || [])].find(s => s.id === req.get("x-socket-id"));
+        if (!socket?.connected || socket.positionStale || socket.mapTransitioning || socket.waitWorld ||
+            socket.mapId !== selectedMap || socket.position?.x !== x || socket.position.y !== y) {
+            return res.status(409).json({ success: false, code: "POSITION_MISMATCH" });
+        }
         const positionData = {
-            x: x,
-            y: y,
-            map: selectedMap,
+            x: socket.position.x,
+            y: socket.position.y,
+            map: socket.mapId,
             facing: selectedFacing
         };
 
@@ -423,6 +428,6 @@ module.exports = {
     me,
     savePosition,
     DEFAULT_SPAWN_POSITION,
-    MAP_WHITELIST,
+    get MAP_WHITELIST() { return worldRegistryService.getMapIds(); },
     VALID_CHARACTERS
 };

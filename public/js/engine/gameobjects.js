@@ -36,7 +36,8 @@ Character.prototype.walk = function (direction, callback) {
 
 
     if (this.isPlayer) {
-        if (this.walkInProgress || this.stop)
+        if (this.walkInProgress || this.stop || this.game.awaitingPosition || this.game.socket?.connected === false ||
+            (this.game.movePacing && performance.now() < this.game.moveReadyAt))
             return;
     };
 
@@ -287,12 +288,16 @@ Player.prototype.addToScene = function () {
 
 // send walk to socket.io
 Player.prototype.sendWalk = function (direction) {
+    if (this.game.movePacing) {
+        // Chờ move:pace hoặc disconnect. Tự mở sau một giây có thể dồn hai bước vào cùng nhịp server.
+        this.game.moveReadyAt = Infinity;
+        clearTimeout(this.game._savePositionTimer);
+        this.game._savePositionTimer = null;
+    }
     this.game.socket.emit(Game.EVENTS.PLAYER_MOVE, {
         x: this.position.x,
         y: this.position.y,
-        character: this.character,
-        direction,
-        uid: this.game.savedData.uid
+        direction
     });
 };
 

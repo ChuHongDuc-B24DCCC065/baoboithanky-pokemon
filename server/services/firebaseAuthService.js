@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const beta = require("../middleware/betaAccess");
 const http = require("http");
 const https = require("https");
 const { URL } = require("url");
@@ -296,7 +297,12 @@ async function createSessionCookie(idToken, expiresInMs = 14 * 24 * 60 * 60 * 10
  */
 async function verifySessionCookie(sessionCookie, checkRevoked = true) {
     const adminAuth = getAuth();
-    return adminAuth.verifySessionCookie(sessionCookie, checkRevoked);
+    const decoded = await adminAuth.verifySessionCookie(sessionCookie, checkRevoked);
+    // HTTP, Admin và Socket.IO đều kiểm lại danh sách trên email do Firebase xác nhận.
+    if (beta.enabled && (!isSyntheticEmail(decoded.email) || !beta.allows(decoded.email.split("@")[0].toLowerCase()))) {
+        throw Object.assign(new Error("Beta access denied"), { code: "auth/invalid-session-cookie" });
+    }
+    return decoded;
 }
 
 /**

@@ -8,6 +8,52 @@
 // Map ánh xạ từ Firebase UID sang tập hợp các Socket instances đang kết nối
 // Map<string, Set<Socket>>
 const activeSocketsByUid = new Map();
+// Một ô đã được server chấp nhận cho mỗi UID, không giữ tham chiếu socket khi mất mạng.
+const pendingPositions = new Map();
+
+function forgetPosition(uid) {
+    clearTimeout(pendingPositions.get(uid)?.timer);
+    pendingPositions.delete(uid);
+}
+
+function markPositionOwner(socket) {
+    forgetPosition(socket.userId);
+    socket.positionStale = false;
+    for (const peer of activeSocketsByUid.get(socket.userId) || []) {
+        peer.positionStale = peer !== socket;
+    }
+}
+
+function rememberPosition(socket) {
+    if (!socket.tabId || socket.positionStale !== false || !socket.position) return;
+    const {userId, tabId, mapId, position, nextMoveAt} = socket;
+    forgetPosition(userId);
+    pendingPositions.set(userId, {
+        tabId, position: {...position, map: mapId}, nextMoveAt,
+        timer: setTimeout(() => forgetPosition(userId), 60000).unref()
+    });
+}
+
+// Gọi sau kiểm tra cookie và tài khoản. Mã tab không chứa tọa độ hay quyền truy cập.
+function takePosition(socket) {
+    const uid = socket.userId;
+    const tab = socket.handshake?.query?.tabId;
+    if (typeof tab !== 'string' || !/^[a-f0-9]{32}$/.test(tab)) return;
+    socket.tabId = tab;
+    for (const peer of activeSocketsByUid.get(uid) || []) {
+        if (peer.tabId === tab) {
+            // Transport cũ có thể chưa hết ping timeout khi mạng trở lại.
+            rememberPosition(peer);
+            peer.disconnect(true);
+        }
+    }
+    const saved = pendingPositions.get(uid);
+    if (saved?.tabId !== tab) return;
+    // Kiểm tra quyền map còn có thể thất bại. Chỉ tiêu thụ khi đăng ký thành công.
+    socket.resumeCandidate = saved;
+    socket.nextMoveAt = saved.nextMoveAt;
+    return saved.position;
+}
 
 /**
  * Đăng ký một socket instance vào danh sách hoạt động của user
@@ -15,22 +61,37 @@ const activeSocketsByUid = new Map();
  * @param {import("socket.io").Socket} socket - Socket instance
  */
 function registerSocket(uid, socket) {
-    if (!uid || !socket) return;
+    if (!uid || !socket) return false;
+    if (socket.resumeCandidate) {
+        const current = pendingPositions.get(uid) === socket.resumeCandidate;
+        delete socket.resumeCandidate;
+        // Hết hạn, bị thu hồi hoặc một kết nối khác đã nhận ô trong lúc chờ.
+        if (!current) return false;
+        forgetPosition(uid);
+        socket.positionStale = false;
+    }
 
     if (!activeSocketsByUid.has(uid)) {
         activeSocketsByUid.set(uid, new Set());
     }
 
     const userSockets = activeSocketsByUid.get(uid);
+    if (pendingPositions.has(uid) || [...userSockets].some(peer => peer.positionStale === false)) {
+        socket.positionStale = true;
+    }
     userSockets.add(socket);
 
     // Tự động lắng nghe sự kiện disconnect nếu chưa được đăng ký trước đó
     if (!socket._hasActiveSocketDisconnectListener) {
         socket._hasActiveSocketDisconnectListener = true;
-        socket.once("disconnect", () => {
+        socket.once("disconnect", (reason) => {
+            if (["transport close", "transport error", "ping timeout"].includes(reason)) {
+                rememberPosition(socket);
+            }
             unregisterSocket(uid, socket);
         });
     }
+    return true;
 }
 
 /**
@@ -57,6 +118,7 @@ function unregisterSocket(uid, socket) {
  */
 function disconnectAllSocketsForUser(uid) {
     if (!uid) return 0;
+    forgetPosition(uid);
 
     const userSockets = activeSocketsByUid.get(uid);
     if (!userSockets || userSockets.size === 0) {
@@ -103,10 +165,13 @@ function getActiveSocketCount(uid) {
  * Xóa sạch registry (dùng cho test suite cleanup)
  */
 function clearAllSockets() {
+    for (const uid of pendingPositions.keys()) forgetPosition(uid);
     activeSocketsByUid.clear();
 }
 
 module.exports = {
+    takePosition,
+    markPositionOwner,
     activeSocketsByUid,
     registerSocket,
     unregisterSocket,

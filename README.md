@@ -1,18 +1,24 @@
-# Poké-Engine
+# Bảo Bối Thần Kỳ · Poké-Engine
 
-A browser-based Pokémon-style game built with JavaScript, HTML, and CSS.
+**Bảo Bối Thần Kỳ** là game nhập vai nhiều người chơi ngay trên trình duyệt. Từ Làng Bình Minh, bạn có thể trò chuyện với NPC, nhận nhiệm vụ, tìm Pokémon hoang dã và xây dựng đội hình cho những trận đấu tiếp theo.
 
-## About
+## Khám phá thế giới
 
-Poké-Engine is a small browser game focused on exploring a tile-based map. The project combines the original DOM/CSS game engine and Socket.IO movement with Firebase Authentication and Cloud Firestore-backed player data.
+- **Đi cùng bạn bè.** Gặp những người chơi khác trên cùng bản đồ và theo dõi họ di chuyển theo thời gian thực.
+- **Xây dựng đội hình.** Bắt Pokémon, chọn chiêu thức khi chiến đấu và theo dõi tiến trình tiến hóa.
+- **Tiếp tục hành trình.** Khi đăng nhập lại, game khôi phục bản đồ, vị trí và hướng nhìn đã lưu của nhân vật.
 
-## Features
+Bạn có thể xem cách **16 bản đồ** kết nối với nhau trong [dữ liệu thế giới](public/res/world.json), hoặc tra cứu [danh sách Pokémon](public/res/pokemon/species.json) và [445 chiêu thức](public/res/pokemon/moves.json).
 
-- Move around the map with **WASD** or the **arrow keys**.
-- Talk to NPCs and advance their dialogue with **Space** or **Enter**.
-- Register, sign in, and sign out through the web interface.
-- Save and restore the player's map position and facing direction using the backend and Firestore.
-- Keep the existing Socket.IO multiplayer movement relay.
+## Điều khiển
+
+| Phím | Thao tác |
+| --- | --- |
+| **W A S D** hoặc **← ↑ ↓ →** | Di chuyển theo bốn hướng |
+| **Space** hoặc **Enter** | Nói chuyện với NPC, tiếp tục hội thoại hoặc kích hoạt cổng chuyển bản đồ |
+| **Esc** | Đóng menu hoặc hộp thoại |
+
+Để chạy thử trên máy, xem [hướng dẫn cài đặt](#getting-started) và [cấu hình Firebase Emulator](#local-emulators).
 
 ## Technology
 
@@ -21,7 +27,7 @@ Poké-Engine is a small browser game focused on exploring a tile-based map. The 
 - Express for HTTP routes and static files.
 - Firebase Authentication and the Firebase Admin SDK.
 - Cloud Firestore for player profiles and saved position data.
-- Socket.IO 2.3 for multiplayer communication.
+- Socket.IO 2.5.1 with the 2.5.0 browser client for multiplayer communication.
 - `dotenv` for loading local environment variables.
 
 ## Requirements
@@ -76,6 +82,8 @@ firebase emulators:start --project demo-poke-engine --only auth,firestore
 The Firebase CLI is not an npm dependency in this project. Do not use a Production project for emulator tests.
 
 ### Production Firebase
+
+Production and Render require `BETA_USERS` at startup. Set it privately as a JSON object mapping 1–10 usernames to unique invitation codes. Use `null` for an existing member who only needs to sign in. Keep the roster and codes out of Git.
 
 Use a Firebase project ID and credentials for that same project. For the Admin SDK, either set `FIREBASE_SERVICE_ACCOUNT_KEY` to an absolute path to a Service Account JSON file (the code also accepts JSON text directly), or set `GOOGLE_APPLICATION_CREDENTIALS` to the path and let Application Default Credentials load it. Prefer a file outside the repository. The server checks the project ID in an explicit Service Account against `FIREBASE_PROJECT_ID` and rejects Emulator hosts in Production mode.
 

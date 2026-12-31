@@ -31,7 +31,8 @@ async function award(db,seat,run){
         }
         const result={awards,revision:roster.revision+1};
         tx.update(ref,{pokemon:roster.pokemon,pendingMoves:roster.pendingMoves||[],revision:result.revision,updatedAt:require('../config/firebase').FieldValue.serverTimestamp()});
-        tx.create(mark,{result,createdAt:require('../config/firebase').FieldValue.serverTimestamp()});
+        // Chỉ lượt kết liễu do server tính mới tạo biên nhận thắng theo UID và cá thể.
+        tx.create(mark,{result,wildLevel:run.enemy.level,createdAt:require('../config/firebase').FieldValue.serverTimestamp()});
         return result;
     });
 }
@@ -82,7 +83,7 @@ async function play(store,room,seat,input) {
         status:next.enemy.status||null,confusion:next.enemy.confusion||0,
         lead:lead.instanceId,party:Object.fromEntries(next.team.map(p=>[p.instanceId,
             {hp:p.currentHp,status:p.status||null,confusion:p.confusion||0}]))};
-    if(!state.hp)state.growth=await award(store.db,seat,next);
+    if(state.hp===0)state.growth=await award(store.db,seat,next);
     await store.save(room,{...seat,state,battle:next});
     Object.assign(seat,{state,battle:next});
     return state;

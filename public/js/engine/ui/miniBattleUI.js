@@ -508,7 +508,8 @@
 
         this._rewardAwardedBattleId = battleId;
         try {
-            return await this.inventoryService.awardBattleReward(this._activeBattleToken, this.wildPokemon.level);
+            const token = this.wildPokemon.shared ? this.wildPokemon.overworldSpawnInstanceId : this._activeBattleToken;
+            return await this.inventoryService.awardBattleReward(token, this.wildPokemon.level);
         } catch (err) {
             console.warn("[MiniBattleUI] Không thể cấp phần thưởng sau battle:", err && (err.message || err));
             return { success: false, message: err && err.message ? err.message : "lỗi máy chủ quản lý vật phẩm" };

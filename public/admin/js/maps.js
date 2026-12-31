@@ -27,6 +27,7 @@ window.loadWorldEditor=async function(api){
         <label>Tên vùng<input id="world-name"></label>
         <label>Ảnh nền PNG<input type="file" accept="image/png" data-layer="background"></label>
         <label>Lớp phủ PNG<input type="file" accept="image/png" data-layer="overlay"></label>
+        <small>${state.localUploads?'Ảnh mới lưu trên máy này. Giữ nguyên tên tệp khi đưa vào Git.':'Chọn đúng tệp PNG đã triển khai từ public/img/maps trong Git.'}</small>
         <label>NPC<select id="world-npc"></select></label>
         <label>Tên NPC<input id="world-actor-name" maxlength="64"></label>
         <label>Hội thoại<textarea id="world-lines" rows="3"></textarea></label>
@@ -134,7 +135,10 @@ window.loadWorldEditor=async function(api){
             const result=await api('maps/image',file);
             if(m!==current())throw Error('Vùng đã đổi, hãy chọn lại ảnh');
             remember();m.entry.assets[input.dataset.layer]=result.url;render();
-        }catch(e){status.textContent=e.message}
+            status.textContent+=' · public'+result.url;
+        }catch(e){status.textContent=e.message==='IMAGE_NOT_DEPLOYED'
+            ?'Ảnh chưa có trong bản triển khai. Thêm PNG vào public/img/maps trên Git, triển khai lại rồi chọn đúng tệp này.'
+            :e.message}
         finally{input.value=''}
     };
     for(const k of ['npc','portal'])field(k).onchange=()=>render(select.value);

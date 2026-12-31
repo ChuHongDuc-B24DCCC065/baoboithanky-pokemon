@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const authController = require("../controllers/authController");
+const { guard } = require("../middleware/betaAccess");
 const { requireAuth } = require("../middleware/authMiddleware");
 const { csrfProtection, generateCsrfToken, setCsrfCookie, extractCookie } = require("../middleware/csrfMiddleware");
 
@@ -26,8 +27,8 @@ router.get("/csrf-token", (req, res) => {
 });
 
 // Các endpoint POST thay đổi trạng thái áp dụng CSRF protection
-router.post("/register", csrfProtection, authController.register);
-router.post("/login", csrfProtection, authController.login);
+router.post("/register", csrfProtection, guard("register"), authController.register);
+router.post("/login", csrfProtection, guard("login"), authController.login);
 router.post("/logout", requireAuth, csrfProtection, authController.logout);
 router.post("/logout-all", requireAuth, csrfProtection, authController.logoutAll);
 router.post("/position", requireAuth, csrfProtection, authController.savePosition);

@@ -7,6 +7,7 @@ const pub=require('../services/worldPublishService');
 const registry=require('../services/worldRegistryService');
 const config=require('../config/firebase');
 async function run(){
+    const auth=require('../controllers/authController');
     const db=config.getFirestore();
     assert.equal((await db.doc('worldState/current').get()).exists,false);
     const uid=(await config.getAuth().createUser({})).uid;
@@ -17,6 +18,27 @@ async function run(){
     await pub.start({sockets:{connected:{socket}}});
     pub.validate(registry.getMapIds().map(pub.snapshot));
     const map=pub.snapshot('test'),layer=map.data.layers.find(l=>l.name==='collision');
+    const fs=require('node:fs');
+    const images=require('node:path').join(__dirname,'../../public/img/maps');
+    const png=fs.readFileSync(images+'/test.png');
+    const render=process.env.RENDER;
+    try{
+        process.env.RENDER='true';
+        assert.equal((await pub.read(uid)).localUploads,false);
+        assert.equal((await pub.upload(png)).url,map.entry.assets.background);
+        const before=fs.readdirSync(images);
+        const unknown=Buffer.from(png);
+        unknown[40]^=1;
+        await assert.rejects(pub.upload(unknown),{code:'IMAGE_NOT_DEPLOYED'});
+        assert.deepEqual(fs.readdirSync(images),before);
+        const missing=structuredClone(map);
+        missing.entry.assets.background='/img/maps/missing-qa.png';
+        await assert.rejects(pub.edit(uid,{action:'publish',maps:[missing],expectedRevision:0}),{code:'INVALID_IMAGE'});
+        console.log('PASS packaged PNG, unknown upload rejected without write, missing image blocked');
+    }finally{
+        if(render===undefined)delete process.env.RENDER;
+        else process.env.RENDER=render;
+    }
     const clone=structuredClone(map);
     clone.id=clone.actors.mapId='map_qa';
     clone.wild=null;
@@ -44,8 +66,18 @@ async function run(){
     assert.throws(()=>pub.validate([map]),{code:'INVALID_SPAWN'});
     layer.data[1+layer.width]=2;
     layer.data[2+layer.width]=1;
-    const body={maps:[map],action:'publish',expectedRevision:0};
+    map.entry.transitions.push({id:'qa',tile:{x:2,y:0},target:{mapId:clone.id,spawnId:'default'}});
+    const body={maps:[map,clone],action:'publish',expectedRevision:0};
+    const checkpoint={map:clone.id,x:2,y:1,facing:'right'};
+    const player={id:'qa',connected:true,mapId:clone.id,position:{x:2,y:1,facing:'right'}};
+    const sockets=require('../socket/activeSockets');
+    async function save(position){
+        const response={status(code){this.code=code;return this},json(data){this.body=data}};
+        await auth.savePosition({user:{uid},body:position,get:()=>player.id},response);
+        return response;
+    }
     await pub.edit(uid,body);
+    assert.equal((await save(checkpoint)).body.code,'INVALID_MAP');
     await assert.rejects(pub.edit(uid,body),{code:'REVISION_CONFLICT'});
     assert.equal(registry.isWalkable('test',2,1),true);
     await new Promise(resolve=>setTimeout(resolve,31500));
@@ -53,6 +85,17 @@ async function run(){
     assert.equal(registry.isWalkable('test',2,1),false);
     assert.ok(registry.isWalkable('test',socket.position.x,socket.position.y));
     assert.equal((await pub.read(uid)).revision,1);
+    assert.ok(auth.MAP_WHITELIST.includes(clone.id));
+    sockets.registerSocket(uid,Object.assign(player,{once(){}}));
+    try{
+        assert.equal((await save(checkpoint)).code,200);
+        assert.equal((await save({...checkpoint,x:1})).code,409);
+        assert.equal((await save({...checkpoint,map:'missing_qa'})).body.code,'INVALID_MAP');
+    }finally{sockets.unregisterSocket(uid,player)}
+    const saved=(await db.collection('users').doc(uid).get()).get('position');
+    assert.deepEqual(saved,checkpoint);
+    assert.deepEqual(await require('../services/questService').restore(uid,saved),checkpoint);
+    console.log('PASS POS-01 pending, active, stale position, unknown map and restore');
     assert.equal((await db.collection('worldDrafts').doc(uid).get()).exists,false);
     // Nạp lại registry từ Firestore như một lần khởi động lại.
     original.entry.transitions.pop();

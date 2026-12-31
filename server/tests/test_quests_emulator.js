@@ -26,6 +26,8 @@ async function run(){
         await catalog.update({'quests.main06.version':2,'quests.main06.goal':3});
         assert.equal((await q.journal(uid)).active.main06.version,1);
         const payload={operationId:randomUUID(),battleToken:randomUUID(),wildLevel:3};
+        await require('../services/pokemonPartyService').getPartyDocumentRef(db,uid)
+            .collection('operations').doc('wildGrowth:'+payload.battleToken).create({wildLevel:3});
         await economy.awardBattleReward(uid,payload,db);
         await economy.awardBattleReward(uid,payload,db);
         state=await q.journal(uid);

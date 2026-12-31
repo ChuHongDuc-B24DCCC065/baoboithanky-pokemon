@@ -24,7 +24,7 @@ const {
     requireGuest
 } = require("./server/middleware/authMiddleware");
 const { ensureCsrfCookie, extractCookie } = require("./server/middleware/csrfMiddleware");
-const { registerSocket, unregisterSocket } = require("./server/socket/activeSockets");
+const { registerSocket, takePosition } = require("./server/socket/activeSockets");
 const { verifySessionCookie } = require("./server/services/firebaseAuthService");
 const { getFirestore } = require("./server/config/firebase");
 const Core = require("./server/core");
@@ -37,14 +37,12 @@ app.locals.onlineUids=()=>[...new Set(Object.values(io.sockets.connected).map(s=
 const core = new Core();
 let wildSync;
 io.on("connection", (socket) => {
+    if (socket.userId && !registerSocket(socket.userId, socket)) {
+        // Đóng transport để client xác thực lại từ đầu, không vào phòng với ô đã hết hạn.
+        return socket.conn.close();
+    }
     if(wildSync) wildSync.connect(socket);
     else socket.on("wild:sync", ack => { if(typeof ack==="function") ack({legacy:true}); });
-    if (socket.userId) {
-        registerSocket(socket.userId, socket);
-        socket.once("disconnect", () => {
-            unregisterSocket(socket.userId, socket);
-        });
-    }
     core.conn(socket);
 });
 
@@ -145,6 +143,16 @@ const startServer = async () => {
     try {
         if (isShuttingDown) return;
 
+        const publicDirectory = path.join(__dirname, "public");
+        // Các thư mục này chỉ chứa tài nguyên công khai, không phụ thuộc phiên.
+        // Giới hạn root riêng để không phục vụ trang game hoặc JSON map trước các route bên dưới.
+        for (const folder of ["js", "css", "img", "res/items", "res/pokemon/sprites"]) {
+            app.use("/" + folder, express.static(path.join(publicDirectory, folder), {
+                index: false,
+                redirect: false
+            }));
+        }
+
         // 1. Cấu hình Body Parsers
         app.use('/api/admin/maps',express.json({limit:'400kb'}));
         app.use(express.json());
@@ -194,7 +202,10 @@ const startServer = async () => {
                 socket.username = userData.username;
                 socket.character = userData.character || "red";
                 // Socket và API đăng nhập phải chọn cùng ô xuất phát. Nếu lệch nhau, server có thể từ chối bước đi đầu tiên.
-                const savedPosition = await require("./server/services/questService").restore(decoded.uid,userData.position);
+                const economy = await require("./server/services/economyService").getEconomyDocumentRef(db, decoded.uid).get();
+                socket.canRun = require("./server/core/move").hasRunningShoes(economy.data());
+                const resume = takePosition(socket);
+                const savedPosition = await require("./server/services/questService").restore(decoded.uid,resume || userData.position);
                 socket.mapId = savedPosition.map;
                 socket.position = {
                     x: savedPosition.x,
@@ -222,7 +233,6 @@ const startServer = async () => {
         app.use("/api/pokedex", pokedexRoutes);
 
         // 6. Protected Page Routes (Bảo vệ màn hình Game)
-        const publicDirectory = path.join(__dirname, "public");
 
         // Admin Dashboard Page Route
         app.get(["/admin", "/admin/"], (req, res) => {

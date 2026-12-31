@@ -52,7 +52,10 @@ module.exports=async(browser,base,register)=>{
     const operation=(route,body)=>p.evaluate(({route,body})=>window.gameApi(window._pokeGameInstance,
         '/api/economy/'+route,{operationId:crypto.randomUUID(),...body}),{route,body});
     async function win(extra=false){
-        const {battleReward:r}=await operation('battle-reward',{battleToken:require('node:crypto').randomUUID(),wildLevel:level});
+        // Fixture hành trình thay cho lượt kết liễu. flows.cjs chơi trận thật qua Socket.IO.
+        const battleToken=randomUUID();
+        await team.collection('operations').doc('wildGrowth:'+battleToken).create({wildLevel:level});
+        const {battleReward:r}=await operation('battle-reward',{battleToken,wildLevel:level});
         ledger.wins++;
         if(extra)ledger.extra++;
         ledger.income+=r.gold;

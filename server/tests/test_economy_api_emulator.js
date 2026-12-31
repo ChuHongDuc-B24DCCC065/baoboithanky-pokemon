@@ -479,6 +479,21 @@ async function run() {
             migration: { status: "completed", result: "imported" }
         });
         const battleToken = `battle_${suffix}`;
+        const claim = { operationId: `reward_${suffix}`, battleToken, wildLevel: 5 };
+        const victory = capturePartyRef.collection("operations").doc("wildGrowth:" + battleToken);
+        const beforeWin = (await battleRef.get()).data();
+        const unverified = { code: "BATTLE_WIN_NOT_VERIFIED" };
+        await assert.rejects(economyService.awardBattleReward(battleUid, claim, db), unverified);
+        await victory.create({ result: { awards: [] } });
+        await assert.rejects(economyService.awardBattleReward(battleUid, claim, db), unverified);
+        await victory.update({ wildLevel: 5 });
+        await assert.rejects(economyService.awardBattleReward(battleUid, { ...claim, wildLevel: 6 }, db), unverified);
+        await attackerEconomyRef.update({ migration: { status: "completed", result: "imported" } });
+        await assert.rejects(economyService.awardBattleReward(attackerUid, claim, db), unverified);
+        assert.deepStrictEqual((await battleRef.get()).data(), beforeWin);
+        assert.strictEqual((await attackerEconomyRef.get()).get("balance"), 991);
+        assert.strictEqual((await battleRef.collection("operations").doc("battle_reward_" + battleToken).get()).exists, false);
+        console.log("PASS unverified, legacy, mismatched level and cross-user claims rejected without reward");
         const rewardResponse = createMockResponse();
         await economyController.awardBattleReward({
             user: { uid: battleUid }, body: { operationId: `reward_${suffix}`, battleToken, wildLevel: 5 }

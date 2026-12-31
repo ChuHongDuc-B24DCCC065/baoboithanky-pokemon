@@ -1,8 +1,26 @@
 const EVENTS = require("./events.json");
 const worldRegistryService = require("../services/worldRegistryService");
+const { markPositionOwner } = require("../socket/activeSockets");
+const directions = ["up", "down", "left", "right"];
 
-const Move = function (socket) {
+const Move = function (socket, now = performance.now()) {
     this.socket = socket;
+    this.now = now;
+};
+
+Move.hasRunningShoes = data => data?.equipment?.shoes === "running_shoes" && data.items?.running_shoes > 0;
+
+Move.roomPeers = function (socket) {
+    const room = socket.nsp.adapter.rooms["map:" + socket.mapId];
+    return Object.keys(room?.sockets || {}).map(id => socket.nsp.connected[id])
+        .filter(peer => peer && peer !== socket && peer.userId && peer.playerUid && peer.mapId === socket.mapId);
+};
+
+// Chỉ tab di chuyển gần nhất được ghi checkpoint. Các tab vẫn có nhân vật riêng.
+Move.markActive = markPositionOwner;
+
+Move.prototype.correct = function () {
+    this.socket.emit("wild:position", { mapId: this.socket.mapId, ...this.socket.position });
 };
 
 /**
@@ -34,13 +52,13 @@ Move.prototype.walk = function (input) {
     }
 
     // 4. Kiểm tra hướng di chuyển
-    if (typeof direction !== "string" || !["up", "down", "left", "right"].includes(direction)) {
+    const directionId = directions.indexOf(direction);
+    if (directionId < 0) {
         return;
     }
 
     if(this.socket.wild?.world.list(this.socket.mapId).some(s=>s.x===x&&s.y===y)){
-        this.socket.emit("wild:position",{mapId:this.socket.mapId,...this.socket.position});
-        return;
+        return this.correct();
     }
     const expected = { x: this.socket.position.x, y: this.socket.position.y };
     if (direction === "up") expected.y--;
@@ -49,20 +67,29 @@ Move.prototype.walk = function (input) {
     else expected.x++;
 
     if (x !== expected.x || y !== expected.y || !worldRegistryService.isWalkable(this.socket.mapId, x, y)) {
-        return;
+        return this.correct();
     }
 
+    // Dung sai mạng chỉ áp dụng cho thời điểm nhận, không trừ vào chu kỳ từng bước.
+    const due = this.socket.nextMoveAt ?? this.now;
+    if (this.now + 80 < due) return this.correct();
+    this.socket.nextMoveAt = Math.max(this.now, due) + (this.socket.canRun ? 180 : 270);
+
     // 5. Tạo Safe Payload: Tuyệt đối không tin tưởng input.character hay input.uid từ client
-    const safePayload = {
+    // Giữ gói cũ nếu còn trình duyệt chưa xác nhận hỗ trợ move:v1.
+    const compact = this.socket.moveId && Move.roomPeers(this.socket).every(peer => peer.compactMoves);
+    const safePayload = compact ? [this.socket.moveId, x, y, directionId] : {
         x: x,
         y: y,
         direction: direction,
         character: this.socket.character,
         uid: this.socket.playerUid,
+        moveId: this.socket.moveId,
         mapId: this.socket.mapId
     };
 
     this.socket.position = { x: x, y: y, facing: direction };
+    Move.markActive(this.socket);
 
     // 6. Broadcast only to peers in the authenticated current-map room.
     this.socket.broadcast.to("map:" + this.socket.mapId).emit(EVENTS.PLAYER_MOVE, safePayload);

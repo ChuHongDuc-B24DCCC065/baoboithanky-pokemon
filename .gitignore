@@ -10,3 +10,19 @@ node_modules/
 *serviceAccount*.json
 firebase-debug.log
 firestore-debug.log
+firebase-admin*.json
+*firebase-adminsdk*.json
+*service-account*.json
+*service_account*.json
+*credentials*.json
+*beta_users*.json
+*beta-users*.json
+*.pem
+*.key
+*.p12
+*.pfx
+.firebase/
+
+# Local IDE settings and release archives
+.idea/
+/*.zip

@@ -1,9 +1,24 @@
 const registry=require('./worldRegistryService');
 const wild=require('./wildSpawnService');
-const {getFirestore,getAuth}=require('../config/firebase');
+const {getFirestore,getAuth,resolveFirebaseEnvironment}=require('../config/firebase');
 const {authorize}=require('./adminPermissionService');
 const fs=require('node:fs');
 const path=require('node:path');
+const imageRoot=path.join(__dirname,'../../public/img/maps');
+const imageHash=bytes=>require('node:crypto').createHash('sha256').update(bytes).digest('hex');
+// Chốt danh sách ảnh của bản build trước khi nhận yêu cầu. Render không cần Git hay token lúc chạy.
+const packagedImages=new Map();
+function localUploads(){
+    return !process.env.RENDER&&resolveFirebaseEnvironment().isEmulator;
+}
+function imageBytes(url){
+    check(typeof url==='string'&&/^\/img\/maps\/[\w-]+\.png$/.test(url),'INVALID_IMAGE');
+    const file=path.join(imageRoot,path.basename(url));
+    check(fs.existsSync(file),'INVALID_IMAGE');
+    const bytes=fs.readFileSync(file);
+    if(!localUploads())check(packagedImages.get(url)===imageHash(bytes),'IMAGE_NOT_DEPLOYED',409);
+    return bytes;
+}
 const releases=()=>getFirestore().collection('worldReleases');
 const pointers=()=>getFirestore().doc('worldState/current');
 let io,sync,revision=0,pending,timer;
@@ -20,8 +35,11 @@ async function upload(bytes){
     const [width,height]=pngDimensions(bytes);
     check(width&&height&&width%16===0&&height%16===0&&width*height<=16384*256,'INVALID_DIMENSIONS');
     // Tên bất biến theo nội dung. Không sử dụng tên tệp hoặc đường dẫn do trình duyệt cung cấp.
-    const name='local_'+require('node:crypto').createHash('sha256').update(bytes).digest('hex')+'.png';
-    const file=path.join(__dirname,'../../public/img/maps',name);
+    const hash=imageHash(bytes);
+    for(const [url,digest] of packagedImages)if(digest===hash)return {url,width,height};
+    check(localUploads(),'IMAGE_NOT_DEPLOYED',409);
+    const name='local_'+hash+'.png';
+    const file=path.join(imageRoot,name);
     try{await fs.promises.writeFile(file,bytes,{flag:'wx'})}
     catch(e){if(e.code!=='EEXIST')throw e}
     return {url:'/img/maps/'+name,width,height};
@@ -53,8 +71,7 @@ function validate(bundle){
         check(entry.data===(old?.data||'/res/live/'+id+'.json')&&entry.npcs===(old?.npcs||'/res/npcs/live-'+id+'.json')&&
             typeof entry.displayName==='string'&&entry.displayName.trim(),'INVALID_RESOURCE');
         for(const file of [entry.assets.background,entry.assets.overlay]){
-            check(/^\/img\/maps\/[\w-]+\.png$/.test(file)&&fs.existsSync(path.join(__dirname,'../../public',file)),'INVALID_IMAGE');
-            const [width,height]=pngDimensions(fs.readFileSync(path.join(__dirname,'../../public',file)));
+            const [width,height]=pngDimensions(imageBytes(file));
             check(width===w*16&&height===h*16,'INVALID_DIMENSIONS');
         }
         const key=p=>p.y*w+p.x;
@@ -185,10 +202,24 @@ function schedule(){
 }
 async function start(server,wildSync){
     io=server;sync=wildSync;
+    packagedImages.clear();
+    for(const file of fs.readdirSync(imageRoot,{withFileTypes:true})){
+        if(!file.isFile()||!/^[-\w]+\.png$/.test(file.name))continue;
+        const bytes=fs.readFileSync(path.join(imageRoot,file.name));
+        packagedImages.set('/img/maps/'+file.name,imageHash(bytes));
+    }
     const state=(await pointers().get()).data();
     if(state?.revision){
         const history=await releases().orderBy('id').get();
         for(const doc of history.docs)install(JSON.parse(doc.get('json')),doc.get('id'));
+    }
+    // Không đưa bản build thiếu ảnh đang dùng vào phục vụ.
+    if(!localUploads())for(const id of registry.getMapIds()){
+        const {background,overlay}=registry.getMap(id).assets;
+        for(const url of [background,overlay]){
+            try{imageBytes(url)}
+            catch{throw new Error('Missing map asset for '+id+': '+url)}
+        }
     }
     if(state?.pending){pending=state.pending;schedule()}
 }
@@ -196,7 +227,7 @@ async function read(uid){
     const quest=require('./questService');
     const [draft,history,state,catalog]=await Promise.all([getFirestore().collection('worldDrafts').doc(uid).get(),
         releases().orderBy('id','desc').limit(20).select('id','at','maps').get(),pointers().get(),quest.catalog(getFirestore()).get()]);
-    return {revision,maps:registry.getMapIds().map(snapshot),draft:draft.data(),history:history.docs.map(d=>d.data()),
+    return {revision,localUploads:localUploads(),maps:registry.getMapIds().map(snapshot),draft:draft.data(),history:history.docs.map(d=>d.data()),
         gates:catalog.get('schema')===2?quest.storyGates:{},
         quests:Object.values(catalog.get('quests')||{}).map(({id,map,title,npc})=>({id,map,title,npc})),
         pending:pending?.at,error:state.get('error'),players:clients().map(s=>({mapId:s.mapId,...s.position})),

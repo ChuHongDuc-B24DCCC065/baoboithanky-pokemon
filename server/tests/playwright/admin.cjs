@@ -191,6 +191,11 @@ module.exports=async function(browser,base,register){
         }
         console.log('Before publish',await profile());
         const original=await admin.inputValue('#world-name');
+        const originalOverlay=await a.page.evaluate(()=>window._pokeGameInstance.worldRegistry.maps.test.assets.overlay);
+        const uploaded=admin.waitForResponse(r=>r.url().endsWith('/api/admin/maps/image'));
+        await admin.setInputFiles('#world-editor [data-layer="overlay"]',join(__dirname,'../../../public/img/maps/test.png'));
+        assert.equal((await uploaded).status(),200);
+        await admin.locator('#world-editor [role=status]').filter({hasText:'public/img/maps/test.png'}).waitFor();
         await admin.fill('#world-name','Làng QA');
         await admin.click('[data-action="publish"]');
         await admin.click('.admin-confirm [value=yes]');
@@ -202,12 +207,15 @@ module.exports=async function(browser,base,register){
             },name,{timeout:45000})));
         }
         await changed('Làng QA');
+        assert.equal(await a.page.evaluate(()=>window._pokeGameInstance.worldRegistry.maps.test.assets.overlay),'/img/maps/test.png');
         await admin.click('[data-action="refresh"]');
         await admin.waitForSelector('#world-history option[value="0"]',{state:'attached'});
         await admin.selectOption('#world-history','0');
         await admin.click('#world-editor [data-action="restore"]');
         await admin.click('.admin-confirm [value=yes]');
         await changed(original);
+        assert.equal(await a.page.evaluate(()=>window._pokeGameInstance.worldRegistry.maps.test.assets.overlay),originalOverlay);
+        console.log('PASS packaged PNG selection, publish and rollback on live client');
         console.log('After rollback',await profile());
         assert.equal((await db.doc('worldState/current').get()).get('revision'),2);
         await admin.reload({waitUntil:'domcontentloaded'});

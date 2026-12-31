@@ -151,6 +151,50 @@ module.exports = async function run(browser, base) {
   const { page: p } = await register(browser, base);
   const peer = await register(browser, base);
   const db = getFirestore();
+  // Chạy sau test_world_publish_emulator.js trong cùng phiên Emulator, với server mới.
+  if (process.argv.includes('--position')) {
+    async function walk(page,key,x,y) {
+      await page.keyboard.down(key);
+      try {
+        await page.waitForFunction(([x,y]) => {
+          const player = window._pokeGameInstance.player;
+          return player.walkInProgress && player.position.x === x && player.position.y === y;
+        },[x,y]);
+      } finally { await page.keyboard.up(key); }
+      await page.waitForFunction(() => !window._pokeGameInstance.player.walkInProgress);
+    }
+    for (const page of [p,peer.page]) {
+      await walk(page,'ArrowUp',1,0);
+      await walk(page,'ArrowRight',2,0);
+      await page.keyboard.press('Space');
+      await page.waitForFunction(() => {
+        const g=window._pokeGameInstance;
+        return g.state==='NORMAL' && g.savedData.map==='map_qa';
+      });
+    }
+    await walk(peer.page,'ArrowRight',2,1);
+    const seePeer=()=>p.waitForFunction(()=>{
+      const players=Object.values(window._pokeGameInstance.onlinePlayers);
+      return players.length===1 && players[0].position.x===2 && players[0].position.y===1;
+    });
+    await seePeer();
+    const uid=await peer.page.evaluate(()=>window._pokeGameInstance.savedData.userId);
+    await peer.page.click('#btn-logout');
+    await peer.page.click('#game-dialog [value="accept"]');
+    await peer.page.waitForURL('**/login**');
+    const expected={map:'map_qa',x:2,y:1,facing:'right'};
+    assert.deepEqual((await db.doc('users/'+uid).get()).get('position'),expected);
+    await peer.login();
+    await peer.page.waitForFunction(()=>window._pokeGameInstance?.player?.$el);
+    assert.deepEqual(await peer.page.evaluate(()=>{
+      const g=window._pokeGameInstance;
+      const {x,y,facing}=g.player.position;
+      return {map:g.savedData.map,x,y,facing};
+    }),expected);
+    await seePeer();
+    console.log('PASS POS-01 cold boot, two players, logout, login and peer restore');
+    return;
+  }
   const species = await getEffectiveSpecies(db);
   const catalog = getCatalogData(species);
   PI.configureMoveCatalog(catalog.moves, catalog.learnsets, PI.MOVE_VERSION_GROUP);
@@ -357,6 +401,41 @@ module.exports = async function run(browser, base) {
       }, [x,y]);
     };
     await step('ArrowRight',2,1);
+    const otherSocket = await peer.page.evaluate(() => window._pokeGameInstance.socket.id);
+    const saves = await p.evaluate(async other => {
+      const game = window._pokeGameInstance;
+      const csrf = decodeURIComponent(document.cookie.match(/(?:^|;\s*)poke\.csrf=([^;]+)/)[1]);
+      async function save(id,x) {
+        const response = await fetch('/api/auth/position',{
+          method:'POST', headers:{'content-type':'application/json','x-csrf-token':csrf,'x-socket-id':id},
+          body:JSON.stringify({map:game.savedData.map,x,y:1,facing:'right'})
+        });
+        return response.status;
+      }
+      return [await save(game.socket.id,1),await save(other,2),await save(game.socket.id,2)];
+    },otherSocket);
+    assert.deepEqual(saves,[409,409,200]);
+    await step('ArrowUp',2,0);
+    await p.evaluate(() => {
+      const socket = window._pokeGameInstance.socket;
+      // Ngắt transport để Socket.IO tự nối lại như khi mất mạng.
+      socket.io.engine.close();
+    });
+    await p.waitForFunction(() => {
+      const game = window._pokeGameInstance;
+      return game.socket.connected && !game.awaitingPosition && Object.keys(game.onlinePlayers).length === 1 &&
+        game.player.position.x === 2 && game.player.position.y === 0;
+    });
+    await peer.page.waitForFunction(() => {
+      const peers = Object.values(window._pokeGameInstance.onlinePlayers);
+      return peers.length === 1 && peers[0].position.x === 2 && peers[0].position.y === 0;
+    });
+    await check(async () => (await db.doc('users/'+uid).get()).get('position.y') === 0);
+    await step('ArrowDown',2,1);
+    await p.keyboard.down('ArrowRight');
+    await p.waitForFunction(()=>window._pokeGameInstance.player.position.facing==='right');
+    await p.keyboard.up('ArrowRight');
+    console.log('PASS position binding, reconnect before save and durable checkpoint');
     await p.keyboard.press('Space');
     await p.waitForFunction(()=>window._pokeGameInstance.state==='DIALOGUE');
     for(let i=0;i<3;i++)await p.keyboard.press('Space');
@@ -707,9 +786,18 @@ module.exports = async function run(browser, base) {
     );
     await p.waitForSelector('#rpg-btn-run:enabled');
   });
+  const activeSpawn = () => p.evaluate(()=>window._pokeGameInstance.miniBattleUI.wildPokemon.overworldSpawnInstanceId);
+  async function assertNoWin(spawnId) {
+    if (process.env.WILD_SHARED==='0') return;
+    assert.ok(spawnId);
+    assert.equal(await read(party.collection('operations').doc('wildGrowth:'+spawnId)),undefined);
+    assert.equal(await read(eco.collection('operations').doc('battle_reward_'+spawnId)),undefined);
+  }
   await test('escape', async () => {
+    const spawnId=await activeSpawn();
     await p.click('#rpg-btn-run');
     await p.waitForFunction(() => window._pokeGameInstance.state === 'NORMAL');
+    await assertNoWin(spawnId);
   });
   await test('win', async () => {
     // Tách khỏi HP và Pokémon dự bị của ca đổi đội, kể cả khi gặp đối thủ kháng hệ.
@@ -717,9 +805,15 @@ module.exports = async function run(browser, base) {
     await reload();
     const beforeFight = (await read(eco)).balance;
     await encounter('010', 1);
+    const spawnId=await activeSpawn();
+    await assertNoWin(spawnId);
     await fight('WIN', p.locator('.rpg-move-action:enabled').first());
     assert.ok((await read(eco)).balance > beforeFight, 'Missing battle reward');
     if(process.env.WILD_SHARED!=='0'){
+      const win=await read(party.collection('operations').doc('wildGrowth:'+spawnId));
+      const receipt=await read(eco.collection('operations').doc('battle_reward_'+spawnId));
+      assert.equal(receipt.battleReward.wildLevel,win.wildLevel);
+      assert.equal((await read(eco)).balance,beforeFight+receipt.battleReward.gold);
       const saved=(await read(party)).pokemon[0];
       assert(saved.exp>0,'EXP trận hoang dã phải được ghi trên server');
       assert.equal(await p.evaluate(()=>window._pokeGameInstance.pokemonPartyService.party[0].exp),saved.exp);
@@ -732,7 +826,9 @@ module.exports = async function run(browser, base) {
     await seedTeam([lead]);
     await reload();
     await encounter('019', 3);
+    const spawnId=await activeSpawn();
     await fight('LOSE', p.locator('.rpg-move-action:enabled').last());
+    await assertNoWin(spawnId);
     const saved = (await read(party)).pokemon[0];
     assert.ok(saved.faintedAt > 0);
     assert.equal(saved.currentHp, 0);

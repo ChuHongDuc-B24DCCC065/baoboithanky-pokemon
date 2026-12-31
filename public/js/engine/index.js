@@ -1,6 +1,14 @@
 const Game = function () {
 
-    this.socket = io();
+    // Tạo mới mỗi lần mở trang. Socket.IO giữ mã này qua các lần tự nối lại.
+    const tabId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+    this.socket = io({query: {tabId}});
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden && this._savePositionTimer && !this.player?.walkInProgress) {
+            // Cố gắng ghi sớm khi rời tab. Giữ timer để thử lại nếu lần này lỗi.
+            this.savePosition(undefined, true).catch(function () {});
+        }
+    });
 
     this.$loader = document.querySelector("#load_layer");
     
@@ -668,8 +676,6 @@ Game.prototype.transitionMap = function (transitionId) {
             self.quests?.schedule();
             self.addOnlinePlayerSnapshot(serverState.players || []);
             committed = true;
-            self.state = "NORMAL";
-            self.player.stop = false;
             self.key._pressed = {};
             return self.savePosition().then(function () {
                 return true;
@@ -677,6 +683,10 @@ Game.prototype.transitionMap = function (transitionId) {
                 console.warn("[Poké-Engine] Position save after map transition failed:", saveError.message || saveError);
                 self.scheduleSavePosition();
                 return true;
+            }).finally(function () {
+                // Giữ ô xuất hiện cho đến khi server kiểm tra xong lần lưu chuyển map.
+                self.state = "NORMAL";
+                self.player.stop = false;
             });
         })
         .catch(function (err) {
@@ -864,7 +874,7 @@ Game.prototype.updateCaptureRecoveryNotice = function (result) {
 
 // ===========================================================================
 // POSITION PERSISTENCE – Lưu vị trí người chơi lên Firestore (POS-01)
-// Sử dụng Debounce 2000ms: Chỉ gửi khi người chơi đứng yên ≥ 2 giây
+// Debounce 2000ms với server cũ. Khi có điều phối bước, phân tán lượt ghi sau khi dừng.
 // Tọa độ được tính theo đơn vị tile (integer), không phải pixel
 // ===========================================================================
 
@@ -872,7 +882,7 @@ Game.prototype._savePositionTimer = null;
 Game.prototype._lastSavedPosition = null;
 
 // Gửi vị trí hiện tại lên server ngay lập tức (dùng khi logout)
-Game.prototype.savePosition = function (callback) {
+Game.prototype.savePosition = function (callback, scheduled = false) {
     if (!this.player || !this.player.position) {
         if (typeof callback === "function") callback(null);
         return Promise.resolve(null);
@@ -885,14 +895,6 @@ Game.prototype.savePosition = function (callback) {
         facing: this.player.position.facing || "down"
     };
 
-    // Không gửi nếu vị trí không thay đổi so với lần lưu cuối
-    const lastStr = this._lastSavedPosition ? JSON.stringify(this._lastSavedPosition) : null;
-    const curStr = JSON.stringify(pos);
-    if (lastStr === curStr) {
-        if (typeof callback === "function") callback(null);
-        return Promise.resolve(null);
-    }
-
     function getCsrfToken() {
         var match = document.cookie.match(/(?:^|;\s*)poke\.csrf=([^;]+)/);
         if (match && match[1]) {
@@ -903,19 +905,35 @@ Game.prototype.savePosition = function (callback) {
 
     var self = this;
     const previousSave = this._positionSavePromise || Promise.resolve();
+    const socketId = this.socket?.id;
     const savePromise = Promise.resolve(previousSave).catch(function () {}).then(function () {
+        // Một lần tự lưu có thể đã chờ ghi trước đó qua cả lần đổi ô hoặc đổi socket.
+        if (scheduled && (!self.socket?.connected || self.socket.id !== socketId ||
+            self.awaitingPosition || self.player.walkInProgress || self.savedData.map !== pos.map ||
+            self.player.position.x !== pos.x || self.player.position.y !== pos.y)) return null;
+        // Không gửi nếu vị trí không thay đổi so với lần lưu cuối.
+        // So sánh sau khi lần ghi trước đã hoàn tất, kể cả khi vừa quay về ô cũ.
+        if (socketId === self._savedSocketId && JSON.stringify(self._lastSavedPosition) === JSON.stringify(pos)) {
+            if (typeof callback === "function") callback(null);
+            return null;
+        }
         return fetch("/api/auth/position", {
             method: "POST",
+            keepalive: document.hidden === true,
             headers: {
                 "Content-Type": "application/json",
+                "x-socket-id": socketId || "",
                 "x-csrf-token": getCsrfToken()
             },
             credentials: "same-origin",
             body: JSON.stringify(pos)
         });
     }).then(function (res) {
+        if (res === null) return null;
         if (!res.ok) throw new Error("HTTP " + res.status + " while saving player position.");
         self._lastSavedPosition = pos;
+        self._savedSocketId = socketId;
+        self._positionSavedAt = performance.now();
         if (typeof callback === "function") callback(null);
         return pos;
     }).catch(function (err) {
@@ -923,18 +941,26 @@ Game.prototype.savePosition = function (callback) {
         if (typeof callback === "function") callback(err);
         throw err;
     });
-    this._positionSavePromise = savePromise;
+    // Hàng đợi chỉ chờ lần ghi kết thúc. Lỗi vẫn được trả cho nơi gọi savePosition.
+    this._positionSavePromise = savePromise.catch(function () {});
     return savePromise;
 };
 
-// Lên lịch lưu vị trí với Debounce 2000ms (gọi sau mỗi bước đi)
+// Lên lịch lưu sau mỗi bước đi. Tránh để cả phòng cùng xác thực và ghi trong một lượt CPU.
 Game.prototype.scheduleSavePosition = function () {
     var self = this;
+    if (self.awaitingPosition || !self.socket?.connected || self.moveReadyAt === Infinity) return;
     if (self._savePositionTimer) {
         clearTimeout(self._savePositionTimer);
     }
+    const recent = self.movePacing && self._savedSocketId === self.socket?.id &&
+        self._lastSavedPosition?.map === self.savedData?.map &&
+        performance.now() - self._positionSavedAt < 25000;
+    // Gộp các lần nghỉ ngắn. Sau 25 giây, lần dừng kế tiếp lại lưu nhanh.
+    const delay = self.movePacing ? (recent ? 12000 : 900) + Math.floor(Math.random() * 600) : 2000;
     self._savePositionTimer = setTimeout(function () {
         self._savePositionTimer = null;
-        self.savePosition().catch(function () {});
-    }, 2000);
+        if (self.awaitingPosition || !self.socket?.connected || self.player?.walkInProgress) return;
+        self.savePosition(undefined, true).catch(function () {});
+    }, delay);
 };
