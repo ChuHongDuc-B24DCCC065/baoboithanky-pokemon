@@ -1,0 +1,46 @@
+const assert=require('node:assert/strict');
+const {randomUUID}=require('node:crypto');
+for(const key of ['GCLOUD_PROJECT','FIREBASE_PROJECT_ID'])assert.equal(process.env[key],'demo-poke-engine');
+assert.equal(process.env.FIREBASE_ENV,'emulator');
+assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080');
+assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9099');
+const config=require('../config/firebase');
+const progress=require('../services/adminProgressService');
+const quests=require('../services/questService');
+
+async function run(){
+    const db=config.getFirestore(),actor=randomUUID(),uid=randomUUID();
+    const users=db.collection('users'),role=db.collection('adminRoles').doc(actor);
+    if(!(await quests.catalog(db).get()).exists)await require('../services/questCatalogService').seed();
+    await users.doc(actor).create({isActive:true});
+    await users.doc(uid).create({isActive:true});
+    await role.create({role:'viewer'});
+    const change={action:'level',level:100,revision:0};
+    await assert.rejects(progress.edit(actor,uid,change),{code:'PERMISSION_DENIED'});
+    await role.set({role:'admin'});
+    for(const level of [0,101,2.5,'50'])await assert.rejects(progress.edit(actor,uid,{...change,level}),{code:'INVALID_PROGRESS'});
+    await progress.edit(actor,uid,change);
+    await assert.rejects(progress.edit(actor,uid,change),{code:'PROGRESS_CHANGED'});
+    const state=await progress.read(uid);
+    assert.equal(state.level,100);
+    assert.equal(state.exp,0);
+    assert.equal((await progress.read(actor)).level,1);
+    const complete={action:'complete',day:state.day,revision:state.questRevision};
+    await role.set({role:'gm'});
+    await assert.rejects(progress.edit(actor,uid,complete),{code:'PERMISSION_DENIED'});
+    await role.set({role:'admin'});
+    assert.equal((await progress.edit(actor,uid,complete)).changed,true);
+    const journal=await quests.journal(uid);
+    assert.equal(journal.daily.length,5);
+    assert(journal.daily.every(q=>q.progress===q.goal));
+    assert.deepEqual(journal.locked,[]);
+    const defs=(await quests.catalog(db).get()).get('quests');
+    for(const q of Object.values(defs))if(!q.disabled&&q.kind!=='daily')assert(journal.done[q.id]);
+    const id=Object.keys(journal.active)[0];
+    const claimed=await quests.journal(uid,{type:'claim',id,day:journal.day,revision:journal.revision});
+    assert.equal((await progress.edit(actor,uid,{...complete,revision:claimed.revision})).changed,false);
+    assert(!(await quests.journal(uid)).active[id]);
+    assert.equal((await users.doc(uid).collection('mailbox').get()).size,1);
+    console.log('PASS admin level, permissions, revisions, quests, claim and retry');
+}
+run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>config.cleanupFirebase());

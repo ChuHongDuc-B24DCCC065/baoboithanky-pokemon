@@ -145,7 +145,7 @@ Game.prototype.requestMapSnapshot = function () {
     }.bind(this));
 };
 
-Game.prototype.requestServerMapTransition = function (transitionId) {
+Game.prototype.requestServerMapTransition = function (transitionId, fastTravelMapId) {
     const self = this;
     if (!this.socket || !this.socket.connected) {
         return Promise.reject(new Error("Socket.IO is disconnected; map transition was not applied."));
@@ -156,7 +156,8 @@ Game.prototype.requestServerMapTransition = function (transitionId) {
             reject(new Error("Socket.IO map transition acknowledgement timed out."));
         }, 5000);
 
-        self.socket.emit(Game.EVENTS.MAP_TRANSITION, { transitionId: transitionId }, function (result) {
+        const request = fastTravelMapId ? { fastTravelMapId } : { transitionId };
+        self.socket.emit(Game.EVENTS.MAP_TRANSITION, request, function (result) {
             clearTimeout(timeout);
             if (!result || !result.ok) {
                 reject(new Error((result && result.message) || "Server rejected map transition."));

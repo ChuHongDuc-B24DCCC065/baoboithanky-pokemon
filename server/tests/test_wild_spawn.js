@@ -1,5 +1,7 @@
 const assert=require('node:assert/strict');
 const {WildWorld,maps,tiers}=require('../services/wildSpawnService');
+const settings=require('../services/settingsService');
+assert.deepEqual([1,2,3,4].map(settings.spawnRate),[1000,200,50,10]);
 const w=new WildWorld(()=>0);
 for(let t=0;t<86400000;t+=30000){
     assert(w.refresh(t));
@@ -20,3 +22,14 @@ for(const [tier,[threshold]] of tiers.entries()){
     }
 }
 console.log('PASS 24h, 16 maps, 4 thresholds');
+const island=maps.emerald_island;
+island.levels={'131':{min:20,max:24}};
+for(const offset of [0,4]){
+    const world=new WildWorld(n=>n===5?offset:0);
+    world.refresh(0);
+    const list=world.list('emerald_island');
+    assert.equal(list.find(s=>s.speciesId==='131').level,20+offset);
+    assert.equal(list.find(s=>s.speciesId==='147').level,1);
+}
+delete island.levels;
+console.log('PASS per-species level range and legacy fallback');

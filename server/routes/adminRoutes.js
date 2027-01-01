@@ -20,6 +20,7 @@ router.use(async(req,res,next)=>{
             else action=/\/revoke\/?$/i.test(req.path)?'disable':/\/resume\/?$/i.test(req.path)?'edit':'create';
         }
         if(req.method==='PATCH'&&['players','reward-codes'].includes(area))action='disable';
+        if(req.method==='PATCH'&&area==='players'&&req.path.split('/')[3]?.toLowerCase()==='progress')action='edit';
         const key=area==='roles'?'roles.manage':area+'.'+action;
         if(!['me','access'].includes(area)&&!access.permissions.includes(key))
             return res.status(403).json({success:false,code:'PERMISSION_DENIED'});
@@ -157,6 +158,10 @@ router.patch(
 // 2. Module Quản lý người chơi (Players)
 router.get("/players", adminController.getPlayers);
 router.get("/players/:uid", adminController.getPlayerDetail);
+const progress=require('../services/adminProgressService');
+router.get('/players/:uid/progress',adminAction(r=>progress.read(r.params.uid)));
+router.patch('/players/:uid/progress',validateOrigin,csrfProtection,
+    adminAction(r=>progress.edit(r.adminUser.uid,r.params.uid,r.body)));
 router.patch(
     "/players/:uid/status",
     validateOrigin,

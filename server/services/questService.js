@@ -68,7 +68,7 @@ function reward(tx,uid,q,day){
     mail.deliver(tx,uid,id,'quest',q.title,'Phần thưởng nhiệm vụ',q.reward);
     q.sent=true;
 }
-async function journal(uid,action={},now=Date.now()){
+async function journal(uid,action={},now=Date.now(),admin=null){
     const db=getFirestore(),stateRef=ref(db,uid),today=dayKey(now);
     const eco=require('./economyService'), team=require('./pokemonPartyService');
     return db.runTransaction(async tx=>{
@@ -79,6 +79,15 @@ async function journal(uid,action={},now=Date.now()){
             require('./characterProgressService').ref(db,uid));
         const {schema,quests:defs={}}=definitions.data()||{};
         const state=stateDoc.data()||{done:{},active:{},day:null,daily:[],pins:[],revision:0};
+        // Chỉ luồng quản trị truyền đối số riêng này, không đọc quyền từ action của người chơi.
+        if(admin){
+            const permissions=require('./adminPermissionService');
+            await permissions.authorize(tx,db,admin.actor,'players.edit');
+            await permissions.authorize(tx,db,admin.actor,'quests.edit');
+            if(!(await tx.get(db.collection('users').doc(uid))).exists)mail.fail('PLAYER_NOT_FOUND',404);
+            if(admin.revision!==state.revision||admin.day!==today)mail.fail('PROGRESS_CHANGED');
+            if(!Object.keys(defs).length)mail.fail('QUEST_UNAVAILABLE');
+        }
         const before=structuredClone(state);
         const level=characterDoc.get('level')||1;
         const pinLimit=require('./settingsService').get('pins');
@@ -107,6 +116,12 @@ async function journal(uid,action={},now=Date.now()){
         }else mail.fail('QUEST_DAY_CHANGED');
         for(const q of Object.values(state.active))advance(state,q,total,party,items);
         for(const q of state.daily)advance(state,q,daily,party,items);
+        if(admin){
+            for(const q of [...Object.values(state.active),...state.daily]){
+                q.progress=q.goal;
+                if(q.kind!=='daily')state.done[q.id]=q.version;
+            }
+        }
         const replaced=new Set();
         if(state.schema===2){
             const {legacy}=require('../data/quests/journey');
@@ -122,6 +137,14 @@ async function journal(uid,action={},now=Date.now()){
                 !replaced.has(q.id)&&!state.done[q.id] && !state.active[q.id] && q.requires.every(dep=>state.done[dep]) &&
                 !blocked.has(q.map));
         };
+        if(admin){
+            // Giữ bản nhiệm vụ đã nhận và để người chơi lĩnh thưởng theo luồng claim hiện có.
+            for(const q of Object.values(defs)){
+                if(q.kind==='daily'||q.disabled||state.done[q.id]||replaced.has(q.id))continue;
+                state.active[q.id]={...instance(q,total),progress:q.goal};
+                state.done[q.id]=q.version;
+            }
+        }
         if(action.type){
             const {id,type,revision}=action;
             // revision phát hiện tab đang dùng dữ liệu cũ. Kiểm tra thêm ngày để nút nhận thưởng hôm qua không tác động vào nhiệm vụ hôm nay.
@@ -146,6 +169,12 @@ async function journal(uid,action={},now=Date.now()){
         if(!isDeepStrictEqual(before,state)){
             state.revision++;
             tx.set(stateRef,state);
+        }
+        if(admin){
+            const changed=state.revision!==before.revision;
+            if(changed)tx.create(db.collection('adminAudit').doc(),{operation:'completeQuests',
+                actor:admin.actor,target:uid,revision:state.revision,at:now});
+            return {changed};
         }
         const titles=Object.fromEntries(Object.keys(state.done).map(id=>[id,defs[id]?.title||id]));
         const requirements=state.schema===2?Object.fromEntries(Object.entries(storyGates).map(([map,[id,min]])=>

@@ -169,7 +169,24 @@ async function run() {
         assert.strictEqual(physDmg, Math.max(1, Math.floor((50 * 5) / 100) + 2));
         assert.strictEqual(specDmg, Math.max(1, Math.floor((120 * 5) / 50) + 2));
 
-        console.log("Pokémon Status UI tests: 1 PASS, 0 FAIL");
+        const Party = require("../../public/js/engine/pokemon/pokemonPartyService");
+        const member = { instanceId: "test", currentHp: 50, maxHp: 100 };
+        const service = Object.assign(Object.create(Party.prototype), {
+            party: [member], _listeners: [], _lastPassiveRecoveryAt: 1000
+        });
+        const hp = new FakeElement("div");
+        global.document.querySelector = () => hp;
+        let redraws = 0;
+        const status = new PokemonUI({ pokemonPartyService: service }, {
+            activeModal: "pokemon_status", registerModal() {}, showModalContent() { redraws++; }
+        });
+        status.selectedPokemonInstanceId = member.instanceId;
+        service.processPassiveRecovery(2000);
+        assert.strictEqual(hp.textContent, "HP: 51 / 100");
+        assert.strictEqual(redraws, 0, "Recovery must preserve the move selector");
+        service.notifyChange();
+        assert.strictEqual(redraws, 1);
+        console.log("Pokémon Status UI tests: 2 PASS, 0 FAIL");
     } finally {
         if (previousDocument === undefined) delete global.document;
         else global.document = previousDocument;

@@ -4,10 +4,38 @@ const fs = require('node:fs');
 const path = require('node:path');
 let now = 0;
 const context = vm.createContext({ Game: function Game(){}, performance: { now: () => now } });
-for (const name of ['camera', 'gameobjects']) {
+for (const name of ['camera', 'gameobjects', 'keyboard']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../public/js/engine', name+'.js'), 'utf8'), context);
 }
 const Player = vm.runInContext('Player', context);
+{
+  const moves=[];
+  const g=Object.assign(new context.Game(),{
+    savedData:{map:'test'},socket:{connected:true},mapData:{width:4,height:2},
+    mapTiles:[[2,1,2,2],[2,2,2,2]],tileTypes:{1:{block:true},2:{block:false}},
+    getNpcAt:()=>null,getOverworldPokemonAt:()=>null,movePacing:true,moveReadyAt:Infinity,
+    player:{position:{x:0,y:0},walk(dir){moves.push(dir)}}
+  });
+  const destination={map:'test',x:3,y:0,marker:{remove(){}}};
+  g.mapWalk=destination;
+  g.followMapWalk();
+  assert.equal(moves.length,0);
+  g.moveReadyAt=0;
+  g.followMapWalk();
+  assert.deepEqual(moves,['down']);
+  g.getOverworldPokemonAt=(x,y)=>x===1&&y===1?{id:'block'}:null;
+  g.followMapWalk();
+  assert.equal(g.mapWalk,null);
+  g.mapWalk={...destination,wild:{id:'gone'}};
+  g.getOverworldPokemonAt=()=>null;
+  g.followMapWalk();
+  assert.equal(g.mapWalk,null);
+  assert.equal(moves.length,1);
+  g.mapWalk=destination;
+  new Player(g,0,0,'right').setTilePosition(0,1,'down');
+  assert.equal(g.mapWalk,null);
+  console.log('PASS tap movement pacing, detour, blocked path, missing target and reset');
+}
 for (const running of [false,true]) {
   // Mô phỏng cùng 100 bước ở ba tần số màn hình. Đồng hồ ảo giúp phát hiện lỗi tốc độ phụ thuộc số lần vẽ.
   for (const hz of [60,120,144]) {

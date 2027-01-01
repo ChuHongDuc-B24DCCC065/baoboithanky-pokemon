@@ -12,15 +12,15 @@ window.loadSettings=async function(api){
     const state=await api('settings').catch(e=>{status.textContent=e.message});
     if(!state)return;
     const inputs={};
-    for(const [key,[group,label,initial,min,max]] of Object.entries(state.fields)){
+    for(const [key,[group,label,initial,min,max,scale=1]] of Object.entries(state.fields)){
         const card=document.createElement('label'),heading=document.createElement('strong'),input=document.createElement('input');
         heading.textContent=group;
-        if(typeof initial==='number')Object.assign(input,{type:'number',min,max,step:1});
+        if(typeof initial==='number')Object.assign(input,{type:'number',min:min/scale,max:max/scale,step:1/scale});
         else input.maxLength=64;
-        input.value=state.values[key];
+        input.value=typeof initial==='number'?state.values[key]/scale:state.values[key];
         input.name=key;input.required=true;
         input.oninput=()=>{root.dirty=true;status.textContent='Có thay đổi chưa xuất bản'};
-        card.append(heading,label,input,typeof initial==='number'?min+' – '+max:'Tối đa 64 ký tự');
+        card.append(heading,label,input,scale===100?'0–100% mỗi loài mỗi lượt · 0 để tắt':typeof initial==='number'?min+' – '+max:'Tối đa 64 ký tự');
         grid.append(card);
         inputs[key]=input;
     }
@@ -112,11 +112,12 @@ window.loadSettings=async function(api){
             if(!values)throw Error('Chưa có phiên bản để khôi phục');
             if(action==='publish')for(const [key,input] of Object.entries(inputs)){
                 if(!input.checkValidity()){input.parentElement.hidden=false;input.reportValidity();return}
-                values[key]=input.type==='number'?input.valueAsNumber:input.value.trim();
+                values[key]=input.type==='number'?Math.round(input.valueAsNumber*(state.fields[key][5]||1)):input.value.trim();
             }
             const changes=Object.keys(values).filter(k=>values[k]!==state.values[k]);
             if(!changes.length)throw Error('Không có thay đổi');
-            if(!await window.adminConfirm(changes.map(k=>state.fields[k][1]+': '+state.values[k]+' → '+values[k]).join('\n')))return;
+            const display=(key,value)=>state.fields[key][5]===100?value/100+'%':value;
+            if(!await window.adminConfirm(changes.map(k=>state.fields[k][1]+': '+display(k,state.values[k])+' → '+display(k,values[k])).join('\n')))return;
             await api('settings',{action,version,values,expectedRevision:state.revision});
             document.querySelector('#dashboard-title').textContent=values.title;
             root.dirty=false;

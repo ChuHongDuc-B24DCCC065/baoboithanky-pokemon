@@ -37,12 +37,22 @@
         }
         return true;
     }
+    const joinErrors={
+        GONE:'Pokémon này đã biến mất hoặc hết thời gian tham gia.',
+        POSITION:'Hãy đứng sát, quay về phía Pokémon rồi thử lại.',
+        PENDING:'Pokémon đang đồng bộ. Hãy thử lại sau ít giây.',
+        BATTLE_BUSY:'Bạn còn trận chưa kết thúc. Mở Luyện tập để kiểm tra.',
+        NO_STARTER:'Bạn cần chọn Pokémon khởi đầu trước khi vào trận.',
+        IN_BATTLE:'Bạn đang có trận hoang dã khác. Hãy kiểm tra cả tab khác.',
+        ALREADY_JOINED:'Bạn đã tham gia trận này.',
+        FULL:'Trận này đã hết suất.'
+    };
     function join(game,s){
         if(game.wildJoining||!game.socket.connected)return;
         game.wildJoining=true;
-        game.socket.emit('wild:join',{id:s.id,facing:game.player.position.facing},seat=>{
+        game.socket.emit('wild:join',{id:s.id,facing:game.player.position.facing},(seat,reason)=>{
             game.wildJoining=false;
-            if(!seat)return notify(game,'Không còn suất hoặc bạn đã tham gia trận này.');
+            if(!seat)return notify(game,joinErrors[reason]||'Máy chủ chưa thể mở trận. Hãy thử lại sau.');
             if(!start(game,s,seat))game.socket.emit('wild:leave',s.id);
         });
     }

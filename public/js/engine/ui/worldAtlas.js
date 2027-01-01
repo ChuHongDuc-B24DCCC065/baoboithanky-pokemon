@@ -75,6 +75,11 @@
             const panel=document.createElement('section');
             panel.innerHTML='<div class="atlas-grid"><svg viewBox="0 0 400 400" preserveAspectRatio="none"></svg></div><p aria-live="polite"></p>';
             const grid=panel.firstChild, svg=grid.firstChild, info=panel.lastChild;
+            const travel=document.createElement('button');
+            travel.type='button';
+            travel.className='rpg-btn-primary';
+            travel.hidden=true;
+            panel.append(travel);
             const ids=layout.flat();
             for(const id of Object.keys(maps))if(!ids.includes(id))ids.push(id);
             svg.setAttribute('viewBox','0 0 400 '+100*Math.ceil(ids.length/4));
@@ -106,11 +111,19 @@
                     if(locked&&gate)info.textContent='Nhiệm vụ chính '+gate.id.slice(-2)+(gate.completed?' ✓':' chưa xong')+
                         ' · Cấp nhân vật '+gate.level+'/'+gate.min;
                     this.destination=path.length?id:null;
+                    travel.hidden=locked || id===here || !path.length || !m.spawnPoints?.default;
+                    travel.textContent='Dịch chuyển đến '+m.displayName;
+                    travel.onclick=async()=>{
+                        if(travel.hidden || g.modalManager.activeModal!=='map')return;
+                        g.modalManager.closeActiveModal();
+                        if(await g.transitionMap(null,id))this.destination=null;
+                        else g.modalManager.showToast('Không thể dịch chuyển. Hãy kiểm tra kết nối và điều kiện mở bản đồ.');
+                    };
                     this.refresh();
                 };
                 grid.append(button);
             });
-            info.textContent='Chọn điểm đến để xem đường đi. ✓ Đã ghé thăm';
+            info.textContent='Chọn điểm đến để xem đường đi hoặc dịch chuyển. ✓ Đã ghé thăm';
             parent.prepend(panel);
         }
     }

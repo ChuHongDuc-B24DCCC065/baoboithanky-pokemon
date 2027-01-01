@@ -695,6 +695,15 @@
                         <span id="modal-player-updated" class="info-value">---</span>
                     </div>
                 </div>
+                <section id="player-progress" hidden>
+                    <strong>Tiến độ nhân vật</strong>
+                    <p id="progress-info" class="modal-subtitle" role="status"></p>
+                    <form class="admin-tools" id="progress-form">
+                        <label>Cấp mới <input id="progress-level" type="number" min="1" max="100" required></label>
+                        <button class="btn btn-primary btn-sm" type="submit">Lưu cấp</button>
+                        <button class="btn btn-secondary btn-sm" id="progress-complete" type="button">Hoàn thành tất cả nhiệm vụ</button>
+                    </form>
+                </section>
             </div>
 
             <div class="modal-footer">

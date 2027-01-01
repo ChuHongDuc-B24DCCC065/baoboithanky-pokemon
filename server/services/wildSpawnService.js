@@ -40,7 +40,8 @@ class WildWorld {
             const put=(speciesId,tier)=>{
                 if(live.length>=map.limit||!available.length) return false;
                 const {x,y}=available[this.roll(available.length)];
-                const level=tier>=2?1:map.min+this.roll(map.max-map.min+1);
+                const range=map.levels?.[speciesId] || (tier<2 ? map : null);
+                const level=range ? range.min+this.roll(range.max-range.min+1) : 1;
                 const id=randomUUID();
                 const spawn={id,mapId,x,y,speciesId,tier,level,created:now,until:now+tiers[tier][1]*1000,capacity:tiers[tier][2]};
                 if(tier>=2)spawn.rates=tiers[tier].slice(3);
@@ -58,7 +59,7 @@ class WildWorld {
             const entries=Object.entries(map.species);
             for(const [id,tier] of entries.sort((a,b)=>b[1]-a[1])){
                 if(!tier || live.some(s=>s.speciesId===id) || (tier>=2 && active.some(s=>s.speciesId===id))) continue;
-                if(this.roll(10000)<(tier===1?settings.get('rare'):tiers[tier][0])) put(id,tier);
+                if(this.roll(10000)<settings.spawnRate(tier)) put(id,tier);
             }
             const normal=entries.filter(e=>!e[1]).map(e=>e[0]);
             while(live.length<map.limit && available.length) put(normal[this.roll(normal.length)],0);

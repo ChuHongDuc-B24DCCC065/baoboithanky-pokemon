@@ -379,7 +379,11 @@ module.exports = async function run(browser, base) {
     assert.equal(await p.locator('.atlas-grid polyline').count(),19);
     await p.locator('.atlas-grid button').filter({hasText:'Thung Lũng Gió'}).click();
     await p.locator('.atlas-grid + p').filter({hasText:'Thung Lũng Gió'}).waitFor();
+    const travel = p.getByRole('button',{name:'Dịch chuyển đến Thung Lũng Gió'});
+    await travel.waitFor();
     await p.screenshot({path:join(tmpdir(),'poke-world-ui.png'),mask:[p.locator('#username')]});
+    await p.locator('.atlas-grid button[aria-current="true"]').click();
+    assert.equal(await p.getByRole('button',{name:/^Dịch chuyển đến /}).count(),0);
     await close();
     await p.locator('.world-mini summary').click();
     assert.equal(await p.locator('.mini-terrain').isVisible(),false);
@@ -524,7 +528,7 @@ module.exports = async function run(browser, base) {
       const fields=await page.locator('.settings-grid input').evaluateAll(nodes=>nodes.map(n=>n.name));
       const groups=await page.locator('.settings-grid strong').allTextContents();
       assert.equal(new Set(groups).size,14);
-      const expected=['title','roster','rare','spawnSeconds','commonLifetime','catchPercent','grace',
+      const expected=['title','roster','rare','special','legendary','ultraRare','spawnSeconds','commonLifetime','catchPercent','grace',
         'itemStack','purchaseLimit','pins','mailPage','campaignBatch','rolePage','auditPage',
         'ticketBuy','ticketUse'];
       for(const prefix of ['boss','elite'])for(const suffix of ['sleep','confusion','residual','debuff','grace'])
@@ -535,6 +539,9 @@ module.exports = async function run(browser, base) {
         for(const stat of ['Level','Story','Xp','Char','Gold','Loot'])expected.push('dungeon'+stat+i);
       }
       assert.deepEqual(fields.sort(),expected.sort());
+      for(const [key,rate] of Object.entries({rare:'10',special:'2',legendary:'0.5',ultraRare:'0.1'}))
+        assert.equal(await page.inputValue('.settings-grid [name="'+key+'"]'),rate);
+      await page.fill('.settings-grid [name="legendary"]','0.75');
       const stack=page.locator('.settings-grid [name="itemStack"]');
       assert.equal(await stack.inputValue(),'99999');
       await stack.fill('1234');
@@ -542,12 +549,14 @@ module.exports = async function run(browser, base) {
       await page.click('#settings-workspace [data-act="publish"]');
       await page.click('.admin-confirm [value="yes"]');
       await page.getByText('Đang áp dụng v1',{exact:true}).waitFor();
+      assert.equal(await page.inputValue('.settings-grid [name="legendary"]'),'0.75');
       assert.equal(await page.evaluate(async()=> (await (await fetch('/api/economy/limits')).json()).data.itemStack),1234);
       await page.selectOption('#settings-workspace select','0');
       await page.click('#settings-workspace [data-act="restore"]');
       await page.click('.admin-confirm [value="yes"]');
       await page.getByText('Đang áp dụng v2',{exact:true}).waitFor();
       assert.equal(await page.inputValue('.settings-grid [name="pins"]'),'3');
+      assert.equal(await page.inputValue('.settings-grid [name="legendary"]'),'0.5');
       assert.equal(await stack.inputValue(),'99999');
       console.log('PASS settings 14 groups, publish and restore');
       await page.click('[data-tab="quests"]');

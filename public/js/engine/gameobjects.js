@@ -258,6 +258,7 @@ Player.prototype.renderStep = function (now) {
 
 // Khi chuyển map, hủy bước đang vẽ và mốc thời gian cũ để khung hình sau không kéo nhân vật khỏi điểm xuất hiện.
 Player.prototype.setTilePosition = function (x, y, facing) {
+    this.game.cancelMapWalk?.();
     this.motion = null;
     this.lastStepEnd = null;
     this.position.x = x;

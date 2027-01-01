@@ -841,7 +841,7 @@
         }
 
         if (changed) {
-            this.notifyChange();
+            this.notifyChange("recovery");
         }
         return changed;
     };
@@ -1114,11 +1114,11 @@
         if (index !== -1) this._listeners.splice(index, 1);
     };
 
-    PokemonPartyService.prototype.notifyChange = function () {
+    PokemonPartyService.prototype.notifyChange = function (reason) {
         const currentParty = [...this.party];
         for (let i = 0; i < this._listeners.length; i++) {
             try {
-                this._listeners[i](currentParty);
+                this._listeners[i](currentParty, reason);
             } catch (err) {
                 console.error("[PokemonPartyService] Listener error:", err);
             }

@@ -1,5 +1,52 @@
 # Changelog
 
+## 01/01/2027 · Kiểm tra trước khi đẩy mã game và Admin
+
+- `node --check` đạt cho 26 tệp JS/CJS thay đổi. `node --test` đạt 8/8 bộ kiểm thử về di chuyển, bản đồ, Pokémon hoang dã, đội hình, giao diện thông tin và quyền beta.
+- `firebase emulators:exec --project demo-poke-engine --only auth,firestore "node server/tests/test_admin_progress_emulator.js && node server/tests/test_world_publish_emulator.js"` đạt (exit 0). Chưa chạy toàn bộ Playwright. Không triển khai dịch vụ.
+
+## 01/01/2027 · Di chuyển và tương tác bằng cảm ứng
+
+- public/js/engine/keyboard.js, index.js và gameobjects.js thêm chạm ô, NPC, thoại, cổng và xem Pokémon trước khi đến giao đấu. public/css/style.game.css và overworld.pokemon.css đánh dấu đích và nhận chạm trên sprite.
+- node server/tests/test_grid_motion.js đạt (exit 0), gồm đường vòng, chờ nhịp, đường bị chặn, mất mục tiêu và chỉnh lại vị trí. Chrome qua Playwright với bản đồ thử và Socket.IO mô phỏng đạt tại 390×844, 844×390 và 1280×720 đến bước gửi yêu cầu vào trận. Chưa thử điện thoại thật hoặc trận trên Firebase.
+- Tải lại trang để nhận mã mới. Hoàn tác riêng các phần điều khiển cảm ứng và kiểm thử trên nếu cần, giữ phần dịch chuyển nhanh có trước.
+
+## 01/01/2027 · Chỉnh Pokémon theo vùng
+
+- public/admin/js/maps.js và public/admin/css/admin.css hiển thị tên, độ hiếm và cấp từng loài. server/services/worldPublishService.js kiểm tra 79 loài cùng giới hạn vùng. server/services/wildSpawnService.js ưu tiên cấp riêng nếu có.
+- node server/tests/test_world_publish_emulator.js với dữ liệu Firestore demo cô lập đạt kiểm tra xuất bản, nạp lại, giới hạn cấp và độ hiếm (exit 0). Chrome gọi trực tiếp dịch vụ bản đồ trên Emulator đạt khi chuyển Lapras, hoàn tác, làm lại và kiểm tra bản đồ. node server/tests/test_wild_spawn.js kiểm tra cấp mặc định và khoảng cấp riêng.
+- Chưa thay đổi production. Khởi động lại server và tải lại Admin để dùng. Muốn hoàn tác cấu hình đã xuất bản, khôi phục bản đồ trước đó trong lịch sử và kiểm tra cả vùng nguồn lẫn vùng đích.
+
+## 01/01/2027 · Tỷ lệ xuất hiện Pokémon trong Admin
+
+- Cập nhật public/res/pokemon/wildShared.json, server/services/settingsService.js, wildSpawnService.js và public/admin/js/settings.js. Bốn tỷ lệ mặc định lần lượt là 10%, 2%, 0,5% và 0,1%. Giữ cơ chế sinh loài thường và tỷ lệ bắt.
+- node server/tests/test_wild_catalog.js và node server/tests/test_wild_spawn.js đạt (exit 0). Chrome kết nối trực tiếp dịch vụ cấu hình với dữ liệu cô lập trên Firestore Emulator demo-poke-engine đạt kiểm tra cấu hình cũ, giới hạn, xuất bản, sinh, tải lại và khôi phục. Đã bổ sung ca trong server/tests/playwright/flows.cjs, chưa chạy toàn bộ suite.
+- Khởi động lại server để nạp mã. Chưa ghi production. Muốn quay lại tỷ lệ cũ, xuất bản 5%, 0,5%, 0,1%, 0,01% hoặc khôi phục phiên bản có đủ bốn giá trị mong muốn.
+
+## 01/01/2027 · Admin chỉnh tiến độ người chơi
+
+- public/admin/index.html, css/admin.css và js/admin.js thêm hai thao tác có xác nhận trong Chi tiết người chơi. server/routes/adminRoutes.js, services/adminProgressService.js và services/questService.js kiểm tra quyền, phiên bản, trạng thái nhiệm vụ và ghi adminAudit.
+- Firebase Emulator demo-poke-engine, Auth 9099 và Firestore 8080. `node server/tests/test_admin_progress_emulator.js` và `node server/tests/test_quests_emulator.js` đạt (exit 0). Chrome với API mô phỏng đạt khi hủy, đặt cấp 100 và hoàn thành nhiệm vụ. Kiểm tra cú pháp phát hiện lỗi tại router, đã sửa và kiểm tra lại cả cú pháp lẫn nạp module thành công.
+- Chưa thử đăng nhập Admin xuyên suốt với Firebase hoặc thay đổi production. Khởi động lại server và tải lại Admin để sử dụng. Đảo riêng các thay đổi trên và ca kiểm thử mới để gỡ chức năng. Gỡ mã không phục hồi dữ liệu người chơi đã lưu.
+
+## 01/01/2027 · Dịch chuyển nhanh từ Bản đồ
+
+- Thêm nút trong worldAtlas.js, dùng lại luồng đổi map và lưu vị trí của engine/index.js, online.js và server/core/index.js. Server chọn điểm default và kiểm tra mở khóa. Không yêu cầu đã ghé thăm.
+- node server/tests/test_world_map_validation.js kiểm tra 16 map. Playwright Chrome với Socket.IO, nhiệm vụ và lưu giả lập đạt (exit 0) khi đi từ Làng Bình Minh tới Thung Lũng Gió, từ chối map khóa, map hiện tại, mã sai và cổng ở xa.
+- Bổ sung kiểm tra nút trong server/tests/playwright/flows.cjs, chưa chạy toàn bộ suite hoặc kiểm tra lưu Firebase. Khởi động lại server và tải lại trang để sử dụng. Hoàn tác bằng cách đảo các phần dịch chuyển nhanh trong các file trên.
+
+## 01/01/2027 · Giữ lựa chọn chiêu khi hồi HP
+
+- Sửa pokemonPartyService.js và pokemonUI.js để cập nhật HP tại chỗ, yêu cầu chọn học, thay hoặc bỏ qua trước khi xác nhận và báo kết quả.
+- node server/tests/test_pokemon_status_ui.js đạt 2/2 và node server/tests/test_pokemon_party_client_integration.js đạt (exit 0). Playwright với Chrome và API giả lập tái hiện lựa chọn 2 thành null trước sửa, sau sửa giữ đúng 2, 0 và bỏ qua. Chưa tái hiện đóng toàn bộ cửa sổ hoặc thử lưu trên production.
+- Tải lại trang để dùng bản mới. Hoàn tác bằng cách đảo các thay đổi trên cùng ca kiểm thử hồi HP trong test_pokemon_status_ui.js.
+
+## 01/01/2027 · Thông báo khi không vào được trận hoang dã
+
+- `server/services/wildEncounterService.js` trả lý do từ chối cho `public/js/engine/ui/wildBattle.js`. Giữ nguyên giới hạn suất và điều kiện tham gia.
+- `node server/tests/test_wild_encounter.js` đạt cả hai nhóm mô phỏng, `node --check public/js/engine/ui/wildBattle.js` và `git diff --check -- server public` đạt (exit 0).
+- Chưa xác định lý do của phiên thật. Cần khởi động lại server và tải lại trang để xem thông báo mới.
+
 ## Túi đồ và nhận thư
 
 - economyService, dungeonService, mailboxService, settingsService và các route economy, mailbox bỏ trần tổng. Mỗi loại mặc định 99.999. Giữ mức mua cũ nếu Admin từng đặt dưới 999. Giới hạn giao dịch riêng vẫn giữ nguyên.

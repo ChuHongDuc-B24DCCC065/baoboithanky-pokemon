@@ -11,7 +11,8 @@
     margin-top: -8px;
     object-fit: contain;
     object-position: center bottom;
-    pointer-events: none;
+    pointer-events: auto;
+    cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
     image-rendering: -webkit-optimize-contrast;

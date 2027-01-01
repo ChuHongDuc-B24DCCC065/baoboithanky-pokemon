@@ -32,8 +32,16 @@
         });
         const partyService = this.game && this.game.pokemonPartyService;
         if (partyService && !this._partyChangeListener && typeof partyService.onChange === "function") {
-            this._partyChangeListener = () => {
+            this._partyChangeListener = (party, reason) => {
                 if (this.modalManager && this.modalManager.activeModal === "pokemon_status") {
+                    if (reason === "recovery") {
+                        const member = party.find(p => p?.instanceId === this.selectedPokemonInstanceId);
+                        const hp = document.querySelector("#rpg-pokemon-status-modal .pokemon-status-hp");
+                        if (member && hp) {
+                            hp.textContent = "HP: " + member.currentHp + " / " + member.maxHp;
+                            return;
+                        }
+                    }
                     this.modalManager.showModalContent("pokemon_status");
                 } else if (this.modalManager && this.modalManager.activeModal === "pokemon") {
                     this.modalManager.showModalContent("pokemon");
@@ -464,21 +472,32 @@
         if(pendingMove){
             const select=document.createElement("select");
             select.setAttribute("aria-label","Chọn chiêu thay thế");
-            select.add(new Option("Bỏ qua "+pendingMove.moveId,""));
+            select.add(new Option("Chọn cách xử lý "+pendingMove.moveId,""));
+            select.options[0].disabled=true;
             if(pokemon.moves.length<4)select.add(new Option("Học "+pendingMove.moveId,"0"));
             else pokemon.moves.forEach((m,i)=>select.add(new Option("Thay "+m.moveId+" bằng "+pendingMove.moveId,String(i))));
+            select.add(new Option("Bỏ qua "+pendingMove.moveId,"skip"));
             body.appendChild(select);
             const learn=addText(body,"button","rpg-btn-primary","Xác nhận chiêu chờ học");
+            learn.type="button";
+            learn.disabled=true;
+            select.onchange=()=>{learn.disabled=!select.value;};
             learn.onclick=async()=>{
-                learn.disabled=true;
+                if(!select.value || learn.disabled)return;
+                const slot=select.value==="skip"?null:Number(select.value);
+                const expectedRevision=partyService.revision;
+                learn.disabled=select.disabled=true;
                 try{
                     const {csrfToken}=await partyService._captureRequest("/api/auth/csrf-token");
                     const state=await partyService._captureRequest("/api/party/learn",{method:"POST",
                         headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},
-                        body:JSON.stringify({...pendingMove,slot:select.value===""?null:Number(select.value),expectedRevision:partyService.revision})});
-                    partyService.applySnapshot(state,true);
-                    this.modalManager.showModalContent("pokemon_status");
-                }catch{this.modalManager.showToast("Chưa cập nhật được chiêu. Hãy tải lại đội hình.");learn.disabled=false;}
+                        body:JSON.stringify({...pendingMove,slot,expectedRevision})});
+                    if(!partyService.applySnapshot(state,true))throw new Error("PARTY_SYNC_FAILED");
+                    this.modalManager.showToast((slot===null?"Đã bỏ qua ":pokemon.name+" đã học ")+pendingMove.moveId+".");
+                }catch(error){
+                    this.modalManager.showToast(error.status===409?"Hãy kết thúc trận đang chơi và tải lại đội hình.":"Chưa cập nhật được chiêu. Hãy tải lại đội hình.");
+                    learn.disabled=select.disabled=false;
+                }
             };
         }
         const branches=EvolutionRules.branches(pokemon?.speciesId);

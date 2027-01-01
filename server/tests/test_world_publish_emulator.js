@@ -18,6 +18,19 @@ async function run(){
     await pub.start({sockets:{connected:{socket}}});
     pub.validate(registry.getMapIds().map(pub.snapshot));
     const map=pub.snapshot('test'),layer=map.data.layers.find(l=>l.name==='collision');
+    const island=pub.snapshot('emerald_island');
+    island.wild.species['131']=3;
+    island.wild.levels={'131':{min:20,max:24}};
+    pub.validate([island]);
+    for(const levels of [{'131':{min:0,max:24}},{'131':{min:2,max:31}},{'131':{min:9,max:8}},
+        {'131':{min:2.5,max:6}},{'001':{min:3,max:3}}]){
+        assert.throws(()=>pub.validate([{...island,wild:{...island.wild,levels}}]),{code:'INVALID_WILD_LEVEL'});
+    }
+    const invalid=pub.snapshot('test');
+    invalid.wild.species['001']=2;
+    assert.throws(()=>pub.validate([invalid]),{code:'INVALID_SPECIES'});
+    map.wild.species['001']=1;
+    map.wild.levels={'001':{min:12,max:12}};
     const fs=require('node:fs');
     const images=require('node:path').join(__dirname,'../../public/img/maps');
     const png=fs.readFileSync(images+'/test.png');
@@ -85,6 +98,12 @@ async function run(){
     assert.equal(registry.isWalkable('test',2,1),false);
     assert.ok(registry.isWalkable('test',socket.position.x,socket.position.y));
     assert.equal((await pub.read(uid)).revision,1);
+    const {WildWorld}=require('../services/wildSpawnService');
+    const world=new WildWorld(()=>0);
+    world.refresh(0);
+    const spawn=world.list('test').find(s=>s.speciesId==='001');
+    assert.equal(spawn.level,12);
+    assert.equal(spawn.tier,1);
     assert.ok(auth.MAP_WHITELIST.includes(clone.id));
     sockets.registerSocket(uid,Object.assign(player,{once(){}}));
     try{
@@ -102,6 +121,7 @@ async function run(){
     registry.install('test',original);
     assert.equal(registry.isWalkable('test',2,1),true);
     await pub.start({sockets:{connected:{}}});
+    assert.deepEqual(pub.snapshot('test').wild.levels,map.wild.levels);
     assert.equal(registry.isWalkable('test',2,1),false);
     console.log('PASS publish delay, conflict, invalid spawn, collision and relocation');
 }

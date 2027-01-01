@@ -649,6 +649,56 @@
         }
     }
 
+    async function loadPlayerProgress(player) {
+        const panel=document.getElementById("player-progress");
+        const permissions=window.adminAccess?.permissions||[];
+        panel.hidden=!permissions.includes("players.edit");
+        if(panel.hidden)return;
+        const url="players/"+encodeURIComponent(player.uid)+"/progress";
+        const form=document.getElementById("progress-form");
+        const info=document.getElementById("progress-info");
+        const level=document.getElementById("progress-level");
+        const complete=document.getElementById("progress-complete");
+        const current=()=>playersState.selectedPlayer===player && form.onsubmit===submit;
+        const busy=value=>{for(const control of form.elements)control.disabled=value;};
+        let state;
+        async function submit(event){
+            event.preventDefault();
+            if(!state||level.disabled)return;
+            const all=event.currentTarget===complete;
+            const value=level.valueAsNumber;
+            const message=all
+                ? "Hoàn thành toàn bộ nhiệm vụ chính, phụ, NPC và nhiệm vụ hôm nay cho "+player.username+"? Người chơi tự nhận thưởng trong nhật ký."
+                : "Đổi cấp nhân vật "+player.username+" từ "+state.level+" sang "+value+"? Khi đổi cấp, EXP về 0.";
+            if(!await window.adminConfirm(message)||!current())return;
+            busy(true);
+            try{
+                const result=await adminApi(url,all
+                    ? {action:"complete",revision:state.questRevision,day:state.day}
+                    : {action:"level",level:value,revision:state.revision},"PATCH");
+                showToast(player.username+" · "+(result.changed?(all?"Đã hoàn thành nhiệm vụ":"Đã lưu cấp "+value):"Tiến độ không đổi"),"success");
+            }catch(error){
+                showToast(error.message==="PROGRESS_CHANGED"?"Tiến độ đã thay đổi. Kiểm tra lại trước khi lưu.":"Không cập nhật được tiến độ. "+error.message,"error");
+            }
+            if(current())loadPlayerProgress(player);
+        }
+        form.onsubmit=submit;
+        complete.onclick=submit;
+        complete.hidden=!permissions.includes("quests.edit");
+        busy(true);
+        level.value="";
+        info.textContent="Đang tải tiến độ…";
+        try{
+            state=await adminApi(url);
+            if(!current())return;
+            level.value=state.level;
+            info.textContent="Cấp "+state.level+" · "+state.exp+" EXP · Có thể chọn cấp từ 1 đến 100";
+            busy(false);
+        }catch{
+            if(current())info.textContent="Không tải được tiến độ. Hãy mở lại hồ sơ.";
+        }
+    }
+
     /**
      * Mở modal chi tiết hồ sơ người chơi
      * @param {Object} player
@@ -677,6 +727,7 @@
         document.getElementById("modal-player-coords").textContent = `X: ${pos.x || 1}, Y: ${pos.y || 1} (Hướng: ${pos.facing || "down"})`;
         document.getElementById("modal-player-created").textContent = formatDateTime(player.createdAt);
         document.getElementById("modal-player-updated").textContent = formatDateTime(player.updatedAt);
+        loadPlayerProgress(player);
 
         // Nút khóa/mở khóa bên trong modal
         const btnToggle = document.getElementById("btn-modal-toggle-status");

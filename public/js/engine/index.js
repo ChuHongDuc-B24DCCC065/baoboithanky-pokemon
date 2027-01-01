@@ -152,8 +152,15 @@ Game.prototype.start = function () {
 };
 
 Game.prototype.update = function () {
-    if (this.state !== "NORMAL")
+    if (this.state !== "NORMAL") {
+        if (this.mapWalk) this.cancelMapWalk();
         return;
+    }
+    if (this.mapWalk) {
+        this.followMapWalk();
+        this.updatePortalHint();
+        return;
+    }
 
     if (this.key.isDown(this.key.UP) || this.key.isDown(this.key.W))
         this.player.walk("up");
@@ -255,7 +262,7 @@ Game.prototype.updatePortalHint = function () {
     const portal = this.getTransitionAtPlayer();
     if (portal && portal.displayName) {
         const next = this.lockedMaps?.includes(portal.target.mapId) ?
-            "🔒 " + portal.displayName + " · Hoàn thành nhiệm vụ cốt truyện" : "Đi đến " + portal.displayName + "? (Space)";
+            "🔒 " + portal.displayName + " · Hoàn thành nhiệm vụ cốt truyện" : portal.displayName + " · Chạm cổng hoặc Space";
         if (this.$portalHint.textContent !== next) {
             this.$portalHint.textContent = next;
         }
@@ -617,7 +624,7 @@ Game.prototype.handleInteraction = function () {
     }
 };
 
-Game.prototype.transitionMap = function (transitionId) {
+Game.prototype.transitionMap = function (transitionId, fastTravelMapId) {
     const self = this;
     if (this.state !== "NORMAL" || !this.player || this.player.walkInProgress || !this.worldRegistry) {
         return Promise.resolve(false);
@@ -625,8 +632,10 @@ Game.prototype.transitionMap = function (transitionId) {
 
     const currentMap = this.worldRegistry.maps[this.savedData.map];
     const transitions = currentMap && Array.isArray(currentMap.transitions) ? currentMap.transitions : [];
-    const transition = transitions.find(item => item.id === transitionId);
-    if (!transition || !this.getTransitionAtPlayer() || this.getTransitionAtPlayer().id !== transitionId) {
+    const transition = fastTravelMapId
+        ? { target: { mapId: fastTravelMapId, spawnId: "default" } }
+        : transitions.find(item => item.id === transitionId);
+    if (!transition || (!fastTravelMapId && this.getTransitionAtPlayer()?.id !== transitionId)) {
         return Promise.resolve(false);
     }
 
@@ -656,7 +665,7 @@ Game.prototype.transitionMap = function (transitionId) {
                 throw new Error("Spawn đích không đi được trên collision map.");
             }
             preparedState = prepared;
-            return self.requestServerMapTransition(transitionId);
+            return self.requestServerMapTransition(transitionId, fastTravelMapId);
         })
         .then(function (serverState) {
             if (!serverState || serverState.mapId !== transition.target.mapId) {

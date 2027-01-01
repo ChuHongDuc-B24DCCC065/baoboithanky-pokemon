@@ -1206,6 +1206,11 @@ body.admin-app {
 .modal-body {
     padding: 24px;
 }
+#modal-player-detail .admin-modal-card { max-height:92vh; overflow-y:auto; }
+#player-progress { border-top:1px solid var(--border-color); margin-top:16px; padding-top:14px; }
+#player-progress .admin-tools { margin-bottom:0; }
+#progress-level { width:84px; }
+#progress-complete[hidden] { display:none; }
 
 .modal-info-grid {
     display: grid;
@@ -1789,6 +1794,13 @@ body.admin-app { color: var(--text-primary); }
 .map-props{display:grid;gap:10px;padding:14px}
 .map-props label{display:grid;gap:5px;min-width:0;font-size:13px;color:#a6bfd4}
 .map-props :is(input,select,textarea),.map-props details{width:100%;min-width:0}
+#world-wild[open] { display:grid; gap:9px; }
+#world-wild[hidden] { display:none; }
+#world-wild summary { cursor:pointer; color:#7de5c1; }
+#world-wild .wild-range { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+#world-wild label:has(#world-custom) { display:flex; align-items:center; }
+#world-wild #world-custom { width:auto; }
+#world-wild :disabled { opacity:.6; cursor:default; }
 #world-editor :is(button,textarea,.map-props input,.map-props select),.workspace-form :is(button,input,select,textarea){
     background:#142c40;border:1px solid #365974;color:#e6f2ff;padding:9px;border-radius:7px;font:inherit;max-width:100%
 }

@@ -1,5 +1,7 @@
 const registry=require('./worldRegistryService');
 const wild=require('./wildSpawnService');
+const wildNames=Object.fromEntries(require('../../public/res/pokemon/species.json')
+    .map(({id,name})=>[id,name]));
 const {getFirestore,getAuth,resolveFirebaseEnvironment}=require('../config/firebase');
 const {authorize}=require('./adminPermissionService');
 const fs=require('node:fs');
@@ -108,7 +110,15 @@ function validate(bundle){
         if(population){
             check([population.min,population.max,population.limit].every(Number.isInteger)&&population.min>=1&&
                 population.max<=30&&population.min<=population.max&&population.limit>=3&&population.limit<=10&&
+                population.species&&typeof population.species==='object'&&!Array.isArray(population.species)&&
                 Object.values(population.species).includes(0),'INVALID_WILD');
+            if(population.levels!==undefined){
+                check(population.levels&&typeof population.levels==='object'&&!Array.isArray(population.levels),'INVALID_WILD_LEVEL');
+                for(const [code,range] of Object.entries(population.levels)){
+                    check(Object.hasOwn(population.species,code)&&Number.isInteger(range?.min)&&Number.isInteger(range?.max)&&
+                        range.min>=1&&range.min<=range.max&&range.max<=30,'INVALID_WILD_LEVEL');
+                }
+            }
             populations[id]=population;
         }else check(!wild.maps[id],'MISSING_POPULATION');
     }
@@ -119,8 +129,8 @@ function validate(bundle){
             (!['001','004','007'].includes(code)||id==='test'),'INVALID_SPECIES');
         species.set(code,tier);
     }
-    for(const pop of Object.values(wild.maps))for(const [code,tier] of Object.entries(pop.species))
-        check(species.get(code)===tier,'SPECIES_TIER_CHANGED');
+    for(const pop of Object.values(wild.maps))for(const code of Object.keys(pop.species))
+        check(species.has(code),'MISSING_SPECIES');
     check(species.size===79,'SPECIES_COUNT');
     for(const m of Object.values(all))for(const {target} of m.transitions)
         check(Object.hasOwn(all,target.mapId)&&Object.hasOwn(all[target.mapId].spawnPoints,target.spawnId),'INVALID_DESTINATION');
@@ -228,7 +238,7 @@ async function read(uid){
     const [draft,history,state,catalog]=await Promise.all([getFirestore().collection('worldDrafts').doc(uid).get(),
         releases().orderBy('id','desc').limit(20).select('id','at','maps').get(),pointers().get(),quest.catalog(getFirestore()).get()]);
     return {revision,localUploads:localUploads(),maps:registry.getMapIds().map(snapshot),draft:draft.data(),history:history.docs.map(d=>d.data()),
-        gates:catalog.get('schema')===2?quest.storyGates:{},
+        gates:catalog.get('schema')===2?quest.storyGates:{},wildNames,wildGates:Object.keys(quest.gates),
         quests:Object.values(catalog.get('quests')||{}).map(({id,map,title,npc})=>({id,map,title,npc})),
         pending:pending?.at,error:state.get('error'),players:clients().map(s=>({mapId:s.mapId,...s.position})),
         live:[...(sync?.world.live.values()||[])].map(({mapId,x,y,speciesId})=>({mapId,x,y,speciesId}))};

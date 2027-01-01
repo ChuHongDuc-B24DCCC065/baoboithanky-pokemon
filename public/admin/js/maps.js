@@ -33,13 +33,23 @@ window.loadWorldEditor=async function(api){
         <label>Hội thoại<textarea id="world-lines" rows="3"></textarea></label>
         <small id="world-gate"></small>
         <details><summary>Nhiệm vụ của NPC</summary><div id="world-jobs"></div></details>
-        <details id="world-wild"><summary>Pokémon hoang dã</summary>
-          <label>Cấp thấp nhất<input id="world-min" type="number" min="1" max="30"></label>
-          <label>Cấp cao nhất<input id="world-max" type="number" min="1" max="30"></label>
-          <label>Mật độ<input id="world-limit" type="number" min="3" max="10"></label>
-          <label>Loài<select id="world-species"></select></label>
+        <details id="world-wild" open><summary>Pokémon hoang dã</summary>
+          <label>Loài trong vùng<select id="world-species"></select></label>
+          <label>Độ hiếm<select id="world-tier"></select></label>
+          <small id="world-wild-note"></small>
+          <label><input id="world-custom" type="checkbox"> Đặt cấp riêng cho loài</label>
+          <div class="wild-range">
+            <label>Cấp từ<input id="world-low" type="number" min="1" max="30" required></label>
+            <label>Đến cấp<input id="world-high" type="number" min="1" max="30" required></label>
+          </div>
+          <small>Nhập hai cấp bằng nhau để cố định cấp. Giới hạn 1–30.</small>
           <label>Chuyển tới<select id="world-region"></select></label>
           <button data-action="relocate">Chuyển loài</button>
+          <div class="wild-range">
+            <label>Cấp thấp nhất vùng<input id="world-min" type="number" min="1" max="30"></label>
+            <label>Cấp cao nhất vùng<input id="world-max" type="number" min="1" max="30"></label>
+          </div>
+          <label>Số Pokémon tối đa<input id="world-limit" type="number" min="3" max="10"></label>
         </details>
         <label>Điểm vào<select id="world-spawn"></select></label>
         <label>Cổng<select id="world-portal"></select></label>
@@ -80,6 +90,58 @@ window.loadWorldEditor=async function(api){
         dirty.add(select.value);
         root.dirty=true;
     }
+    const tiers=['Thường','Hiếm','Đặc biệt','Huyền thoại','Cực hiếm'];
+    const starters=['001','004','007'];
+    const gated=id=>state.wildGates.includes(id);
+    const rangeFor=(wild,code)=>wild.levels?.[code] ||
+        (wild.species[code]>=2 ? {min:1,max:1} : wild);
+    function renderWild(m){
+        const wild=m.wild;
+        options(field('species'),Object.entries(wild.species).map(([code,tier])=>{
+            const {min,max}=rangeFor(wild,code);
+            return [code,'#'+code+' '+state.wildNames[code]+' · '+tiers[tier]+' · Lv.'+min+(min===max?'':'–'+max)];
+        }));
+        const code=field('species').value,tier=wild.species[code];
+        const lastCommon=tier===0&&Object.values(wild.species).filter(t=>t===0).length===1;
+        options(field('tier'),tiers.map((label,i)=>[String(i),label]),String(tier));
+        for(const option of field('tier').options)
+            option.disabled=(Number(option.value)>=2&&!gated(m.id))||(lastCommon&&option.value!=='0');
+        const range=rangeFor(wild,code);
+        field('custom').checked=!!wild.levels?.[code];
+        field('low').value=range.min;
+        field('high').value=range.max;
+        field('low').disabled=field('high').disabled=!field('custom').checked;
+        field('wild-note').textContent=lastCommon?'Vùng cần ít nhất một loài Thường.':
+            !gated(m.id)?'Vùng tự do chỉ có Thường và Hiếm.':'Từ Đặc biệt trở lên, cấp mặc định là 1.';
+        options(field('region'),[...maps].filter(([key,v])=>key!==m.id&&v.wild&&(tier<2||gated(key)))
+            .map(([key,v])=>[key,v.entry.displayName]));
+        field('region').disabled=$('[data-action=relocate]').disabled=starters.includes(code)||lastCommon||!field('region').value;
+        if(starters.includes(code))field('wild-note').textContent+=' Pokémon khởi đầu phải ở làng đầu tiên.';
+    }
+    field('species').onchange=()=>renderWild(current());
+    field('tier').onchange=()=>{
+        remember();
+        current().wild.species[field('species').value]=Number(field('tier').value);
+        render();
+    };
+    field('custom').onchange=()=>{
+        const wild=current().wild,code=field('species').value;
+        remember();
+        if(field('custom').checked){
+            const {min,max}=rangeFor(wild,code);
+            (wild.levels??={})[code]={min,max};
+        }else delete wild.levels[code];
+        render();
+    };
+    for(const id of ['low','high'])field(id).onchange=()=>{
+        const input=field(id),range=current().wild.levels[field('species').value];
+        const key=id==='low'?'min':'max';
+        if(!input.reportValidity()){input.value=range[key];return}
+        remember();
+        range[key]=input.valueAsNumber;
+        if(range.min>range.max)range[key==='min'?'max':'min']=range[key];
+        render();
+    };
     function render(id){
         options(select,[...maps].map(([k,m])=>[k,m.entry.displayName]),id);
         const m=current(),entry=m.entry,{width:w,height:h}=m.data;
@@ -97,9 +159,7 @@ window.loadWorldEditor=async function(api){
         field('wild').hidden=!m.wild;
         if(m.wild){
             for(const k of ['min','max','limit'])field(k).value=m.wild[k];
-            options(field('species'),Object.entries(m.wild.species).map(([code,tier])=>
-                [code,'#'+code+' · '+['Thường','Hiếm','Đặc biệt','Huyền thoại','Cực hiếm'][tier]]));
-            options(field('region'),[...maps].filter(([key,v])=>key!==m.id&&v.wild).map(([key,v])=>[key,v.entry.displayName]));
+            renderWild(m);
         }
         options(field('spawn'),Object.keys(entry.spawnPoints).map(k=>[k,k]));
         options(field('portal'),entry.transitions.map(t=>[t.id,t.id]));
@@ -195,7 +255,7 @@ window.loadWorldEditor=async function(api){
             if(action==='relocate'){
                 const code=field('species').value,target=maps.get(field('region').value);
                 const tier=m.wild.species[code];
-                if(['001','004','007'].includes(code)||tier>=2&&!state.gates[target.id])
+                if(starters.includes(code)||tier>=2&&!gated(target.id))
                     throw Error('Loài này không thể chuyển đến vùng đó');
                 if(tier===0&&Object.values(m.wild.species).filter(v=>v===0).length===1)
                     throw Error('Cần giữ ít nhất một loài thường');
@@ -203,6 +263,10 @@ window.loadWorldEditor=async function(api){
                 remember();
                 undo.at(-1).paired=structuredClone(target);
                 target.wild.species[code]=tier;
+                if(m.wild.levels?.[code]){
+                    (target.wild.levels??={})[code]=m.wild.levels[code];
+                    delete m.wild.levels[code];
+                }
                 delete m.wild.species[code];
                 dirty.add(target.id);return render();
             }

@@ -1,9 +1,10 @@
 const {getFirestore}=require('../config/firebase');
+const {tiers}=require('../../public/res/pokemon/wildShared.json');
+const spawnKeys=[null,'rare','special','legendary','ultraRare'];
 // Chỉ công khai trường được phép điều chỉnh. Không truyền biến môi trường cho giao diện.
 const fields={
     title:['Tổng quan','Tiêu đề Dashboard','Poké-Engine'],
     roster:['Người chơi','Số tài khoản mới nhất trên Dashboard',5,1,20],
-    rare:['Pokémon','Tỷ lệ sinh loài hiếm trên 10.000 lượt',500,1,1000],
     spawnSeconds:['Thế giới','Khoảng sinh mới (giây)',30,10,300],
     commonLifetime:['Chiến đấu','Thời gian tiếp cận Pokémon thường (giây)',30,10,300],
     catchPercent:['Bắt Pokémon','Hệ số bắt loài thường (%)',100,50,150],
@@ -18,6 +19,10 @@ const fields={
     rolePage:['Phân quyền','Số tài khoản mỗi trang quyền',20,5,50],
     auditPage:['Nhật ký','Số dòng lịch sử mỗi trang',30,5,100]
 };
+// Server quay trên 10.000 lượt. Hệ số 100 để Admin nhập trực tiếp phần trăm.
+for(const [tier,label] of [[1,'Hiếm'],[2,'Đặc biệt'],[3,'Huyền thoại'],[4,'Cực hiếm']]){
+    fields[spawnKeys[tier]]=['Pokémon','Tỷ lệ xuất hiện · '+label+' (%)',tiers[tier][0],0,10000,100];
+}
 for(const [rank,label,values] of [["boss","Boss",[1,2,50,50,2]],["elite","Tinh anh",[2,4,75,100,1]]]){
     ["sleep","confusion","residual","debuff","grace"].forEach((key,i)=>{
         fields[rank+key]=["Chiến đấu",label+" · "+["Ngủ/đóng băng (lượt)","Hỗn loạn (lượt)",
@@ -44,6 +49,7 @@ for(let i=0;i<5;i++){
 const defaults=Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f[2]]));
 let current={revision:0,values:{...defaults}};
 const get=k=>current.values[k];
+const spawnRate=tier=>get(spawnKeys[tier]);
 function validate(values){
     if(!values||Object.keys(values).length!==Object.keys(fields).length)return false;
     for(const [k,[,,initial,min,max]] of Object.entries(fields)){
@@ -62,6 +68,8 @@ async function load(){
     const saved=(await ref().get()).data();
     if(saved){
         const values=upgrade(saved.values);
+        // Chuyển mặc định 5% của bản cũ một lần, giữ tỷ lệ tùy chỉnh và các bản đã có đủ trường.
+        if(saved.values?.special===undefined && values.rare===500)values.rare=defaults.rare;
         if(validate(values))current={...saved,values};
     }
 }
@@ -72,7 +80,10 @@ function upgrade(values){
 }
 async function read(){
     const history=await getFirestore().collection('settingsReleases').orderBy('revision','desc').limit(30).get();
-    return {...current,fields,history:history.docs.map(d=>d.data())};
+    return {...current,fields,history:history.docs.map(d=>{
+        const entry=d.data();
+        return {...entry,values:upgrade(entry.values)};
+    })};
 }
 async function edit(uid,{action,values,expectedRevision,version}){
     const db=getFirestore(),history=db.collection('settingsReleases');
@@ -94,4 +105,4 @@ async function edit(uid,{action,values,expectedRevision,version}){
     if(next.revision>current.revision)current=next;
     return next;
 }
-module.exports={get,load,read,edit,validate};
+module.exports={get,spawnRate,load,read,edit,validate};

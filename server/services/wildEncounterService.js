@@ -3,11 +3,11 @@ const party=require('./pokemonPartyService');
 const directions={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 
 class Encounters {
-    constructor(sync,ready=async uid=>{
+    constructor(sync,ready=async (uid,deny)=>{
         const db=require("../config/firebase").getFirestore();
         const sessions=require("./battleSessionService");
-        return !sessions.live((await sessions.refs(db,uid).active.get()).data()) &&
-            (await party.getPartySnapshot(uid)).starterChosen;
+        if(sessions.live((await sessions.refs(db,uid).active.get()).data()))return deny("BATTLE_BUSY");
+        return (await party.getPartySnapshot(uid)).starterChosen || deny("NO_STARTER");
     }){
         this.sync=sync;
         this.ready=ready;
@@ -30,23 +30,25 @@ class Encounters {
             if(s.deadline && s.deadline<=now) await this.leave(uid,s.id,null,now);
         }
     }
-    join(socket,{id,facing}={}){
+    join(socket,{id,facing}={},deny=()=>null){
         const uid=socket.userId;
-        if(!uid||!this.sync.world.live.has(id)) return Promise.resolve(null);
+        if(!uid||!this.sync.world.live.has(id)) return Promise.resolve(deny("GONE"));
         return this.serial(id,async()=>{
             const spawn=this.sync.world.live.get(id);
             const delta=directions[facing];
-            if(!spawn || !Array.isArray(delta) || socket.mapId!==spawn.mapId ||
-                (spawn.tier>=2&&this.store&&!this.store.known.has(id)) ||
-                socket.position.x+delta[0]!==spawn.x || socket.position.y+delta[1]!==spawn.y ||
-                !await this.ready(uid)) return null;
+            if(!spawn || spawn.until<=Date.now())return deny("GONE");
+            if(spawn.tier>=2&&this.store&&!this.store.known.has(id))return deny("PENDING");
+            if(!Array.isArray(delta) || socket.mapId!==spawn.mapId ||
+                socket.position.x+delta[0]!==spawn.x || socket.position.y+delta[1]!==spawn.y)return deny("POSITION");
+            if(!await this.ready(uid,deny)) return null;
+            if(this.sync.world.live.get(id)!==spawn || spawn.until<=Date.now())return deny("GONE");
             if(socket.disconnected || socket.mapTransitioning || socket.mapId!==spawn.mapId ||
-                this.sync.world.live.get(id)!==spawn || spawn.until<=Date.now() ||
-                socket.position.x+delta[0]!==spawn.x || socket.position.y+delta[1]!==spawn.y) return null;
+                socket.position.x+delta[0]!==spawn.x || socket.position.y+delta[1]!==spawn.y)return deny("POSITION");
             const room=this.rooms.get(id)||{spawn,seats:new Map()};
             const old=this.users.get(uid);
-            if(old) return old.id===id && old.socket===socket ? old : null;
-            if(room.seats.has(uid)||room.seats.size>=spawn.capacity) return null;
+            if(old) return old.id===id && old.socket===socket ? old : deny("IN_BATTLE");
+            if(room.seats.has(uid))return deny("ALREADY_JOINED");
+            if(room.seats.size>=spawn.capacity)return deny("FULL");
             const seat={uid,id,key:randomUUID(),socket,throws:0,deadline:0};
             room.seats.set(uid,seat);
             this.rooms.set(id,room);
@@ -112,9 +114,11 @@ class Encounters {
         socket.on('wild:join',async (data,ack)=>{
             if(typeof ack!=='function')return;
             try{
-                const s=await this.join(socket,data);
-                ack(s?{key:s.key,throws:s.throws,state:s.state}:null);
-            }catch{ack(null);}
+                let reason;
+                const s=await this.join(socket,data,code=>{reason=code;return null;});
+                if(!s)return ack(null,reason);
+                ack({key:s.key,throws:s.throws,state:s.state});
+            }catch{ack(null,"SERVER_ERROR");}
         });
         socket.on('wild:leave',id=>{
             if(typeof id==='string')this.leave(socket.userId,id,socket).catch(console.error);

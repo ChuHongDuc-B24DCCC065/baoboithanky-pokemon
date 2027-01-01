@@ -89,13 +89,17 @@ Core.prototype.conn = function (socket) {
     });
     socket.on(EVENTS.MAP_TRANSITION, async (input, ack) => {
         if (typeof ack !== "function") return;
-        if (socket.waitWorld || socket.mapTransitioning || !input || typeof input.transitionId !== "string") {
+        const destination = input?.fastTravelMapId;
+        const fast = typeof destination === "string" && destination !== socket.mapId && !input.transitionId;
+        if (socket.waitWorld || socket.mapTransitioning || !input || (!fast && typeof input.transitionId !== "string")) {
             ack({ ok: false, message: "Map transition request is invalid or already in progress." });
             return;
         }
 
-        const transition = worldRegistryService.getTransition(socket.mapId, input.transitionId);
-        console.log("[MAP TRANSITION DEBUG]", {
+        const transition = fast
+            ? {targetMapId:destination,spawn:worldRegistryService.getSpawn(destination,"default")}
+            : worldRegistryService.getTransition(socket.mapId, input.transitionId);
+        if(!fast) console.log("[MAP TRANSITION DEBUG]", {
     mapId: socket.mapId,
     transitionId: input.transitionId,
     playerPosition: socket.position,
@@ -105,7 +109,7 @@ Core.prototype.conn = function (socket) {
           Math.abs(socket.position.y - transition.tile.y)
         : null
 });
-        if (!transition || !isNearTransition(socket, transition.tile)) {
+        if (!transition?.spawn || (!fast && !isNearTransition(socket, transition.tile))) {
             ack({ ok: false, message: "Player is not standing on or next to a valid portal for this map." });
             return;
         }

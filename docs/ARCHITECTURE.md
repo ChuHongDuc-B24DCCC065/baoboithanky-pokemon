@@ -25,6 +25,8 @@ Vàng bí cảnh được tính theo từng runId. `dungeonService.goldForKill` 
 
 ### Chiêu thức và điều kiện tiến hóa
 
+Admin → Người chơi → Chi tiết dùng GET và PATCH /api/admin/players/:uid/progress. Đọc cần players.view. Đổi cấp 1–100 cần players.edit, đặt EXP về 0 khi cấp thay đổi. Hoàn thành nhiệm vụ cần thêm quests.edit, dùng ngày Việt Nam và revision của nhật ký. Giữ các nhiệm vụ đã nhận, hoàn thành danh mục đang bật ngoài nhiệm vụ ngày và danh sách ngày hiện tại. Người chơi tự lĩnh thưởng qua nhật ký. Các thay đổi và adminAudit được ghi cùng giao dịch.
+
 Trong Admin → Pokémon, `GET /api/admin/pokemon/reference` trả dữ liệu ORAS và phiên bản chung. `PATCH` cùng đường dẫn nhận `kind, id, value, revision`. Dùng cùng API trên Firebase chính và Emulator. Middleware kiểm tra phiên Admin, nguồn và CSRF. `battleCatalogService` kiểm tra lại quyền `pokemon.edit` trong giao dịch ghi `settingsSystem/battleCatalog` và `adminAudit`. Khi hai người cùng sửa một phiên bản, yêu cầu đến sau nhận 409. Đóng rồi mở lại danh mục trước khi thử lại. Giá trị null khôi phục một mục về tệp gốc.
 
 Server nạp lại cấu hình khi khởi động và áp dụng sau khi ghi thành công. Game nhận thông số mới qua `/api/economy/pokemon-catalog` khi tải lại trang. Phiên đang chơi có thể còn dùng dữ liệu cũ đến lúc tải lại, trong khi server kiểm tra tiến hóa theo điều kiện mới. Nên sửa ngoài giờ chơi. Giữ nguyên PP, mã chiêu, danh sách học chiêu, liên kết loài và cơ chế của chiêu trạng thái. Mã loài đích xác định duy nhất nhánh cần chỉnh. Các cấp trong chuỗi phải tăng dần và các nhánh cùng loài phải dùng đá khác nhau.
@@ -69,9 +71,11 @@ Trong `users/{uid}/gameState/quests`, nhiệm vụ đã nhận giữ nguyên m�
 
 Mặc định `WILD_SHARED=1` trên cả hai môi trường để áp dụng cấu hình sinh Pokémon, bắt và khôi phục từ Admin. Đặt `WILD_SHARED=0` nếu cần duy trì luồng cũ dùng wildPokemon.json. Chỉ chạy một tiến trình điều phối cho mỗi cơ sở dữ liệu.
 
-- public/res/pokemon/wildShared.json chứa 16 map và 79 mã loài dạng gốc. Mỗi mã trỏ đến chỉ số trong tiers. Mỗi hàng lần lượt ghi xác suất xuất hiện tính theo phần vạn, số giây mở suất, số người và ngưỡng bắt bằng Poké Ball, Great Ball, Ultra Ball nếu áp dụng. Hàng 0 lấp chỗ trống bằng các loài thường đồng trọng số. Nhóm 1 dùng 5%. Nhóm 2–4 luôn Lv.1 và có 5 lần ném riêng mỗi người.
-- server/services/wildSpawnService.js tính trước ô đặt hợp lệ và làm mới mỗi 30 giây kể cả khi map trống. server/socket/wildSync.js gửi ảnh trạng thái qua wild:sync và thay đổi theo phiên bản qua wild:delta trên phòng map hiện có. Khi phiên bản bị nhảy, client tải lại trạng thái. Không truyền danh sách UID.
-- wildEncounterService.js xếp yêu cầu theo mã cá thể, kiểm tra vị trí máy chủ và giữ suất theo UID. Nhiều người đứng cùng ô. Một người thất bại không trả lại suất. Hết thời hạn chỉ dừng cấp mới. Trận đã nhận tiếp tục cho tới khi có người bắt hoặc hết người tham gia.
+- public/res/pokemon/wildShared.json chứa 16 map và 79 mã loài dạng gốc. Mỗi mã trỏ đến chỉ số trong tiers. Mỗi hàng lần lượt ghi xác suất xuất hiện tính theo phần vạn, số giây mở suất, số người và ngưỡng bắt bằng Poké Ball, Great Ball, Ultra Ball nếu áp dụng. Hàng 0 lấp chỗ trống bằng các loài thường đồng trọng số. Nhóm 2–4 có 5 lần ném riêng mỗi người.
+- Admin → Bản Đồ → Pokémon hoang dã chỉnh wild.species theo từng vùng. Mỗi loài chỉ ở một vùng, ba loài khởi đầu ở test, mỗi vùng có Pokémon cần giữ ít nhất một loài Thường. Nhóm 2–4 chỉ ở vùng có khóa nhiệm vụ. Thuộc tính tùy chọn wild.levels theo mã loài chứa min và max nguyên từ 1 đến 30, đi theo loài khi chuyển vùng. Nếu thiếu, nhóm 0–1 dùng cấp vùng và nhóm 2–4 dùng cấp 1. Thay đổi chỉ áp dụng cho lượt sinh mới sau khi kích hoạt bản đồ.
+- server/services/wildSpawnService.js tính trước ô đặt hợp lệ và làm mới theo spawnSeconds (mặc định 30 giây) kể cả khi map trống. server/socket/wildSync.js gửi ảnh trạng thái qua wild:sync và thay đổi theo phiên bản qua wild:delta trên phòng map hiện có. Khi phiên bản bị nhảy, client tải lại trạng thái. Không truyền danh sách UID.
+- Admin → Cài Đặt → Pokémon nhập phần trăm cho mỗi loài mỗi lượt, bước 0,01%. settingsService lưu số nguyên trên 10.000 và lấy mặc định từ wildShared.json (Hiếm 10%, Đặc biệt 2%, Huyền thoại 0,5%, Cực hiếm 0,1%). Khi tải cấu hình cũ thiếu special, rare bằng 500 được coi là mặc định cũ và chuyển thành 1000. Tỷ lệ đã xuất bản áp dụng từ lượt quay kế tiếp. Nhóm Thường lấp chỗ còn lại.
+- wildEncounterService.js xếp yêu cầu theo mã cá thể, kiểm tra vị trí máy chủ và giữ suất theo UID. Nhiều người đứng cùng ô. Một người thất bại không trả lại suất. Hết thời hạn chỉ dừng cấp mới. Trận đã nhận tiếp tục cho tới khi có người bắt hoặc hết người tham gia. Socket.IO wild:join trả thông tin suất khi thành công hoặc (null, mã lý do) khi từ chối.
 - POST /api/party/wild/throw kiểm tra phiên, CSRF và X-Expected-Uid. wildCaptureService.js xác nhận chủ, bóng, đội hình, Pokédex và tiến độ bắt trong giao dịch Firestore. Gửi lại cùng captureId trả biên nhận cũ. Mọi nhóm đều lưu kết quả giao dịch. Chiến đấu thường vẫn do trình duyệt mô phỏng, bao gồm báo HP khi ném bóng. Đây chưa phải cơ chế xác minh toàn bộ trận trên server.
 - wildRecoveryService.js lưu 11 loài đặc biệt tại wildEncounters/{spawnId} và participants/{uid}. Mất kết nối có 300 giây để trở lại khi cá thể chưa có chủ. Sau sự cố tiến trình, dùng mốc gần nhất giữa checkpoint và wildRuntime/clock, sai số theo nhịp ghi 10 giây. Không xét bù trong lúc tắt server. Cá thể thường và hiếm tạo lại từ RAM.
 
@@ -205,7 +209,7 @@ Một số file hiện untracked/đã sửa tại thời điểm audit, gồm ca
 
 - map.js và load.js phân tích world registry/map JSON và dựng scene.
 - gameobjects.js định nghĩa Character/Player/NPC; DOM/CSS biểu diễn nhân vật.
-- keyboard.js xử lý WASD/arrows; va chạm kiểm tra tile và NPC.
+- keyboard.js xử lý WASD, phím mũi tên và chạm hoặc nhấp trên bản đồ. Tọa độ ô tính từ khung hiển thị của #map. Mỗi bước tìm đường theo chiều rộng, tránh ô chặn, NPC và Pokémon. Player.walk vẫn kiểm tra va chạm, nhịp server và gửi từng bước. Khi xác nhận giao đấu, nhân vật đến ô kề và quay về đúng cá thể. Chuyển map hoặc sửa vị trí sẽ hủy đường đi.
 - camera.js bám player bằng jQuery scroll/animation.
 - NPC dialogue do engine/UI xử lý ở client. Không có backend quest state trong code path khảo sát.
 - movement.js vẫn có trong repository nhưng không nằm trong script list được nạp ở public/index.html đã khảo sát. Không kết luận file phải bị xóa.
@@ -311,7 +315,7 @@ Party mutation nhận operationId, expectedRevision, pokemon[], activePokemonId,
 | PLAYER_JOIN | Server → peers | player state | Người chơi vào room |
 | PLAYER_LEAVE | Server → peers | uid,mapId | Rời room/disconnect |
 | MAP_SYNC | Client → server ack | ack {ok,mapId,players} | Snapshot |
-| MAP_TRANSITION | Client → server ack | transitionId | Kiểm tra portal, đổi room/spawn |
+| MAP_TRANSITION | Client → server ack | transitionId hoặc fastTravelMapId | Kiểm tra cổng khi đi bộ hoặc dùng điểm default khi dịch chuyển nhanh. Server kiểm tra quyền vào map trước khi đổi phòng. |
 | AUTH_REVOKED | Server → client | revoke notification | Logout-all |
 
 move.js kiểm tra socket auth state, tọa độ, hướng, bước kế tiếp và worldRegistryService.isWalkable trước broadcast. Server duy trì map room/socket position; đây không chỉ là broadcast nguyên payload client. Không thấy battle multiplayer.
